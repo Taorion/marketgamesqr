@@ -5,7 +5,7 @@ const core = require('../../../activacion/policias-core');
 const TYPE = 'QORI_CHASE';
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const code = () => Array.from({length:6},()=>alphabet[crypto.randomInt(alphabet.length)]).join('');
-const signature = a => crypto.createHash('sha256').update(JSON.stringify([core.VERSION,core.normalize(a.game_config),a.reward_mode,a.reward_config])).digest('hex');
+const signature = (a,version=core.VERSION) => crypto.createHash('sha256').update(JSON.stringify([version,core.normalize(a.game_config),a.reward_mode,a.reward_config])).digest('hex');
 function assertOpen(a){if(a.status!=='active'||a.starts_at&&new Date(a.starts_at)>new Date()||a.ends_at&&new Date(a.ends_at)<=new Date())throw badRequest('Esta activación no está disponible.');}
 // Only authenticated ownership can recover a token when this browser has no saved session.
 // Commercial completion remains immutable; entering the game never claims another reward.
@@ -201,7 +201,8 @@ async function claim(slug,body,{complete,transaction=withTransaction,customerId}
     if(customerId&&!(await client.query('select 1 from customer_activation_participations where customer_id=$1 and participant_id=$2',[customerId,p.id])).rowCount)throw forbidden('La partida no pertenece a tu cuenta.');
     const member=(await client.query('select * from qori_chase_results where participant_id=$1 for update',[p.id])).rows[0];
     if(member.result)return member.result;
-    if(row.signature!==signature(row))throw badRequest('La configuración del beneficio cambió. Consulta al organizador.');
+    // A physics release closes old rooms, but cannot invalidate an earned benefit.
+    if(row.signature!==signature(row,row.state.version))throw badRequest('La configuración del beneficio cambió. Consulta al organizador.');
     const round=(await client.query("select state from qori_chase_rounds where room_id=$1 and state->>'round'='1'",[row.id])).rows[0]?.state;
     const own=round?.players.find(q=>q.id===p.id);if(!own)throw badRequest('Termina la primera ronda para registrar tu resultado.');
     const outcome={roomId:row.id,roundId:round.round_id,won:round.winner===own.team,team:own.team,captured:own.captured,reason:round.reason};

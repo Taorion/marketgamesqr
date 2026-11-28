@@ -6,6 +6,39 @@ test.before(async()=>f.schema(query));test.beforeEach(async()=>{f.guard();await 
 const player=(alias)=>f.player(query,a,alias),call=(p,action,extra={})=>service.act('barrio',{...p,action,...extra});
 async function pair(n=2){const players=[await player('Luna')];let room=(await call(players[0],'create')).room;for(let i=1;i<n;i++){players.push(await player('Sol '+i));room=(await call(players[i],'join',{code:room.code})).room;}return {players,room};}
 async function mutate(id,fn){const row=(await query('select state from qori_chase_rooms where id=$1',[id])).rows[0];fn(row.state);await query('update qori_chase_rooms set state=$2 where id=$1',[id,row.state]);}
+async function oldSignature(){return service.signature((await query('select * from interactive_activations where id=$1',[a])).rows[0],C.VERSION-1);}
+
+for(const phase of ['waiting','running','finished'])test('physics upgrade releases '+phase+' memberships and allows a fresh room',async()=>{
+ const {players:[p,q],room}=await pair();
+ if(phase!=='waiting')await call(p,'start');
+ if(phase==='finished'){await mutate(room.id,s=>C.finish(s,'thief','time',Date.now()));await service.tick(room.id);}
+ await mutate(room.id,s=>{s.version=C.VERSION-1;s.status=phase;});
+ await query('update qori_chase_rooms set signature=$2 where id=$1',[room.id,await oldSignature()]);
+ assert.equal((await call(p,'resume')).room,null);
+ const fresh=(await call(p,'create')).room;assert.notEqual(fresh.id,room.id);assert.equal(fresh.version,C.VERSION);
+ assert.equal((await call(q,'resume')).room,null);assert.equal((await call(q,'join',{code:fresh.code})).room.players.length,2);
+ assert.equal((await call(p,'start')).room.status,'countdown');
+});
+
+test('earned results from an older physics version remain claimable exactly once',async()=>{
+ const {players:[p,q],room}=await pair();await call(p,'start');
+ await mutate(room.id,s=>C.finish(s,'thief','time',Date.now()));await service.tick(room.id);
+ await mutate(room.id,s=>{s.version=C.VERSION-1;});await query('update qori_chase_rooms set signature=$2 where id=$1',[room.id,await oldSignature()]);
+ let completions=0;const complete=async()=>{completions++;return {rewarded:true,proof:'immutable-old-round'};};
+ const result=await service.claim('barrio',p,{complete});assert.equal(result.proof,'immutable-old-round');
+ await service.claim('barrio',p,{complete});assert.equal(completions,1);
+ await query("update interactive_activations set reward_config=$2 where id=$1",[a,{reward_label:'Changed after round'}]);
+ await assert.rejects(service.claim('barrio',q,{complete}),/configuración del beneficio/);
+});
+
+test('independent sessions receive authoritative ramp elevation and cannot submit a floor',async()=>{
+ const {players:[p,q],room}=await pair();const begun=(await call(p,'start')).room,r=C.MAP.ramps[0];
+ await mutate(room.id,s=>{s.status='running';s.starts=Date.now()-5000;s.updated=Date.now()-200;s.ends=Date.now()+60000;const own=s.players.find(x=>x.id===p.participant_id);Object.assign(own,{x:r.x+1,y:r.y+r.h/2,z:C.elevation(r.x+1,r.y+r.h/2),input:{x:1,y:0,until:Date.now()+650},seen:Date.now()});});
+ const first=(await call(p,'input',{round_id:begun.round_id,seq:10,x:0,y:0,z:999})).room;
+ const second=(await call(q,'state')).room,one=first.players.find(x=>x.id===p.participant_id),two=second.players.find(x=>x.id===p.participant_id);
+ assert.ok(one.x>r.x+1);assert.ok(one.z>0&&one.z<r.to);assert.equal(two.z,one.z);assert.equal(one.z,C.elevation(one.x,one.y));
+ const reconnect=(await call(p,'resume')).room.players.find(x=>x.id===p.participant_id);assert.equal(reconnect.z,one.z);assert.equal(reconnect.color,one.color);
+});
 
 test('three seats: first two thieves force the last guard; teams persist through reconnect and rematch',async()=>{
  const p=await player('Uno'),q=await player('Dos'),r=await player('Tres');

@@ -16,7 +16,7 @@
     };
     function clearRoom(clearCode=false){
       transportVersion++;const socket=ws;ws=null;socketKey=null;socket?.close();
-      state=null;previous=null;round=null;seq=0;lastEvent=0;lastCountdown=null;rosterKey='';duplicate=false;
+      state=null;previous=null;round=null;seq=0;lastEvent=0;lastCountdown=null;rosterKey='';duplicate=false;overview=false;$('[data-map]').textContent='Ver mapa completo';
       keys.clear();stick={x:0,y:0};pointer=null;lastPacket='';
       if(clearCode){$('[data-code]').value='';entryMode='create';screen='play';companyOpen=false;}paintUI();
     }
@@ -40,7 +40,7 @@
     function accept(next){
       if(dead||!next)return;
       if(state?.id===next.id&&next.server_now<state.server_now)return;
-      if(next.round_id!==round||next.scenario_id!==state?.scenario_id){round=next.round_id;seq=0;previous=null;lastEvent=next.event_seq||0;}
+      if(next.round_id!==round||next.scenario_id!==state?.scenario_id){round=next.round_id;seq=0;previous=null;lastEvent=next.event_seq||0;overview=false;$('[data-map]').textContent='Ver mapa completo';}
       else previous=state;
       const enteringPlay=next.status==='running'&&state?.status!=='running';
       state=next;received=performance.now();if(enteringPlay&&!$('[data-help-dialog]').open)canvas.focus({preventScroll:true});
@@ -111,7 +111,7 @@
       $('[data-capacity]').disabled=mutating||has&&(state.status!=='waiting'||state.host_id!==state.own_id);
       const selected=C.world(state?.scenario_id||previewId);$('[data-world]').value=selected.id;
       $('[data-world]').disabled=mutating||has&&(state.status!=='waiting'||state.host_id!==state.own_id);
-      $('[data-world-description]').textContent=selected.description;
+      $('[data-world-description]').textContent=selected.description+' Recorre sus calles y tres terrazas conectadas por seis rampas.';
       $('[data-world-note]').textContent=has?(state.status!=='waiting'?'Escenario fijado durante esta ronda.':state.host_id===state.own_id?'Tu elección se comparte con toda la sala.':'El anfitrión elige el escenario.'):'Elige y mira el escenario antes de crear tu sala.';
       el.style.setProperty('--world-accent',selected.accent);
       $('[data-world-title]').textContent=selected.name;
@@ -222,7 +222,7 @@
         else if(state.status!=='closed')$('[data-overlay]').hidden=true;
       }
       let render=state||{scenario_id:previewId,players:[]};
-      if(state){const t=Math.min(1,(performance.now()-received)/100);render={...state,server_now:now,players:state.players.map(p=>{const before=previous?.players.find(q=>q.id===p.id);if(!before||p.captured!==before.captured||Math.hypot(p.x-before.x,p.y-before.y)>2)return p;return {...p,x:before.x+(p.x-before.x)*t,y:before.y+(p.y-before.y)*t};})};}
+      if(state){const t=Math.min(1,(performance.now()-received)/100);render={...state,server_now:now,players:state.players.map(p=>{const before=previous?.players.find(q=>q.id===p.id);if(!before||p.captured!==before.captured||Math.hypot(p.x-before.x,p.y-before.y)>2)return p;return {...p,x:before.x+(p.x-before.x)*t,y:before.y+(p.y-before.y)*t,z:(before.z||0)+((p.z||0)-(before.z||0))*t};})};}
       view.draw(render,state?.own_id,time,overview);raf=requestAnimationFrame(frame);
     }
     paintUI();raf=requestAnimationFrame(frame);action('resume');

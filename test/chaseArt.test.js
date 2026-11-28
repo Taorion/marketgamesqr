@@ -14,6 +14,16 @@ test('all eight portraits retain distinct personal colors and readable role diff
 test('mobile follow camera and overview render different valid frames, including prison teleport',options,()=>{
  const f=fixture({width:390,height:390});f.view.draw(f.state,'0',6000,false);const follow=hash(f.canvas);f.view.draw(f.state,'0',6000,true);assert.notEqual(hash(f.canvas),follow);Object.assign(f.state.players[0],{x:21.2,y:18,captured:true});f.view.draw(f.state,'0',6200,false);assert.equal(f.canvas.width,390);assert.equal(f.canvas.height,390);
 });
+
+test('desktop cameras follow each own avatar across the expanded world, floors and prison',options,()=>{
+ const f=fixture({width:1280,height:720,reduced:true}),C=require('../activacion/policias-core'),m=C.MAP,deck=m.platforms[0];
+ const before=JSON.stringify(f.state);f.view.draw(f.state,'0',6100,false);const a=hash(f.canvas);
+ f.view.draw(f.state,'1',6100,false);assert.notEqual(hash(f.canvas),a,'each player has a different camera');
+ f.view.draw(f.state,'0',6100,true);assert.notEqual(hash(f.canvas),a,'overview is explicit on desktop');
+ const state=structuredClone(f.state);Object.assign(state.players[0],{x:deck.x+deck.w/2,y:deck.y+deck.h/2,z:deck.z});
+ f.view.draw(state,'0',6100);const upper=hash(f.canvas);Object.assign(state.players[0],m.cells[0],{z:0,captured:true});f.view.draw(state,'0',6100);assert.notEqual(hash(f.canvas),upper);
+ assert.equal(JSON.stringify(f.state),before);
+});
 test('animation advances but reduced-motion scene is stable',options,()=>{
  const animated=fixture();animated.view.draw(animated.state,'0',6100);const first=hash(animated.canvas);animated.view.draw(animated.state,'0',6500);assert.notEqual(hash(animated.canvas),first);
  const reduced=fixture({reduced:true});reduced.view.draw(reduced.state,'0',6100);const still=hash(reduced.canvas);reduced.view.draw(reduced.state,'0',6500);assert.equal(hash(reduced.canvas),still);

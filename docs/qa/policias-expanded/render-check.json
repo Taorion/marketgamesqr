@@ -1,0 +1,27 @@
+{
+  "environment": "Native Skia Canvas; not browser FPS",
+  "worlds": 20,
+  "samples": [
+    {
+      "world": "burgo",
+      "players": 8,
+      "frames": 60,
+      "p50_ms": 5.53,
+      "p95_ms": 21.25
+    },
+    {
+      "world": "bosque",
+      "players": 8,
+      "frames": 60,
+      "p50_ms": 4.8,
+      "p95_ms": 20.03
+    },
+    {
+      "world": "castillo",
+      "players": 8,
+      "frames": 60,
+      "p50_ms": 4.52,
+      "p95_ms": 19.92
+    }
+  ]
+}

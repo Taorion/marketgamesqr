@@ -203,3 +203,6 @@
   .chase.is-playing .chase-stage-heading, .chase.is-playing .chase-identity { display: none; }
   .chase.is-playing [data-scene] { height: max(180px,calc(100svh - 210px)); }
 }
+
+/* A travelling camera on every device; overview remains a deliberate player choice. */
+.chase.is-playing .chase-map{display:block;z-index:3}
