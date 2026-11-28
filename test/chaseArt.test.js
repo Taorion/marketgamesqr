@@ -18,3 +18,20 @@ test('animation advances but reduced-motion scene is stable',options,()=>{
  const animated=fixture();animated.view.draw(animated.state,'0',6100);const first=hash(animated.canvas);animated.view.draw(animated.state,'0',6500);assert.notEqual(hash(animated.canvas),first);
  const reduced=fixture({reduced:true});reduced.view.draw(reduced.state,'0',6100);const still=hash(reduced.canvas);reduced.view.draw(reduced.state,'0',6500);assert.equal(hash(reduced.canvas),still);
 });
+
+test('articulated sprites have twelve distinct strides, eight facings and separate prison/unassigned poses',options,()=>{
+ const f=fixture(),c=f.native.createCanvas(100,110),ctx=c.getContext('2d');
+ const render=(p,t)=>{ctx.clearRect(0,0,100,110);f.context.QoriChaseView.sprite(ctx,p,50,95,t,1.1);return hash(c);};
+ for(const team of ['police','thief']){
+  const p={...f.state.players[0],team,moving:true,captured:false,dx:1,dy:0},poses=new Set();
+  for(let i=0;i<12;i++)poses.add(render(p,i*48));assert.equal(poses.size,12);
+  const dirs=new Set(),cachedDirs=new Set();for(const [dx,dy]of [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]]){dirs.add(render({...p,dx,dy},144));f.view.draw({...f.state,players:[{...p,dx,dy}]},null,144);cachedDirs.add(hash(f.canvas));}assert.equal(dirs.size,8);assert.equal(cachedDirs.size,8);
+  assert.notEqual(render({...p,moving:false},144),render({...p,captured:true},144));assert.notEqual(render(p,144),render({...p,team:null},144));
+ }
+});
+
+test('biome motion and event effects preserve state, expire and respect reduced motion',options,()=>{
+ const f=fixture();for(const id of ['bosque','volcan','hielo','reloj']){const s={...f.state,scenario_id:id},before=JSON.stringify(s);f.view.draw(s,'0',6100);const first=hash(f.canvas);f.view.draw(s,'0',6550);assert.notEqual(hash(f.canvas),first);assert.equal(JSON.stringify(s),before);}
+ const s={...f.state,events:[{type:'capture',player:'2',x:15,y:12,at:5800}],server_now:6000};f.view.draw(s,'0',6100);const effect=hash(f.canvas);f.view.draw({...s,events:[]},'0',6100);assert.notEqual(hash(f.canvas),effect);const clean=hash(f.canvas);f.view.draw({...s,server_now:7000},'0',6100);assert.equal(hash(f.canvas),clean);
+ const r=fixture({reduced:true});for(const id of ['bosque','volcan','reloj']){const s={...r.state,scenario_id:id};r.view.draw(s,'0',6100);const first=hash(r.canvas);r.view.draw(s,'0',6550);assert.equal(hash(r.canvas),first);}
+});

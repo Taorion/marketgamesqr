@@ -1,0 +1,13 @@
+{
+  "environment": "Native Skia fixture, eight players; not browser FPS",
+  "previous": {
+    "p50_ms": 6.24,
+    "p95_ms": 13.09,
+    "frames": 60
+  },
+  "current": {
+    "p50_ms": 5.63,
+    "p95_ms": 14.92,
+    "frames": 60
+  }
+}
