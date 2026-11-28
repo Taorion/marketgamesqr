@@ -442,7 +442,7 @@ function renderActivation(activation) {
     : activation.description || (collectsParticipantData
       ? "Deja tus datos, responde el formulario y completa la experiencia para desbloquear tu QR."
       : "Entra directamente a la experiencia y descubre el beneficio preparado por el negocio.");
-  document.title = `${activation.title} | Activacion Qori`;
+  document.title = `${activation.title} | ${activation.activation_type === 'QORI_CHASE' ? 'Qori Games' : 'Activacion Qori'}`;
   card.classList.toggle("is-premium", isPremium(activation));
   syncCaptureRequirements(activation);
   if (!activation.active) {

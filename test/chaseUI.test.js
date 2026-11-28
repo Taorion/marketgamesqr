@@ -112,3 +112,28 @@ test('releasing a movement key over a focused control stops movement instead of 
  f.$('[data-volume]').dispatchEvent(new f.w.KeyboardEvent('keyup',{key:'d',bubbles:true}));await new Promise(r=>setTimeout(r,80));f.frame(200);assert.equal(f.sent.at(-1).x,0);assert.equal(f.sent.at(-1).y,0);
  }finally{f.instance.destroy();f.dom.window.close();}
 });
+
+test('immersive navigation separates play and atlas without losing alias or creating a room',async()=>{
+ const f=fixture();try{await f.flush();assert.equal(f.$('[data-entry-join]').hidden,false);assert.equal(f.$('[data-setup]').hidden,true);assert.equal(f.$('[data-world-panel]').hidden,true);
+ f.$('[data-entry-mode="create"]').click();f.$('[data-alias]').value='Aurora';assert.equal(f.$('[data-setup]').hidden,false);assert.equal(f.$('[data-entry-create]').hidden,false);
+ const before=f.requests.length;f.$('[data-nav-screen="worlds"]').click();assert.equal(f.$('[data-world-panel]').hidden,false);assert.equal(f.$('.chase-sidebar').hidden,true);f.$('[data-world-choice="hielo"]').click();
+ f.$('[data-return-play]').click();assert.equal(f.$('.chase-sidebar').hidden,false);assert.equal(f.$('[data-world-panel]').hidden,true);assert.equal(f.$('[data-alias]').value,'Aurora');assert.equal(f.w.document.activeElement,f.$('[data-alias]'));assert.equal(f.requests.length,before);
+ f.$('[data-create]').click();await f.flush();assert.equal(f.requests.at(-1).scenario_id,'hielo');assert.equal(f.requests.at(-1).alias,'Aurora');
+ }finally{f.instance.destroy();f.dom.window.close();}
+});
+
+test('atlas search ignores accents and filters locally; no-results retains a route back to play',async()=>{
+ const f=fixture();try{await f.flush();f.$('[data-nav-screen="worlds"]').click();const input=f.$('[data-world-search]'),before=f.requests.length;
+ input.value='Animas';input.dispatchEvent(new f.w.Event('input'));assert.equal(f.$('[data-world-choice="cementerio"]').hidden,false);assert.match(f.$('[data-world-matches]').textContent,/1 de 20/);
+ f.$('[data-world-filter="nature"]').click();assert.equal(f.$('[data-world-empty]').hidden,false);assert.match(f.$('[data-world-matches]').textContent,/0 de 20/);input.value='';input.dispatchEvent(new f.w.Event('input'));assert.equal(f.$('[data-world-empty]').hidden,true);assert.equal(f.$('[data-world-choice="bosque"]').hidden,false);assert.equal(f.$('[data-world-choice="burgo"]').hidden,true);
+ f.$('[data-return-play]').click();assert.equal(f.$('.chase').dataset.screen,'play');assert.equal(f.requests.length,before);
+ }finally{f.instance.destroy();f.dom.window.close();}
+});
+
+test('server start leaves atlas; company panel stops local movement and Escape restores the scene',async()=>{
+ const f=fixture();try{await f.flush();f.$('[data-create]').click();await f.flush();f.$('[data-nav-screen="worlds"]').click();const s={...f.state('running'),server_now:Date.now()+1000};f.push(s);
+ assert.equal(f.$('.chase').dataset.screen,'play');assert.equal(f.$('[data-nav-screen="worlds"]').hidden,true);assert.equal(f.$('.chase-sidebar').hidden,true);
+ const before=f.requests.length;f.$('[data-company-toggle]').click();assert.equal(f.$('.chase-sidebar').hidden,false);assert.equal(f.$('[data-company-toggle]').getAttribute('aria-expanded'),'true');assert.equal(f.sent.at(-1).x,0);assert.equal(f.w.document.activeElement,f.$('[data-company-close]'));
+ f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'d'}));await new Promise(r=>setTimeout(r,80));f.frame(200);assert.equal(f.sent.at(-1).x,0);f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'Escape'}));assert.equal(f.$('.chase-sidebar').hidden,true);assert.equal(f.w.document.activeElement,f.$('[data-scene]'));assert.equal(f.requests.length,before);
+ }finally{f.instance.destroy();f.dom.window.close();}
+});

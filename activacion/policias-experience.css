@@ -1,0 +1,205 @@
+/* Screen composition for the immersive game menu. Gameplay and art stay in their modules. */
+.chase {
+  --panel: #18232d;
+  --line: #c5b38d35;
+  background: radial-gradient(ellipse at 75% 0, #34554935, transparent 50%), #101820;
+  border-radius: 16px;
+}
+.chase-nav { padding: 13px 28px; background: #0c131b99; }
+.chase-brand { gap: 12px; }
+.chase-brand b { font-size: 19px; }
+.chase-nav-actions { gap: 10px; }
+.chase .chase-quiet { color: #d3d6d5; }
+.chase-screen-nav {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 0 28px; border-bottom: 1px solid var(--line); background: #101820;
+}
+.chase-screen-nav > div { display: flex; gap: 22px; }
+.chase-screen-nav [data-nav-screen] {
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: none; padding: 17px 2px; color: #aeb8bf; font-size: 12px;
+}
+.chase-screen-nav [data-nav-screen][aria-pressed=true] { color: var(--gold); border-bottom-color: var(--gold); }
+.chase-screen-nav [data-nav-screen]:hover { background: none; color: #fff0ca; }
+.chase-screen-nav button span { display: inline-block; font: 9px monospace; margin-left: 8px; border: 1px solid var(--line); padding: 2px 5px; border-radius: 3px; }
+.chase-session-label { font-size: 9px; letter-spacing: 1.3px; color: #c0b499; }
+.chase-heading { padding: 27px 34px 30px; gap: 20px; }
+.chase h2 { font-size: clamp(36px,4.1vw,60px); letter-spacing: -1.5px; }
+.chase-heading h2 > span { letter-spacing: 5px; font-size: 10px; }
+.chase-heading p { font-size: 14px; color: #bdc5c6; }
+.chase-duo { min-width: 260px; gap: 22px; }
+.chase-duo canvas { width: 110px; height: 128px; }
+.chase-duo span { font-size: 9px; }
+.chase-game-facts { margin-top: 15px; gap: 18px; }
+.chase-game-facts span { font-size: 10px; }
+.chase-layout { grid-template-columns: minmax(0,1fr) 350px; grid-template-areas: 'stage side'; padding: 0 28px 28px; gap: 24px; }
+.chase-play { border-color: #b5b79866; border-radius: 11px; box-shadow: 0 22px 70px #0004; }
+.chase-stage-heading { padding: 17px 20px; background: linear-gradient(100deg,#24332f,#1b2630); }
+.chase-stage-heading h3 { font-size: 25px; }
+.chase-stage-tools { display: grid; justify-items: end; gap: 2px; }
+.chase-stage-tools .chase-connection { max-width: none; }
+.chase-stage-tools button { font-size: 10px; min-height: 32px; padding: 5px 0 5px 10px; }
+.chase[data-phase=entry] .chase-hud, .chase[data-phase=waiting] .chase-hud,
+.chase[data-phase=entry] .chase-time-track, .chase[data-phase=waiting] .chase-time-track { display: none; }
+.chase-bottom { background: #141e27; }
+.chase-bottom > span { font-size: 12px; }
+.chase-sidebar { background: linear-gradient(145deg,#27332e,#1b2530); border-color: #c5b38d55; padding: 24px; }
+.chase-panel-heading { margin-bottom: 18px; }
+.chase-panel-heading h3 { font-size: 28px; }
+.chase-panel-heading p { font-size: 13px; }
+.chase-preparation { margin-bottom: 20px; }
+.chase-preparation b { font-size: 10px; }
+.chase-entry-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #0d1722; border-radius: 8px; border: 1px solid var(--line); margin-bottom: 20px; }
+.chase-entry-modes button { border: 0; background: none; font-size: 11px; padding: 10px 5px; }
+.chase-entry-modes button[aria-pressed=true] { background: #3d493f; color: #ffe3ad; box-shadow: inset 0 0 0 1px #c2b28655; }
+.chase label { font-size: 12px; }
+.chase :is(input:not([type=range]),select) { font-size: 13px; min-height: 48px; }
+.chase [data-entry-actions] button { width: 100%; min-height: 48px; font-size: 13px; }
+.chase-capacity > small, .chase-team-picker > small, .chase-team-picker > p, .chase p.chase-fineprint { font-size: 11px; }
+.chase .chase-role b { font-size: 12px; }
+.chase .chase-role small { font-size: 10px; }
+.chase-sidebar-foot { margin-top: 20px; padding-top: 16px; }
+.chase-sidebar-foot p { font-size: 11px; }
+.chase-player b { font-size: 12px; }
+.chase-player small { font-size: 10px; }
+.chase-room-readiness > span { font-size: 12px; }
+.chase-room-readiness p { font-size: 11px; }
+.chase[data-phase=waiting] .chase-sidebar { max-height: max(540px,calc(100svh - 225px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ad9976 #16222a; }
+.chase[data-phase=waiting] .chase-lobby-actions { position: sticky; bottom: -24px; padding: 13px 0 18px; background: #1d2930; border-top: 1px solid var(--line); z-index: 2; }
+.chase[data-screen=worlds] .chase-heading { display: none; }
+.chase[data-screen=worlds] .chase-layout { padding-top: 24px; grid-template-columns: minmax(0,1fr) minmax(360px,.8fr); grid-template-areas: 'stage worlds'; align-items: start; }
+.chase[data-screen=worlds] .chase-play { position: sticky; top: 20px; }
+.chase-world-picker { margin: 0; background: #1b2730; padding: 24px; border-color: #9d9f7f55; }
+.chase-world-heading h3 { font-size: 28px; }
+.chase-world-detail { grid-template-columns: 1fr; gap: 12px; }
+.chase-world-detail p { font-size: 13px; }
+.chase-world-detail small { font-size: 11px; }
+.chase-world-discovery { border-top: 1px solid var(--line); padding-top: 17px; }
+.chase-world-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.chase-world-filters button { min-height: 38px; padding: 8px 10px; font-size: 10px; background: #14202a; }
+.chase-world-filters button[aria-pressed=true] { color: var(--gold); border-color: var(--gold); background: #3a3d33; }
+.chase-world-discovery > p { font-size: 10px; margin: 12px 0 8px; color: #c6c0ae; }
+.chase-world-gallery { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; max-height: 55svh; overflow: auto; padding: 5px 4px 14px; scroll-snap-type: none; }
+.chase .chase-world-card { width: 100%; flex: none; min-width: 0; }
+.chase-world-card > span { padding: 11px; }
+.chase-world-card b { font-size: 16px; }
+.chase-world-card small { font-size: 9px; }
+.chase-atlas-actions { padding-top: 14px; border-top: 1px solid var(--line); }
+.chase-atlas-actions button { width: 100%; font-size: 12px; }
+.chase [data-world-empty] { margin: 0 0 15px; font-size: 12px; color: #e5c38a; }
+.chase.is-playing .chase-heading, .chase.is-playing .chase-footer { display: none; }
+.chase.is-playing .chase-screen-nav { padding-block: 0; }
+.chase.is-playing .chase-screen-nav [data-nav-screen] { padding-block: 11px; }
+.chase.is-playing .chase-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: 'stage'; padding: 16px 22px 20px; }
+.chase.is-playing .chase-stage-heading { padding: 11px 18px; }
+.chase.is-playing .chase-stage-heading h3 { font-size: 20px; }
+.chase.is-playing .chase-stage-heading .chase-kicker { display: none; }
+.chase.is-playing .chase-hud { padding: 12px 18px; }
+.chase.is-playing .chase-hud b { font-size: 13px; }
+.chase.is-playing .chase-hud span { font-size: 9px; }
+.chase.is-playing [data-scene] { height: clamp(340px,calc(100svh - 320px),850px); aspect-ratio: auto; }
+.chase.is-playing .chase-identity { padding: 6px 18px; }
+.chase.is-playing.company-open .chase-layout { grid-template-columns: minmax(0,1fr) 310px; grid-template-areas: 'stage side'; }
+.chase.is-playing.company-open .chase-sidebar { display: block; max-height: calc(100svh - 190px); overflow-y: auto; scrollbar-width: thin; }
+.chase .chase-company-close { width: 100%; text-align: right; padding: 0 0 12px; font-size: 11px; margin-bottom: 10px; border-bottom: 1px solid var(--line); border-radius: 0; }
+.chase.is-playing .chase-panel-heading { margin-bottom: 16px; }
+.chase.is-playing .chase-panel-heading h3 { font-size: 23px; }
+.chase.is-finished .chase-heading { display: none; }
+.chase.is-finished .chase-results { margin-top: 24px; padding: 36px; background: radial-gradient(ellipse at 50% 0,#6c664143,transparent 68%),#1a2730; }
+.chase-results h3 { font-size: clamp(32px,4vw,50px); }
+.chase-results > p { font-size: 14px; }
+.chase-result-team { padding: 20px; }
+.chase-result-team h4 { font-size: 25px; }
+.chase-result-team h4 > span { font-size: 8px; }
+.chase-result-actions { margin-top: 18px; }
+.chase-result-actions button { min-height: 49px; font-size: 13px; }
+.chase p.chase-message { position: relative; z-index: 3; }
+.chase-page .activation-shell { padding: 18px; }
+.chase-page .activation-card:has(.chase) .activation-head { padding: 7px 8px 12px; }
+.chase-page .activation-card:has(.chase.is-playing) .activation-head { display: none; }
+.chase-page .ticket-result { border-radius: 12px; padding: 26px; }
+.chase-page .participant-form { max-width: 850px; margin-inline: auto; }
+@media(min-width:1500px) { .chase-world-gallery { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media(max-width:1100px) {
+  .chase-layout { grid-template-columns: minmax(0,1fr) 310px; gap: 18px; padding-inline: 20px; }
+  .chase-heading { padding-inline: 24px; }
+  .chase-duo { min-width: 190px; gap: 6px; }
+  .chase-duo canvas { width: 85px; height: 99px; }
+  .chase[data-screen=worlds] .chase-layout { grid-template-columns: minmax(0,1fr) 360px; }
+  .chase-world-picker { padding: 18px; }
+  .chase-world-heading h3 { font-size: 24px; }
+  .chase.is-playing.company-open .chase-layout { grid-template-columns: minmax(0,1fr) 280px; }
+}
+@media(max-width:760px) {
+  .chase-preview-page, .chase-page .activation-shell { padding: 0; }
+  .chase { border-radius: 0; border-inline: 0; }
+  .chase-nav { padding: 10px 14px; }
+  .chase-brand { gap: 7px; }
+  .chase-brand b { font-size: 16px; }
+  .chase-nav-actions { gap: 0; }
+  .chase-nav-actions [data-exit] { min-height: 30px; }
+  .chase-screen-nav { padding: 0 16px; gap: 7px; }
+  .chase-screen-nav > div { gap: 18px; }
+  .chase-screen-nav [data-nav-screen] { font-size: 11px; padding-block: 15px; }
+  .chase-screen-nav button span { margin-left: 4px; font-size: 8px; }
+  .chase-session-label { display: none; }
+  .chase-heading { padding: 24px 20px; }
+  .chase h2 { font-size: 38px; }
+  .chase-heading p { font-size: 13px; }
+  .chase-heading h2 > span { font-size: 9px; letter-spacing: 3px; }
+  .chase-game-facts { gap: 9px; }
+  .chase-game-facts span { font-size: 9px; }
+  .chase-duo { display: none; }
+  .chase-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: 'stage' 'side'; padding: 0 12px 20px; gap: 16px; }
+  .chase-stage-heading { padding: 14px; gap: 8px; }
+  .chase-stage-heading h3 { font-size: 21px; }
+  .chase-stage-tools button { font-size: 9px; max-width: 108px; }
+  .chase-stage-tools .chase-connection { font-size: 8px; }
+  .chase-stage-heading .chase-kicker { font-size: 7px; letter-spacing: 1px; }
+  .chase [data-scene] { height: 240px; }
+  .chase-bottom { padding: 12px; }
+  .chase-bottom > span { font-size: 11px; }
+  .chase-sidebar { padding: 23px; }
+  .chase-panel-heading h3 { font-size: 29px; }
+  .chase[data-phase=waiting] .chase-sidebar { max-height: none; overflow: visible; }
+  .chase[data-phase=waiting] .chase-lobby-actions { bottom: 0; padding-inline: 8px; margin-inline: -8px; }
+  .chase-roster { grid-template-columns: minmax(0,1fr); max-height: 280px; }
+  .chase canvas.chase-avatar { width: 44px; height: 52px; min-width: 44px; flex-basis: 44px; }
+  .chase[data-screen=worlds] .chase-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: 'stage' 'worlds'; padding: 14px 12px 20px; }
+  .chase[data-screen=worlds] .chase-play { position: static; }
+  .chase[data-screen=worlds] [data-scene] { height: 200px; }
+  .chase[data-screen=worlds] .chase-bottom { display: none; }
+  .chase-world-heading h3 { font-size: 27px; }
+  .chase-world-gallery { max-height: 62svh; gap: 10px; }
+  .chase-world-filters button { min-height: 44px; font-size: 11px; }
+  .chase-world-card b { font-size: 17px; }
+  .chase-atlas-actions button { min-height: 48px; }
+  .chase.is-playing .chase-layout { padding: 8px 5px; grid-template-columns: minmax(0,1fr); grid-template-areas: 'stage'; }
+  .chase.is-playing .chase-stage-heading { padding: 9px 12px; }
+  .chase.is-playing .chase-hud { padding: 10px; }
+  .chase.is-playing .chase-hud b { font-size: 11px; }
+  .chase.is-playing .chase-hud span { font-size: 8px; }
+  .chase.is-playing .chase-identity { padding: 6px 10px; }
+  .chase.is-playing [data-scene] { height: clamp(280px,calc(100svh - 330px),700px); }
+  .chase.is-playing .chase-bottom { display: none; }
+  .chase.is-playing.company-open .chase-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: 'side' 'stage'; }
+  .chase.is-playing.company-open .chase-sidebar { max-height: 65svh; padding: 18px; }
+  .chase [data-company-toggle] { font-size: 11px; padding-inline: 4px; }
+  .chase.is-finished .chase-results { margin: 16px 12px; padding: 28px 16px; }
+  .chase-final-roster { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .chase-result-team { padding: 17px; }
+  .chase-results .chase-player { flex-wrap: nowrap; }
+  .chase-results .chase-player b { font-size: 13px; }
+  .chase-results .chase-player small { font-size: 11px; }
+  .chase-result-actions { gap: 10px; }
+  .chase-footer { padding: 14px; }
+  .chase-help { padding: 22px; }
+  .chase-help p { font-size: 13px; }
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .chase.is-playing .chase-nav { padding-block: 4px; }
+  .chase.is-playing .chase-screen-nav { min-height: 38px; }
+  .chase.is-playing .chase-screen-nav [data-nav-screen] { min-height: 38px; padding-block: 6px; }
+  .chase.is-playing .chase-stage-heading, .chase.is-playing .chase-identity { display: none; }
+  .chase.is-playing [data-scene] { height: max(180px,calc(100svh - 210px)); }
+}

@@ -18,7 +18,7 @@
       transportVersion++;const socket=ws;ws=null;socketKey=null;socket?.close();
       state=null;previous=null;round=null;seq=0;lastEvent=0;lastCountdown=null;rosterKey='';duplicate=false;
       keys.clear();stick={x:0,y:0};pointer=null;lastPacket='';
-      if(clearCode)$('[data-code]').value='';paintUI();
+      if(clearCode){$('[data-code]').value='';entryMode='create';screen='play';companyOpen=false;}paintUI();
     }
     function sound(kind){
       if(!audio||volume===0||document.hidden)return;
@@ -50,7 +50,7 @@
       paintUI();
     }
     function roster(players){return players.map(p=>`<div class="chase-player ${p.id===state.own_id?'is-you':''}" style="--player:${esc(p.color)}"><canvas class="chase-avatar" data-portrait="${esc(p.id)}" aria-hidden="true"></canvas><div><b>${esc(p.name)}${p.id===state.own_id?' · tú':''}</b><small>${p.team==='police'?'Guarda · policía':p.team==='thief'?'Rufián · ladrón':'Por elegir equipo'}${p.abandoned?' · Abandonó':p.captured?' · Capturado':state.status==='waiting'?(p.ready?' · Listo':' · En sala'):' · Libre'}</small></div><i style="background:${p.connected?p.color:'#677382'}" title="${p.connected?'Conectado':'Reconectando'}"></i></div>`).join('');}
-    let rosterKey='',hasResult=false,previewId='burgo',previewCapacity=2,identityKey='';
+    let rosterKey='',hasResult=false,previewId='burgo',previewCapacity=2,identityKey='',screen='play',entryMode='create',companyOpen=false,worldFilter='all',screenPhase='entry';
     root.QoriChaseView.portrait?.($('[data-hero-guard]'),{team:'police',color:C.COLORS[1]});
     root.QoriChaseView.portrait?.($('[data-hero-rogue]'),{team:'thief',color:C.COLORS[0]});
     function paintIdentity(){
@@ -74,6 +74,28 @@
       }
     }
     function finalRoster(){return ['police','thief'].map(team=>`<section class="chase-result-team ${state.winner===team?'is-winner':''}"><h4>${team==='police'?'Los guardas':'Los rufianes'}<span>${state.winner===team?'EQUIPO GANADOR':'COMPAÑÍA RIVAL'}</span></h4>${roster(state.players.filter(p=>p.team===team))}</section>`).join('');}
+    function paintScreens(){
+      const phase=state?.status||'entry',playing=['countdown','running'].includes(phase),browse=phase==='entry'||phase==='waiting';
+      if(screenPhase!==phase){if(!browse||screenPhase==='finished'||phase==='entry')screen='play';companyOpen=false;screenPhase=phase;}
+      if(!browse)screen='play';el.dataset.screen=screen;el.classList.toggle('company-open',companyOpen&&playing);
+      $('[data-world-panel]').hidden=!browse||screen!=='worlds';$('.chase-sidebar').hidden=screen==='worlds'||playing&&!companyOpen;
+      $('[data-nav-screen="worlds"]').hidden=!browse;$('[data-nav-screen="play"]').textContent=playing?'En partida':phase==='finished'?'Resultado':state?'Mi sala':'Jugar';
+      for(const b of container.querySelectorAll('[data-nav-screen]'))b.setAttribute('aria-pressed',String(b.dataset.navScreen===screen));
+      $('[data-company-toggle]').hidden=!playing;$('[data-company-toggle]').setAttribute('aria-expanded',String(companyOpen));$('[data-company-toggle]').textContent=companyOpen?'Ocultar compañía':'Ver compañía';$('[data-company-close]').hidden=!playing;
+      $('[data-session-label]').hidden=playing;$('[data-session-label]').textContent=state?'SALA '+state.code:'UNA PARTIDA ENTRE AMIGOS';
+      $('[data-stage-world]').hidden=!browse;$('[data-stage-world]').textContent=screen==='worlds'?'Volver a mi partida ↗':'Cambiar escenario ↗';
+      $('[data-entry-create]').hidden=entryMode!=='create';$('[data-entry-join]').hidden=entryMode!=='join';
+      $('[data-setup]').hidden=!!state&&phase!=='waiting'||!state&&entryMode==='join';
+      for(const b of container.querySelectorAll('[data-entry-mode]')){b.setAttribute('aria-pressed',String(b.dataset.entryMode===entryMode));b.disabled=mutating;}
+    }
+    function changeScreen(next){if(next==='worlds'&&state&&state.status!=='waiting')return;screen=next;paintScreens();}
+    function filterWorlds(){
+      const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),query=normalize($('[data-world-search]').value.trim());
+      const nature=new Set(['forest','ice','swamp','autumn','garden']),towns=new Set(['borough','victorian','castle','harbor','canal','market','clockwork']);let count=0;
+      for(const card of container.querySelectorAll('[data-world-choice]')){const w=C.world(card.dataset.worldChoice),group=nature.has(w.biome)?'nature':towns.has(w.biome)?'towns':'fantasy';card.hidden=!(worldFilter==='all'||worldFilter===group)||!normalize(w.name+' '+w.description+' '+w.id).includes(query);if(!card.hidden)count++;}
+      for(const b of container.querySelectorAll('[data-world-filter]'))b.setAttribute('aria-pressed',String(b.dataset.worldFilter===worldFilter));
+      $('[data-world-matches]').textContent=count+' de 20 escenarios';$('[data-world-empty]').hidden=count>0;
+    }
     function paintUI(){
       const has=!!state,phase=state?.status||'entry',waiting=phase==='waiting';
       el.dataset.phase=phase;el.classList.toggle('is-entry',!has);el.classList.toggle('is-finished',phase==='finished');
@@ -81,7 +103,7 @@
       $('[data-setup]').hidden=has&&!waiting;$('[data-world-panel]').hidden=has&&!waiting;
       $('[data-panel-kicker]').textContent=has?'TU COMPAÑÍA':'EL SIGUIENTE CAPÍTULO';
       $('[data-panel-title]').textContent=has?(waiting?'Prepara la persecución':'Juntos hasta el final'):'Reúne a tu compañía';
-      $('[data-panel-copy]').textContent=has?(waiting?'Comparte la invitación y elige tu bando.':'Sigue el estado de tus compañeros. Cada color identifica a una persona.'):'Crea una sala, comparte el código y elige de qué lado estás.';
+      $('[data-panel-copy]').textContent=has?(waiting?'Comparte la invitación y elige tu bando.':'El reloj sigue corriendo mientras consultas a tu equipo.'):'Crea una sala o entra con una invitación. Tu compañía te espera.';
       $('[data-stage-status]').textContent=has?(waiting?'LA SALA ESTÁ ABIERTA':phase==='running'?'LA PERSECUCIÓN HA COMENZADO':'TU PARTIDA'):'ELIGE TU TERRITORIO';
       $('[data-count-label]').textContent=has&&!waiting?'LOS LADRONES':'LA COMPAÑÍA';
       for(const selector of ['[data-create]','[data-join]','[data-ready]','[data-exit]','[data-new-room]','[data-benefit]','[data-saved-benefit]'])$(selector).disabled=mutating;
@@ -100,6 +122,7 @@
       $('[data-saved-benefit]').hidden=!hasResult||has&&state.status!=='waiting';
       $('[data-exit]').hidden=!has;
       paintIdentity();
+      paintScreens();
       if(!has){el.classList.remove('is-playing');$('.chase-timer').classList.remove('is-urgent');$('[data-time-fill]').style.width='100%';$('[data-results]').hidden=true;$('[data-overlay]').hidden=true;$('[data-clock]').textContent='03:00';$('[data-team]').textContent='Elige tu apodo';$('[data-team]').style.color='';$('[data-count]').textContent='2–8 participantes';$('[data-instruction]').textContent='Explora el atlas y reúne a tus amigos. El casco y el antifaz distinguen los bandos.';return;}
       const p=own(),finished=state.status==='finished',closed=state.status==='closed';
       el.classList.toggle('is-playing',['countdown','running'].includes(state.status));
@@ -137,7 +160,7 @@
     $('[data-create]').onclick=()=>action('create',{alias:$('[data-alias]').value,scenario_id:previewId,player_limit:previewCapacity});
     $('[data-capacity]').onchange=()=>{const n=Number($('[data-capacity]').value);if(state)action('capacity',{player_limit:n});else{previewCapacity=n;paintUI();}};
     for(const team of ['police','thief'])$('[data-choose-'+team+']').onclick=()=>action('team',{team});
-    function chooseWorld(id){if($('[data-world]').disabled)return;if(state)action('scenario',{scenario_id:id});else{previewId=id;paintUI();}const gallery=$('.chase-world-gallery'),card=$('[data-world-choice="'+id+'"]');if(card&&gallery.scrollTo)gallery.scrollTo({left:card.offsetLeft-gallery.offsetLeft,behavior:root.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
+    function chooseWorld(id){if($('[data-world]').disabled)return;if(state)action('scenario',{scenario_id:id});else{previewId=id;paintUI();}}
     $('[data-world]').onchange=()=>chooseWorld($('[data-world]').value);
     container.querySelectorAll('[data-world-choice]').forEach(b=>b.onclick=()=>chooseWorld(b.dataset.worldChoice));
     for(const [selector,step] of [['[data-world-prev]',-1],['[data-world-next]',1]])$(selector).onclick=()=>{const i=C.WORLDS.findIndex(w=>w.id===$('[data-world]').value);chooseWorld(C.WORLDS[(i+step+C.WORLDS.length)%C.WORLDS.length].id);};
@@ -150,16 +173,23 @@
     $('[data-map]').onclick=()=>{overview=!overview;$('[data-map]').textContent=overview?'Seguir mi personaje':'Ver mapa completo';};
     $('[data-volume]').oninput=e=>{volume=Number(e.target.value)/100;unlock();try{localStorage.setItem('qori-chase-volume',String(volume));}catch(_){}};
     try{const saved=localStorage.getItem('qori-chase-volume');if(saved!==null)volume=Math.max(0,Math.min(1,Number(saved)||0));$('[data-volume]').value=volume*100;}catch(_){}
-    const invited=new URLSearchParams(location.search).get('room');if(invited)$('[data-code]').value=invited.slice(0,6);
+    const invited=new URLSearchParams(location.search).get('room');if(invited){$('[data-code]').value=invited.slice(0,6);entryMode='join';}
+    for(const b of container.querySelectorAll('[data-nav-screen]'))b.onclick=()=>changeScreen(b.dataset.navScreen);
+    $('[data-stage-world]').onclick=()=>changeScreen(screen==='worlds'?'play':'worlds');
+    $('[data-return-play]').onclick=()=>{changeScreen('play');(state?($('[data-team-picker] button:not([disabled])')||$('[data-ready]')):$('[data-alias]')).focus({preventScroll:true});};
+    for(const b of container.querySelectorAll('[data-entry-mode]'))b.onclick=()=>{entryMode=b.dataset.entryMode;paintScreens();};
+    $('[data-world-search]').oninput=filterWorlds;for(const b of container.querySelectorAll('[data-world-filter]'))b.onclick=()=>{worldFilter=b.dataset.worldFilter;filterWorlds();};
+    function toggleCompany(open){companyOpen=open;reset();paintScreens();(open?$('[data-company-close]'):canvas).focus({preventScroll:true});}
+    $('[data-company-toggle]').onclick=()=>toggleCompany(!companyOpen);$('[data-company-close]').onclick=()=>toggleCompany(false);
     $('[data-share]').onclick=async()=>{const url=new URL(location.href);url.searchParams.set('room',state.code);try{await navigator.clipboard.writeText(url.href);message('Enlace copiado. Compártelo con tu equipo.');}catch(_){message('Comparte el código '+state.code+' y el enlace de esta activación.');}};
     const help=$('[data-help-dialog]');let helpTrigger=null;
-    const restoreHelpFocus=()=>{if(state?.status==='running')canvas.focus({preventScroll:true});else helpTrigger?.focus();};
+    const restoreHelpFocus=()=>{if(companyOpen)$('[data-company-close]').focus({preventScroll:true});else if(state?.status==='running')canvas.focus({preventScroll:true});else helpTrigger?.focus();};
     const closeHelp=()=>{if(help.close)help.close();else help.removeAttribute('open');restoreHelpFocus();};
     for(const selector of ['[data-help]','[data-help-footer]'])$(selector).onclick=e=>{reset();helpTrigger=e.currentTarget;if(help.showModal)help.showModal();else help.setAttribute('open','');};
     $('[data-close-help]').onclick=$('[data-help-play]').onclick=closeHelp;
     help.addEventListener('close',restoreHelpFocus);
     $('[data-fullscreen]').onclick=async()=>{try{if(document.fullscreenElement===el)await document.exitFullscreen();else if(el.requestFullscreen)await el.requestFullscreen();else message('Tu navegador no admite pantalla completa. Puedes ampliar la ventana.');}catch(_){message('No se pudo ampliar la pantalla. Puedes seguir jugando aquí.');}};
-    function keyboard(event,down){const key=event.key.toLowerCase();if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key))return;if(!down){keys.delete(key);return;}if(help.open||state?.status!=='running'||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)||event.target.tagName==='BUTTON'&&key.startsWith('arrow'))return;event.preventDefault();keys.add(key);unlock();}
+    function keyboard(event,down){const key=event.key.toLowerCase();if(down&&key==='escape'&&companyOpen&&!help.open){toggleCompany(false);return;}if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key))return;if(!down){keys.delete(key);return;}if(help.open||companyOpen||state?.status!=='running'||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)||event.target.tagName==='BUTTON'&&key.startsWith('arrow'))return;event.preventDefault();keys.add(key);unlock();}
     const keyDown=e=>keyboard(e,true),keyUp=e=>keyboard(e,false),reset=()=>{keys.clear();stick={x:0,y:0};sendInput(true);};
     window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',reset);
     function visibility(){if(document.hidden){reset();audio?.suspend();}else if(audio)audio.resume();}document.addEventListener('visibilitychange',visibility);
