@@ -1,11 +1,12 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const C=require('../../activacion/policias-core');
 let native;try{native=require('../../tmp/chase-art-tools/node_modules/@napi-rs/canvas');}catch(_){}
-function fixture({width=1080,height=700,reduced=false,source}={}){
+function fixture({width=1080,height=700,reduced=false,source,painted=true,Image}={}){
  if(!native)throw Error('Install optional @napi-rs/canvas@1.2.1 in tmp/chase-art-tools to run artwork checks.');
  let allocations=0;
+ const art=new native.Image();art.src=fs.readFileSync(path.join(__dirname,'../../activacion/chase-art/medieval-atlas-v1.webp'));
  const document={createElement(){allocations++;return native.createCanvas(1,1);}};
- const context={QoriChaseCore:C,document,innerWidth:width,devicePixelRatio:1,matchMedia:()=>({matches:reduced})};
+ const context={QoriChaseCore:C,QoriChaseArt:painted?art:undefined,Image,document,innerWidth:width,devicePixelRatio:1,matchMedia:()=>({matches:reduced})};
  vm.runInNewContext(source||fs.readFileSync(path.join(__dirname,'../../activacion/policias-view.js'),'utf8'),context);
  const canvas=native.createCanvas(width,height);canvas.clientWidth=width;canvas.clientHeight=height;
  const view=context.QoriChaseView.create(canvas);

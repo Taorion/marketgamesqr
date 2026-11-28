@@ -1,0 +1,8 @@
+{
+  "environment": "Native Skia Canvas, not browser FPS",
+  "players": 8,
+  "frames": 60,
+  "p50_ms": 8.28,
+  "p95_ms": 27.06,
+  "images": 8
+}
