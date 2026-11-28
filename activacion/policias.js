@@ -6,6 +6,14 @@
     container.innerHTML=root.QoriChaseShell(C,esc);
     const $=s=>container.querySelector(s),el=$('.chase'),canvas=$('[data-scene]'),view=QoriChaseView.create(canvas);
     let state=null,previous=null,received=performance.now(),dead=false,ws=null,socketKey=null,seq=0,round=null,raf,mutating=false,polling=false,lastEvent=0,lastCountdown=null,lastInput=0,lastPacket='',audio=null,volume=.35,overview=false,duplicate=false;
+    let watchTarget='';
+    if(options.online){
+      el.classList.add('is-online');
+      $('[data-capacity]').parentElement.firstChild.textContent='Cupos máximos de la sala';
+      const setup=document.createElement('div');setup.className='chase-online-setup';setup.innerHTML='<label>Acceso a la sala<select data-online-visibility><option value="public">Pública · cualquiera puede entrar o mirar</option><option value="private">Privada · solo con código</option></select></label><small>En una sala pública, la persecución empieza automáticamente cuando hay ambos equipos conectados.</small>';$('[data-entry-create]').prepend(setup);
+      const spectator=document.createElement('div');spectator.className='chase-watch-control';spectator.hidden=true;spectator.innerHTML='<label>Estás mirando<select data-watch-target aria-label="Cámara de espectador"><option value="">Vista general</option></select></label>';$('[data-scene]').parentElement.before(spectator);
+      spectator.querySelector('select').onchange=e=>{watchTarget=e.target.value;overview=false;};
+    }
     const keys=new Set(),controllers=new Set();let stick={x:0,y:0},pointer=null;
     const message=text=>{$('[data-message]').textContent=text||'';};
     let transportVersion=0;
@@ -18,7 +26,7 @@
       transportVersion++;const socket=ws;ws=null;socketKey=null;socket?.close();
       state=null;previous=null;round=null;seq=0;lastEvent=0;lastCountdown=null;rosterKey='';duplicate=false;overview=false;$('[data-map]').textContent='Ver mapa completo';
       keys.clear();stick={x:0,y:0};pointer=null;lastPacket='';
-      if(clearCode){$('[data-code]').value='';entryMode='create';screen='play';companyOpen=false;}paintUI();
+      if(clearCode){$('[data-code]').value='';entryMode='create';screen='play';companyOpen=false;}paintUI();options.onState?.(null);
     }
     function sound(kind){
       if(!audio||volume===0||document.hidden)return;
@@ -47,10 +55,10 @@
       if(own())$('[data-alias]').value=own().name;
       seq=Math.max(seq,(own()?.input_sequence??-1)+1);
       for(const event of next.events||[]){if(event.id>lastEvent){sound(event.type);if(event.type==='capture'||event.type==='rescue'){const p=next.players.find(q=>q.id===event.player);message(p?.name+(event.type==='capture'?' fue capturado.':' está libre de nuevo.'));}}lastEvent=Math.max(lastEvent,event.id);}
-      paintUI();
+      paintUI();options.onState?.(state);
     }
     function roster(players){return players.map(p=>`<div class="chase-player ${p.id===state.own_id?'is-you':''}" style="--player:${esc(p.color)}"><canvas class="chase-avatar" data-portrait="${esc(p.id)}" aria-hidden="true"></canvas><div><b>${esc(p.name)}${p.id===state.own_id?' · tú':''}</b><small>${p.team==='police'?'Guarda · policía':p.team==='thief'?'Rufián · ladrón':'Por elegir equipo'}${p.abandoned?' · Abandonó':p.captured?' · Capturado':state.status==='waiting'?(p.ready?' · Listo':' · En sala'):' · Libre'}</small></div><i style="background:${p.connected?p.color:'#677382'}" title="${p.connected?'Conectado':'Reconectando'}"></i></div>`).join('');}
-    let rosterKey='',hasResult=false,previewId='burgo',previewCapacity=2,identityKey='',screen='play',entryMode='create',companyOpen=false,worldFilter='all',screenPhase='entry';
+    let rosterKey='',hasResult=false,previewId='burgo',previewCapacity=options.online?8:2,identityKey='',screen='play',entryMode='create',companyOpen=false,worldFilter='all',screenPhase='entry';
     root.QoriChaseView.portrait?.($('[data-hero-guard]'),{team:'police',color:C.COLORS[1]});
     root.QoriChaseView.portrait?.($('[data-hero-rogue]'),{team:'thief',color:C.COLORS[0]});
     function paintIdentity(){
@@ -67,7 +75,7 @@
       if(p){$('[data-own-state]').textContent=p.captured?'EN PRISIÓN':p.team==='police'?'GUARDA':'RUFIÁN';$('[data-identity]').dataset.captured=String(!!p.captured);$('[data-objective]').textContent=p.captured?'Tu equipo aún puede ganar. Un compañero puede rescatarte.':p.team==='police'?'Captura a todos los ladrones.':'Resiste hasta el final. Rescata a tus compañeros.';}
       if(waiting){
         const missing=Math.max(0,C.capacity(state)-state.players.length),unassigned=state.players.filter(q=>!q.team).length,offline=state.players.filter(q=>!q.connected).length;
-        const ready=state.team_selection?C.teamsReady(state)&&!offline:state.players.length>=2&&!offline;
+        const ready=state.online?state.players.length>=2&&['police','thief'].every(t=>state.players.some(p=>p.team===t))&&!offline:state.team_selection?C.teamsReady(state)&&!offline:state.players.length>=2&&!offline;
         $('[data-readiness]').dataset.complete=String(ready);
         $('[data-readiness-title]').textContent=ready?'La compañía está preparada':missing?'Faltan '+missing+' por llegar':offline?'Esperando conexión':unassigned?'Falta elegir bando':'Preparando la sala';
         $('[data-readiness-detail]').textContent=ready?(state.host_id===state.own_id?'Ya puedes iniciar la persecución.':'El anfitrión puede iniciar la persecución.') :missing?'Comparte el código o ajusta la cantidad de jugadores.':offline?'La partida podrá empezar cuando todos estén conectados.':unassigned?'Cada persona elige guarda o ladrón mientras haya cupo.':'Debe haber al menos un guarda y un ladrón.';
@@ -123,6 +131,15 @@
       $('[data-exit]').hidden=!has;
       paintIdentity();
       paintScreens();
+      el.classList.toggle('is-spectating',!!state?.spectator);
+      if(options.online){
+        $('[data-benefit]').hidden=true;$('[data-saved-benefit]').hidden=true;
+        const control=$('.chase-watch-control');control.hidden=!state?.spectator;
+        if(state?.spectator){
+          const select=$('[data-watch-target]'),ids=state.players.map(p=>p.id+':'+p.name).join('/');
+          if(select.dataset.players!==ids){select.dataset.players=ids;select.innerHTML='<option value="">Vista general</option>'+state.players.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');if(!state.players.some(p=>p.id===watchTarget))watchTarget='';select.value=watchTarget;}
+        }
+      }
       if(!has){el.classList.remove('is-playing');$('.chase-timer').classList.remove('is-urgent');$('[data-time-fill]').style.width='100%';$('[data-results]').hidden=true;$('[data-overlay]').hidden=true;$('[data-clock]').textContent='03:00';$('[data-team]').textContent='Elige tu apodo';$('[data-team]').style.color='';$('[data-count]').textContent='2–8 participantes';$('[data-instruction]').textContent='Explora el atlas y reúne a tus amigos. El casco y el antifaz distinguen los bandos.';return;}
       const p=own(),finished=state.status==='finished',closed=state.status==='closed';
       el.classList.toggle('is-playing',['countdown','running'].includes(state.status));
@@ -135,13 +152,17 @@
       $('[data-party-size]').textContent=state.players.length+' / '+C.capacity(state);
       $('[data-team-slots]').textContent=state.players.filter(q=>q.team==='police').length+' guardas · '+thieves.length+' ladrones · '+state.players.filter(q=>!q.team).length+' por elegir';
       $('[data-team-note]').textContent=p?.team_forced?'Se te asignó '+(p.team==='police'?'guarda':'ladrón')+' para asegurar ambos equipos. Puedes cambiar si se libera un cupo.':'Elige mientras haya cupo. Cada equipo admite hasta '+(C.capacity(state)-1)+' jugadores; se reserva un lugar para el otro.';
-      const key=JSON.stringify(state.players.map(({x,y,dx,dy,moving,input_sequence,...p})=>p))+state.status+state.winner;
+      const key=JSON.stringify(state.players.map(({x,y,z,dx,dy,moving,input_sequence,...p})=>p))+state.status+state.winner;
       if(key!==rosterKey){rosterKey=key;$('[data-roster]').innerHTML=roster(state.players);if(finished)$('[data-final-roster]').innerHTML=finalRoster();container.querySelectorAll('[data-portrait]').forEach(canvas=>{const p=state.players.find(p=>p.id===canvas.dataset.portrait);if(p)root.QoriChaseView.portrait?.(canvas,p);});}
       $('.chase-lobby-actions').hidden=!waiting;$('[data-start]').hidden=state.host_id!==state.own_id;$('[data-start]').disabled=mutating||(state.team_selection?!C.teamsReady(state)||state.players.some(q=>!q.connected):state.players.length<2);
+      if(state.online)$('[data-start]').disabled=mutating||state.players.length<2||!['police','thief'].every(t=>state.players.some(p=>p.team===t))||state.players.some(p=>!p.connected);
+      $('[data-ready]').disabled=mutating||!p;
       $('[data-ready]').textContent=p?.ready?'Listo ✓':'Estoy listo';
       $('[data-lobby-note]').textContent=waiting?(state.team_selection?'Para iniciar: '+C.capacity(state)+' jugadores conectados, todos con equipo y al menos uno de cada. El anfitrión puede ajustar la cantidad; las señales de listo son informativas.':state.host_id===state.own_id?'Eres anfitrión. Puedes iniciar con 2 a 8 conectados; las señales de listo son informativas.':'El anfitrión iniciará la partida. Puedes marcarte listo.'):'Cada color es una persona. El equipo gana junto.';
+      if(state.online)$('[data-lobby-note]').textContent=state.visibility==='public'?'La sala empieza automáticamente con al menos un guarda y un ladrón conectados. Los cupos son el máximo; no hace falta llenarlos.':'Sala por código. El anfitrión puede empezar con ambos equipos conectados.';
       $('[data-results]').hidden=!finished;
       $('[data-instruction]').textContent=p?.captured?'Estás capturado. Un ladrón libre puede tocarte para rescatarte. Sigue observando.':p?.team==='police'?'Captura a todos por contacto. Puedes vigilar la entrada de la prisión.':'Escapa y rescata a tus compañeros tocándolos dentro de la prisión.';
+      if(state.spectator)$('[data-instruction]').textContent='Estás mirando. Elige un personaje para seguirlo o contempla el mapa completo. No ocupas un cupo.';
       if(finished){$('[data-winner]').textContent=state.winner==='police'?'¡Ganan los policías!':'¡Ganan todos los ladrones!';$('[data-reason]').textContent=state.reason==='all_captured'?'Todos los ladrones quedaron presos al mismo tiempo.':state.reason==='police_left'?'El equipo policial abandonó la persecución.':'Terminó el tiempo y quedó al menos un ladrón libre. También ganan sus compañeros presos.';$('[data-restart]').disabled=mutating||state.host_id!==state.own_id&&state.players.some(q=>q.id===state.host_id&&q.connected);}
       if(finished){$('[data-personal-result]').textContent=p?.team===state.winner?'TU EQUIPO GANÓ':'RONDA COMPLETADA';$('[data-round-summary]').textContent=thieves.filter(q=>!q.captured).length+' ladrones libres · '+thieves.filter(q=>q.captured).length+' en prisión · '+C.world(state.scenario_id).name;$('[data-rematch-note]').textContent=$('[data-restart]').disabled&&!mutating?'El anfitrión prepara la revancha. También puedes cambiar de sala.':'¿Otra persecución? La revancha abre el lobby para volver a elegir escenario y bando.';}
       $('[data-exit]').textContent=closed?'Volver a las salas':'Salir de la sala';
@@ -150,14 +171,14 @@
     }
     async function action(name,extra={}){
       if(mutating||dead)return;mutating=true;unlock();message('');paintUI();
-      try{const data=await abortable({action:name,room_id:['leave','scenario','capacity','team'].includes(name)?state?.id:undefined,round_id:state?.round_id||undefined,...extra});if(dead)return;
+      try{const data=await abortable({action:name,room_id:options.online||['leave','scenario','capacity','team'].includes(name)?state?.id:undefined,round_id:state?.round_id||undefined,...extra});if(dead)return;
         if(name==='resume'&&data.has_result)hasResult=true;
         if(name==='claim'){await options.onResult?.(data);message(data.message);}
         else if(name==='leave'){clearRoom(true);options.onExit?.();message('Ya puedes crear una sala o unirte con otro código.');}
         else{if(data.room)accept(data.room);else if(name==='resume')clearRoom();connect(data.live);}
-      }catch(error){if(!dead)message(error.name==='AbortError'?'La conexión tardó demasiado. Puedes reintentar.':error.message);}finally{mutating=false;if(!dead)paintUI();}
+      }catch(error){if(!dead){message(error.name==='AbortError'?'La conexión tardó demasiado. Puedes reintentar.':error.message);options.onError?.(error.message);}}finally{mutating=false;if(!dead)paintUI();}
     }
-    $('[data-create]').onclick=()=>action('create',{alias:$('[data-alias]').value,scenario_id:previewId,player_limit:previewCapacity});
+    $('[data-create]').onclick=()=>action('create',{alias:$('[data-alias]').value,scenario_id:previewId,player_limit:previewCapacity,...(options.online?{visibility:$('[data-online-visibility]').value}:{})});
     $('[data-capacity]').onchange=()=>{const n=Number($('[data-capacity]').value);if(state)action('capacity',{player_limit:n});else{previewCapacity=n;paintUI();}};
     for(const team of ['police','thief'])$('[data-choose-'+team+']').onclick=()=>action('team',{team});
     function chooseWorld(id){if($('[data-world]').disabled)return;if(state)action('scenario',{scenario_id:id});else{previewId=id;paintUI();}}
@@ -189,7 +210,7 @@
     $('[data-close-help]').onclick=$('[data-help-play]').onclick=closeHelp;
     help.addEventListener('close',restoreHelpFocus);
     $('[data-fullscreen]').onclick=async()=>{try{if(document.fullscreenElement===el)await document.exitFullscreen();else if(el.requestFullscreen)await el.requestFullscreen();else message('Tu navegador no admite pantalla completa. Puedes ampliar la ventana.');}catch(_){message('No se pudo ampliar la pantalla. Puedes seguir jugando aquí.');}};
-    function keyboard(event,down){const key=event.key.toLowerCase();if(down&&key==='escape'&&companyOpen&&!help.open){toggleCompany(false);return;}if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key))return;if(!down){keys.delete(key);return;}if(help.open||companyOpen||state?.status!=='running'||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)||event.target.tagName==='BUTTON'&&key.startsWith('arrow'))return;event.preventDefault();keys.add(key);unlock();}
+    function keyboard(event,down){const key=event.key.toLowerCase();if(down&&key==='escape'&&companyOpen&&!help.open){toggleCompany(false);return;}if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key))return;if(!down){keys.delete(key);return;}if(!own()||help.open||companyOpen||state?.status!=='running'||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)||event.target.tagName==='BUTTON'&&key.startsWith('arrow'))return;event.preventDefault();keys.add(key);unlock();}
     const keyDown=e=>keyboard(e,true),keyUp=e=>keyboard(e,false),reset=()=>{keys.clear();stick={x:0,y:0};sendInput(true);};
     window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',reset);
     function visibility(){if(document.hidden){reset();audio?.suspend();}else if(audio)audio.resume();}document.addEventListener('visibilitychange',visibility);
@@ -199,11 +220,11 @@
     joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=()=>{pointer=null;stick={x:0,y:0};knob.style.transform='';sendInput(true);};
     function intention(){let x=stick.x+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),y=stick.y+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);return C.screenInput(x,y);}
     function sendInput(force=false){
-      if(dead||duplicate||state?.status!=='running')return;
+      if(dead||duplicate||state?.status!=='running'||!own())return;
       const now=performance.now(),i=intention(),packet=JSON.stringify(i);
       if(!force&&now-lastInput<75||!force&&packet===lastPacket&&now-lastInput<250)return;
       lastInput=now;lastPacket=packet;const body={type:'input',round_id:state.round_id,seq:seq++,...i};
-      if(ws?.readyState===1)ws.send(JSON.stringify(body));else if(!polling){polling=true;const version=transportVersion;abortable({...body,action:'input'}).then(data=>{if(version!==transportVersion)return;if(data.room)accept(data.room);connect(data.live);}).catch(()=>{}).finally(()=>polling=false);}
+      if(ws?.readyState===1)ws.send(JSON.stringify(body));else if(!polling){polling=true;const version=transportVersion;abortable({...body,action:'input'}).then(data=>{if(version!==transportVersion)return;if(data.room)accept(data.room);else if(data.room===null)clearRoom();connect(data.live);}).catch(()=>{}).finally(()=>polling=false);}
     }
     const heartbeat=setInterval(async()=>{
       if(dead||duplicate||polling||mutating||!state)return;
@@ -215,6 +236,7 @@
       const now=state?state.server_now+performance.now()-received:0;
       $('[data-connection]').textContent=ws?.readyState===1?'● En vivo':state?'Reconectando · HTTP':'El barrio te espera';
       if(state){
+        if(state.online&&state.status==='waiting'&&state.auto_starts){const remaining=Math.max(0,Math.ceil((state.auto_starts-now)/1000));$('[data-readiness-title]').textContent=remaining?'La persecución empieza en '+remaining+' s':'Esperando a los jugadores conectados';$('[data-readiness-detail]').textContent='Puedes elegir bando mientras haya cupo.';}
         const seconds=state.status==='waiting'||state.status==='countdown'?(state.config?.duration_seconds||180):Math.max(0,Math.ceil((state.ends-now)/1000));$('[data-clock]').textContent=state.status==='finished'?'FINAL':`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
         $('.chase-timer').classList.toggle('is-urgent',state.status==='running'&&seconds<=30);
         $('[data-time-fill]').style.width=(state.status==='finished'?0:Math.min(100,seconds/(state.config?.duration_seconds||180)*100))+'%';
@@ -223,10 +245,11 @@
       }
       let render=state||{scenario_id:previewId,players:[]};
       if(state){const t=Math.min(1,(performance.now()-received)/100);render={...state,server_now:now,players:state.players.map(p=>{const before=previous?.players.find(q=>q.id===p.id);if(!before||p.captured!==before.captured||Math.hypot(p.x-before.x,p.y-before.y)>2)return p;return {...p,x:before.x+(p.x-before.x)*t,y:before.y+(p.y-before.y)*t,z:(before.z||0)+((p.z||0)-(before.z||0))*t};})};}
+      if(state?.spectator)render={...render,camera_target:watchTarget};
       view.draw(render,state?.own_id,time,overview);raf=requestAnimationFrame(frame);
     }
     paintUI();raf=requestAnimationFrame(frame);action('resume');
-    return {destroy(){dead=true;cancelAnimationFrame(raf);clearInterval(heartbeat);controllers.forEach(c=>c.abort());ws?.close();audio?.close();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',reset);document.removeEventListener('visibilitychange',visibility);container.innerHTML='';}};
+    return {perform:action,destroy(){dead=true;cancelAnimationFrame(raf);clearInterval(heartbeat);controllers.forEach(c=>c.abort());ws?.close();audio?.close();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',reset);document.removeEventListener('visibilitychange',visibility);container.innerHTML='';}};
   }
   root.QoriChase={mount};
 })(globalThis);

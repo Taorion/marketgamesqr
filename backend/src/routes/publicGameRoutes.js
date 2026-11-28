@@ -24,6 +24,12 @@ const {
 } = require("../controllers/leadCaptureController");
 
 const router = express.Router();
+const onlineChase=require('../controllers/chaseOnlineController');
+const onlineIp=req=>req.ip||req.socket?.remoteAddress||'unknown';
+router.post('/chase-online/session',rateLimit({keyPrefix:'chase-guest',max:30,windowMs:3600_000,keyFromRequest:onlineIp}),onlineChase.session);
+router.get('/chase-online/rooms',rateLimit({keyPrefix:'chase-directory',max:360,windowMs:60_000,keyFromRequest:onlineIp}),onlineChase.list);
+router.get('/chase-online/rooms/:id/watch',rateLimit({keyPrefix:'chase-watch',max:600,windowMs:60_000,keyFromRequest:onlineIp}),onlineChase.watch);
+router.post('/chase-online/action',rateLimit({keyPrefix:'chase-online',max:1800,windowMs:60_000,keyFromRequest:onlineIp}),onlineChase.action);
 
 const publicReadLimit = rateLimit({ keyPrefix: "public-game-read", max: 240, windowMs: 15 * 60_000 });
 const publicActionLimit = rateLimit({ keyPrefix: "public-game-action", max: 60, windowMs: 15 * 60_000 });

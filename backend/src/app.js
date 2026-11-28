@@ -343,6 +343,9 @@ app.use("/alianzas", express.static(path.join(projectRoot,"alliance-public"), st
 app.use("/cotizacion", express.static(path.join(__dirname, "../..", "quote-public"), staticOptions));
 app.use("/trivia", express.static(path.join(__dirname, "../..", "trivia")));
 app.use("/activacion", express.static(path.join(__dirname, "../..", "activacion")));
+app.get(['/jugar/guardias-y-rufianes','/jugar/guardias-y-rufianes/'],(_req,res)=>{
+  res.setHeader('Cache-Control','no-cache');res.sendFile('policias-online.html',{root:path.join(__dirname,'../..','activacion')});
+});
 app.use("/captura", express.static(path.join(__dirname, "../..", "captura")));
 app.use("/smart-catalog", express.static(path.join(__dirname, "../..", "smart-catalog")));
 app.use("/vendor/jsqr", express.static(path.dirname(require.resolve("jsqr"))));

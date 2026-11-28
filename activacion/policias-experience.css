@@ -206,3 +206,5 @@
 
 /* A travelling camera on every device; overview remains a deliberate player choice. */
 .chase.is-playing .chase-map{display:block;z-index:3}
+
+.chase [data-online-link]{color:var(--gold);font-size:11px;text-decoration:none;padding:10px;align-self:center}.chase [data-online-link]:focus-visible{outline:2px solid var(--gold)}

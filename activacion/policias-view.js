@@ -581,9 +581,9 @@
       const width=Math.max(1,Math.round(canvas.clientWidth||W)),height=Math.max(1,Math.round(canvas.clientHeight||H)),dpr=Math.min(2,root.devicePixelRatio||1);
       if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
 
-      const me=players.find(p=>p.id===ownId),follow=!overview&&me&&['running','countdown'].includes(state?.status);
+      const me=players.find(p=>p.id===(state?.spectator?state.camera_target:ownId)),follow=!overview&&me&&['running','countdown'].includes(state?.status);
       let sourceW=W,sourceH=H;
-      if(follow){const p=iso(me.x,me.y,25+(me.z??C.elevation(me.x,me.y,M))*24),h=Math.min(H,root.innerWidth<=760?365:490),w=Math.min(W,h*width/height),target={x:Math.max(0,Math.min(W-w,p.x-w/2)),y:Math.max(0,Math.min(H-h,p.y-h/2))};
+      if(follow){const p=iso(me.x,me.y,25+(me.z??C.elevation(me.x,me.y,M))*24),h=Math.min(H,root.innerWidth<=760?Math.max(560,height*1.2):Math.max(680,height*1.05)),w=Math.min(W,h*width/height),target={x:Math.max(0,Math.min(W-w,p.x-w/2)),y:Math.max(0,Math.min(H-h,p.y-h/2))};
         const elapsed=cameraAt===null?16:Math.max(0,Math.min(100,time-cameraAt)),followBlend=1-Math.exp(-elapsed/85);cameraAt=time;
         if(!camera||camera.id!==ownId||reduced||Math.hypot(camera.x-target.x,camera.y-target.y)>180)camera={...target,id:ownId};else{camera.x+=(target.x-camera.x)*followBlend;camera.y+=(target.y-camera.y)*followBlend;}
         sourceW=Math.ceil(w);sourceH=Math.ceil(h);
@@ -677,7 +677,7 @@
         for(const p of players){const q=mini(p.x,p.y);ellipse(output,q.x,q.y,p.id===ownId?3:2,p.id===ownId?3:2,p.color);if(p.id===ownId){output.strokeStyle='#ffffff';output.beginPath();output.arc(q.x,q.y,5,0,Math.PI*2);output.stroke();}}
         const unproject=(px,py)=>{const u=(px-90-M.height*20)/20,v=(py-150)/10;return mini((u+v)/2,(v-u)/2);};
         output.save();output.beginPath();output.rect(mx,my,mw,mh);output.clip();poly(output,[unproject(camera.x,camera.y),unproject(camera.x+w,camera.y),unproject(camera.x+w,camera.y+h),unproject(camera.x,camera.y+h)],null,'#f5dfb77f');output.restore();
-        output.textAlign='left';output.font='bold 9px monospace';output.fillStyle=T.accent;output.fillText('TÚ · '+(me.captured?'PRISIÓN':(me.z||0)>.1?'PISO ALTO':'CALLE'),mx,my-7);output.restore();
+        output.textAlign='left';output.font='bold 9px monospace';output.fillStyle=T.accent;output.fillText((state?.spectator?'SIGUES · ':'TÚ · ')+(me.captured?'PRISIÓN':(me.z||0)>.1?'PISO ALTO':'CALLE'),mx,my-7);output.restore();
       }else{camera=null;cameraAt=null;const scale=Math.min(canvas.width/W,canvas.height/H),w=W*scale,h=H*scale;output.drawImage(scene,(canvas.width-w)/2,(canvas.height-h)/2,w,h);}
     }
     return {draw,iso};

@@ -11,6 +11,10 @@ test('eight player scene renders lobby, pursuit, prison and effects without muta
 test('all eight portraits retain distinct personal colors and readable role differences',options,()=>{
  const f=fixture(),images=new Set();for(const p of f.state.players){const c=f.native.createCanvas(64,72);f.context.QoriChaseView.portrait(c,p);images.add(hash(c));const other=f.native.createCanvas(64,72);f.context.QoriChaseView.portrait(other,{...p,team:p.team==='police'?'thief':'police'});assert.notEqual(hash(c),hash(other));}assert.equal(images.size,8);
 });
+
+test('spectator cameras can follow any player without claiming a personal avatar',options,()=>{
+ const f=fixture({reduced:true}),s={...f.state,spectator:true,camera_target:'0'},before=JSON.stringify(f.state);f.view.draw(s,null,6000);const first=hash(f.canvas);f.view.draw({...s,camera_target:'1'},null,6000);assert.notEqual(hash(f.canvas),first);f.view.draw({...s,camera_target:''},null,6000);assert.notEqual(hash(f.canvas),first);assert.equal(JSON.stringify(f.state),before);
+});
 test('mobile follow camera and overview render different valid frames, including prison teleport',options,()=>{
  const f=fixture({width:390,height:390});f.view.draw(f.state,'0',6000,false);const follow=hash(f.canvas);f.view.draw(f.state,'0',6000,true);assert.notEqual(hash(f.canvas),follow);Object.assign(f.state.players[0],{x:21.2,y:18,captured:true});f.view.draw(f.state,'0',6200,false);assert.equal(f.canvas.width,390);assert.equal(f.canvas.height,390);
 });
