@@ -418,6 +418,7 @@ function isPremium(activation) {
 
 function renderActivation(activation) {
   currentActivation = activation;
+  document.body.classList.toggle("chase-page", activation.activation_type === "QORI_CHASE");
   document.getElementById('summitSessionControls').hidden = activation.activation_type !== 'QORI_SUMMIT' || !activation.active;
   document.getElementById('chaseSessionControls').hidden = activation.activation_type !== 'QORI_CHASE' || !activation.active;
   card.parentElement.classList.toggle('has-summit-session', ['QORI_SUMMIT', 'QORI_CHASE'].includes(activation.activation_type) && activation.active);

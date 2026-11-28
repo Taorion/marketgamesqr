@@ -35,3 +35,16 @@ test('biome motion and event effects preserve state, expire and respect reduced 
  const s={...f.state,events:[{type:'capture',player:'2',x:15,y:12,at:5800}],server_now:6000};f.view.draw(s,'0',6100);const effect=hash(f.canvas);f.view.draw({...s,events:[]},'0',6100);assert.notEqual(hash(f.canvas),effect);const clean=hash(f.canvas);f.view.draw({...s,server_now:7000},'0',6100);assert.equal(hash(f.canvas),clean);
  const r=fixture({reduced:true});for(const id of ['bosque','volcan','reloj']){const s={...r.state,scenario_id:id};r.view.draw(s,'0',6100);const first=hash(r.canvas);r.view.draw(s,'0',6550);assert.equal(hash(r.canvas),first);}
 });
+
+test('idle characters preserve their last facing; new rounds reset presentation memory',options,()=>{
+ const f=fixture(),p={...f.state.players[0],moving:true,captured:false,dx:-1,dy:-1},s={...f.state,players:[p]};
+ f.view.draw(s,null,6200);f.view.draw({...s,players:[{...p,moving:false}]},null,6200);const facing=hash(f.canvas);
+ const stopped={...s,players:[{...p,moving:false,dx:0,dy:0}]},before=JSON.stringify(stopped);f.view.draw(stopped,null,6200);assert.equal(hash(f.canvas),facing);assert.equal(JSON.stringify(stopped),before);
+ f.view.draw({...stopped,round_id:'next-round'},null,6200);assert.notEqual(hash(f.canvas),facing);
+});
+
+test('fountain, windmill, books and gears animate with bounded surfaces and respect reduced motion',options,()=>{
+ for(const reduced of [false,true]){const f=fixture({reduced});for(const scenario_id of ['jardin','otono','biblioteca','reloj','victoriano','hielo']){
+  const s={...f.state,scenario_id,players:[]};f.view.draw(s,null,6100);const before=hash(f.canvas),surfaces=f.allocations;f.view.draw(s,null,6700);assert.equal(f.allocations,surfaces);if(reduced)assert.equal(hash(f.canvas),before,scenario_id);else assert.notEqual(hash(f.canvas),before,scenario_id);
+ }}
+});

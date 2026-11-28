@@ -7,6 +7,7 @@ function fixture(customRequest){
  w.WebSocket=Socket;
  let room=null;const p={id:'me',name:'<script>bad</script>',color:C.COLORS[0],team:'thief',seen:Date.now(),connected:true,x:23,y:8,input_sequence:-1};
  function state(status='waiting'){return {id:'room',code:'ABC234',own_id:'me',host_id:'me',round:status==='waiting'?0:1,round_id:status==='waiting'?null:'round1',status,server_now:Date.now(),starts:Date.now()-1000,ends:Date.now()+180000,config:C.CONFIG,players:[p,{...p,id:'other',name:'Policía',team:'police',color:C.COLORS[1],x:2,y:3}],events:[],event_seq:0};}
+ w.eval(fs.readFileSync(path.join(__dirname,'../activacion/policias-shell.js'),'utf8'));
  w.eval(fs.readFileSync(path.join(__dirname,'../activacion/policias.js'),'utf8'));
  const instance=w.QoriChase.mount(w.document.querySelector('main'),{request:async body=>{requests.push(body);if(customRequest){const result=await customRequest(body);if(result!==undefined)return result;}if(body.action==='leave')room=null;if(body.action==='create'||body.action==='join')room=state();if(body.action==='start')room=state('running');if(body.action==='ready')room.players[0].ready=body.ready;return {room,live:room?{path:'/api/public/chase-live',token:'test'}:null};}});
  const $=s=>w.document.querySelector(s),flush=()=>new Promise(r=>setImmediate(r));
@@ -60,5 +61,54 @@ test('closed room exposes exit and does not leave its overlay over the next lobb
  assert.equal(f.$('[data-exit]').textContent,'Volver a las salas');f.$('[data-exit]').click();await f.flush();
  assert.equal(f.$('[data-overlay]').hidden,true);assert.equal(f.$('[data-entry]').hidden,false);
  f.$('[data-code]').value='NEW234';f.$('[data-join]').click();await f.flush();assert.equal(f.requests.at(-1).action,'join');assert.equal(f.$('[data-lobby]').hidden,false);
+ }finally{f.instance.destroy();f.dom.window.close();}
+});
+
+test('atlas cards and arrows select the preview; authoritative guest state locks every selector',async()=>{
+ const f=fixture();try{await f.flush();f.$('[data-world-choice="hielo"]').click();assert.equal(f.$('[data-world]').value,'hielo');assert.equal(f.$('[data-world-choice="hielo"]').getAttribute('aria-pressed'),'true');
+ f.$('[data-world-next]').click();const choice=f.$('[data-world]').value;assert.notEqual(choice,'hielo');f.$('[data-create]').click();await f.flush();assert.equal(f.requests.at(-1).scenario_id,choice);assert.equal(f.$('[data-entry-actions]').hidden,true);assert.ok(f.$('[data-choose-thief] canvas'));assert.match(f.$('[data-choose-thief] small').textContent,/rescata/);
+ const guest={...f.state(),host_id:'other',scenario_id:'hielo',server_now:Date.now()+1000};f.push(guest);assert.equal(f.$('[data-world-next]').disabled,true);assert.equal(f.$('[data-world-choice="volcan"]').disabled,true);assert.equal(f.$('[data-world-choice="hielo"]').getAttribute('aria-pressed'),'true');
+ guest.status='running';guest.server_now++;f.push(guest);assert.equal(f.$('[data-world-panel]').hidden,true);assert.equal(f.$('[data-setup]').hidden,true);
+ }finally{f.instance.destroy();f.dom.window.close();}
+});
+
+test('help stops input, preserves the round and returns keyboard focus to the scene',async()=>{
+ const f=fixture();try{await f.flush();f.$('[data-create]').click();await f.flush();f.$('[data-start]').click();await f.flush();assert.equal(f.w.document.activeElement,f.$('[data-scene]'));
+ f.$('[data-help]').click();assert.equal(f.$('[data-help-dialog]').open,true);assert.equal(f.sent.at(-1).x,0);const actions=f.requests.length;
+ f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'d'}));await new Promise(r=>setTimeout(r,80));f.frame(200);assert.equal(f.sent.at(-1).x,0);
+ f.$('[data-help-play]').click();assert.equal(f.$('[data-help-dialog]').open,false);assert.equal(f.w.document.activeElement,f.$('[data-scene]'));assert.equal(f.requests.length,actions);
+ }finally{f.instance.destroy();f.dom.window.close();}
+});
+
+test('pending and rejected create cannot duplicate requests or trap the entry controls',async()=>{
+ let rejectCreate;const f=fixture(body=>body.action==='create'?new Promise((_,reject)=>rejectCreate=reject):undefined);
+ try{await f.flush();f.$('[data-create]').click();f.$('[data-create]').click();assert.equal(f.$('[data-create]').disabled,true);assert.equal(f.requests.filter(r=>r.action==='create').length,1);rejectCreate(Error('No fue posible crear la sala'));await f.flush();assert.equal(f.$('[data-create]').disabled,false);assert.equal(f.$('[data-entry-actions]').hidden,false);assert.match(f.$('[data-message]').textContent,/No fue posible/);
+ f.$('[data-fullscreen]').click();await f.flush();assert.match(f.$('[data-message]').textContent,/no admite/);assert.equal(f.requests.filter(r=>r.action==='create').length,1);
+ }finally{f.instance.destroy();f.dom.window.close();}
+});
+
+test('room preparation explains missing seats, teams and connections without changing authoritative state',async()=>{
+ const f=fixture();try{await f.flush();assert.equal(f.$('[data-preparation] [aria-current]').dataset.step,'room');f.$('[data-create]').click();await f.flush();
+ const s={...f.state(),player_limit:3,team_selection:true,server_now:Date.now()+1000};f.push(s);assert.match(f.$('[data-readiness-title]').textContent,/Faltan 1/);
+ s.players.push({...s.players[1],id:'third',team:null});s.server_now++;f.push(s);assert.match(f.$('[data-readiness-title]').textContent,/elegir bando/);
+ s.players[2].team='thief';s.players[2].connected=false;s.server_now++;f.push(s);assert.match(f.$('[data-readiness-title]').textContent,/conexión/);
+ s.players[2].connected=true;s.server_now++;const requests=f.requests.length;f.push(s);assert.match(f.$('[data-readiness-title]').textContent,/preparada/);assert.equal(f.$('[data-start]').disabled,false);assert.equal(f.requests.length,requests);assert.equal(f.$('[data-ready]').tagName,'BUTTON');
+ }finally{f.instance.destroy();f.dom.window.close();}
+});
+
+test('own identity follows capture and rescue; final team winner includes imprisoned teammates',async()=>{
+ const f=fixture();try{await f.flush();f.$('[data-create]').click();await f.flush();const s={...f.state('running'),server_now:Date.now()+1000};f.push(s);
+ assert.equal(f.$('[data-identity]').hidden,false);assert.match(f.$('[data-own-name]').textContent,/<script>bad/);assert.equal(f.$('[data-own-name] script'),null);assert.equal(f.$('[data-identity]').style.getPropertyValue('--player'),s.players[0].color);
+ s.players[0].captured=true;s.server_now++;f.push(s);assert.equal(f.$('[data-own-state]').textContent,'EN PRISIÓN');assert.match(f.$('[data-objective]').textContent,/rescatarte/);
+ s.players[0].captured=false;s.server_now++;f.push(s);assert.equal(f.$('[data-own-state]').textContent,'RUFIÁN');
+ s.players[0].captured=true;s.players.push({...s.players[0],id:'free',name:'Libre',captured:false});s.status='finished';s.winner='thief';s.reason='time';s.server_now++;f.push(s);
+ assert.equal(f.$('[data-personal-result]').textContent,'TU EQUIPO GANÓ');assert.match(f.$('.chase-result-team.is-winner').textContent,/Capturado/);assert.match(f.$('[data-round-summary]').textContent,/1 ladrones libres · 1 en prisión/);assert.equal(f.$('[data-identity]').hidden,true);
+ }finally{f.instance.destroy();f.dom.window.close();}
+});
+
+test('releasing a movement key over a focused control stops movement instead of leaving a stuck direction',async()=>{
+ const f=fixture();try{await f.flush();f.$('[data-create]').click();await f.flush();f.$('[data-start]').click();await f.flush();
+ f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'d'}));await new Promise(r=>setTimeout(r,80));f.frame(100);assert.ok(f.sent.at(-1).x>0);
+ f.$('[data-volume]').dispatchEvent(new f.w.KeyboardEvent('keyup',{key:'d',bubbles:true}));await new Promise(r=>setTimeout(r,80));f.frame(200);assert.equal(f.sent.at(-1).x,0);assert.equal(f.sent.at(-1).y,0);
  }finally{f.instance.destroy();f.dom.window.close();}
 });
