@@ -237,25 +237,53 @@
         let previous=at(u,z-2);for(let t=0;t<drop;t+=4){const q=at(u+Math.sin(t*.3+k)*.05,z-t);line(c,previous,q,'#556244',1);ellipse(c,q.x-2,q.y,2.5,1.2,tint(T.foliage,-10+k%3*10));previous=q;}
       }
     }
-    // Terraced districts are actual surfaces. Their stair treads follow the same
-    // continuous slope sampled by the server; each terrace has two usable exits.
+    // Ramps are solid wedges, with the same continuous slope as server movement.
+    // Rear approaches are painted before their terrace; front approaches after it.
+    // This is essential when a steep rear slope projects behind the upper floor.
+    const rampFaces=[];
+    function rampPoint(r,t,u,ground=false){
+      const z=ground?0:(r.from+(r.to-r.from)*t)*24;
+      return r.axis==='x'?iso(r.x+t*r.w,r.y+u*r.h,z):iso(r.x+u*r.w,r.y+t*r.h,z);
+    }
+    function drawRamp(r){
+      const at=(t,u,ground)=>rampPoint(r,t,u,ground);
+      const side=[at(0,1,true),at(1,1,true),at(1,1),at(0,1)];
+      poly(g,side,tint(T.stone,r.axis==='x'?-36:-55),INK);
+      // Clip masonry to the triangular retaining wall, never into the walking lane.
+      g.save();poly(g,side);g.clip();
+      const len=r.axis==='x'?r.w:r.h,height=Math.max(r.from,r.to)*24;
+      const wall=(u,z)=>r.axis==='x'?iso(r.x+u,r.y+r.h,z):iso(r.x+r.w,r.y+u,z);
+      masonry(g,wall,0,len,height,r.axis==='y');g.restore();
+      // Back-facing steep slopes are hidden by the upper landing, not painted
+      // upside-down through it. The side of the wedge still shows its height.
+      const rise=(r.to-r.from)*24,run=(r.axis==='x'?r.w:r.h)*20;
+      if(rise<run){
+        for(let k=0;k<16;k++){const a=k/16,b=(k+1)/16;
+          poly(g,[at(a,0),at(b,0),at(b,1),at(a,1)],tint(T.stone,k%2?2:-10),tint(T.stone,-35));
+          line(g,at(a,.025),at(a,.975),T.accent+'88');
+        }
+      }
+      // Rail on the far edge belongs behind the avatar. The near edge is cached
+      // with its retaining face and participates in world depth sorting below.
+      const rail=(c,t,u)=>{const q=at(t,u);line(c,q,{x:q.x,y:q.y-9},tint(T.stone,-30),2);rect(c,q.x-1,q.y-10,3,2,T.accent);};
+      const farA=at(0,0),farB=at(1,0);line(g,{x:farA.x,y:farA.y-8},{x:farB.x,y:farB.y-8},tint(T.stone,-34),1);
+      for(let k=0;k<=4;k++)rail(g,k/4,0);
+      for(let k=0;k<8;k++){
+        const lo=k/8,hi=(k+1)/8,points=[at(lo,1,true),at(hi,1,true),at(hi,1),at(lo,1)];
+        rampFaces.push({r,lo,hi,points,wall,len,height});
+      }
+    }
     for(const p of M.platforms){
+      const ramps=M.ramps.filter(r=>r.platform===p.id);
+      ramps.filter(r=>r.from===0).forEach(drawRamp);
       const z=p.z*24;
       prism(g,p.x,p.y,p.w,p.h,z,T.stone,tint(T.stone,-36),tint(T.stone,-60));
       for(let x=0;x<p.w;x+=.5)for(let y=0;y<p.h;y+=.5)tile(g,p.x+x+.02,p.y+y+.02,.46,.46,z,tint(T.stone,Math.floor(noise(x+p.x,y+p.y)*22)-11),tint(T.stone,-28));
-      // Stone cornices and fluted masonry convey thickness without fake obstacles.
       for(const side of [false,true]){const len=side?p.h:p.w,at=(u,v)=>side?iso(p.x+p.w,p.y+u,v):iso(p.x+u,p.y+p.h,v);
-        masonry(g,at,0,len,z,side);
-        line(g,at(0,z),at(len,z),T.accent,2);
+        masonry(g,at,0,len,z,side);line(g,at(0,z),at(len,z),T.accent,2);
       }
-      // Weathered floor joints and shallow moss: raised districts remain walkable.
       for(let i=0;i<110;i++){const q=iso(p.x+noise(i,p.x)*p.w,p.y+noise(i,p.y+8)*p.h,z+.2);rect(g,q.x,q.y,1+i%3,1,i%3?'#564f3929':'#7c82434f');}
-    }
-    for(const r of M.ramps){
-      const at=(t,u)=>r.axis==='x'?iso(r.x+t*r.w,r.y+u*r.h,(r.from+(r.to-r.from)*t)*24):iso(r.x+u*r.w,r.y+t*r.h,(r.from+(r.to-r.from)*t)*24);
-      for(let k=0;k<16;k++){const a=k/16,b=(k+1)/16;poly(g,[at(a,0),at(b,0),at(b,1),at(a,1)],tint(T.stone,k%2?2:-14),tint(T.stone,-40));line(g,at(a,.03),at(a,.97),T.accent+'99');}
-      for(const side of [0,1]){line(g,at(0,side),at(1,side),T.accent,2);for(let k=0;k<=4;k++){const p=at(k/4,side);line(g,p,{x:p.x,y:p.y-9},tint(T.stone,-30),3);rect(g,p.x-2,p.y-10,4,2,T.accent);}}
-
+      ramps.filter(r=>r.from!==0).forEach(drawRamp);
     }
     for(const cell of M.cells){const p=iso(cell.x,cell.y);ellipse(g,p.x,p.y,13,6,'#9fb9a140');}
     // Contact shadows stay grounded and do not disappear with an occluded building.
@@ -630,6 +658,20 @@
         retaining.push({sprite,x,y,w,h,mask:c.getImageData(0,0,w,h).data,sort:side?p.x+p.w+p.y+hi:p.x+hi+p.y+p.h,retaining:true});
       }
     }
+    for(const {r,lo,hi,points,wall,len,height}of rampFaces){
+      const at=(t,u,ground)=>rampPoint(r,t,u,ground);
+      const x=Math.floor(Math.min(...points.map(q=>q.x)))-3,y=Math.floor(Math.min(...points.map(q=>q.y)))-13;
+      const w=Math.ceil(Math.max(...points.map(q=>q.x))-x)+4,h=Math.ceil(Math.max(...points.map(q=>q.y))-y)+4;
+      const sprite=document.createElement('canvas');sprite.width=w;sprite.height=h;const c=sprite.getContext('2d');c.translate(-x,-y);
+      c.save();poly(c,points);c.clip();poly(c,points,tint(T.stone,r.axis==='x'?-36:-55));masonry(c,wall,lo*len,hi*len,height,r.axis==='y');c.restore();
+      const a=at(lo,1),b=at(hi,1);line(c,a,b,T.accent,1);
+      line(c,{x:a.x,y:a.y-8},{x:b.x,y:b.y-8},tint(T.stone,-34),1);
+      if(Math.round(lo*8)%2===0){line(c,a,{x:a.x,y:a.y-9},tint(T.stone,-30),2);rect(c,a.x-1,a.y-10,3,2,T.accent);}
+      if(hi===1){line(c,b,{x:b.x,y:b.y-9},tint(T.stone,-30),2);rect(c,b.x-1,b.y-10,3,2,T.accent);}
+      const sort=r.axis==='x'?r.x+hi*r.w+r.y+r.h:r.x+r.w+r.y+hi*r.h;
+      if(r.from===0){const p=M.platforms.find(p=>p.id===r.platform);c.save();c.globalCompositeOperation='destination-out';prism(c,p.x,p.y,p.w,p.h,p.z*24,'#000','#000','#000');c.restore();}
+      retaining.push({sprite,x,y,w,h,mask:c.getImageData(0,0,w,h).data,sort,retaining:true,ramp:r});
+    }
     // Gas lamps stand on existing solid edges and participate in the depth order.
     const lamps=lampPositions.map(([x,y,z])=>({lamp:{x,y,z},sort:x+y+.01}));
     const nature=['forest','swamp','autumn'].includes(T.biome),green=M.obstacles.filter(o=>o.kind==='garden'||nature&&buildingKinds.has(o.kind)),structures=M.obstacles.filter(o=>buildingKinds.has(o.kind));
@@ -717,6 +759,15 @@
           if(own){ellipse(ctx,pos.x,pos.y,12,6,'#ffe6a029');ctx.strokeStyle='#ffe4a2';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(pos.x,pos.y,11,5,0,0,Math.PI*2);ctx.stroke();}
           if(p.moving&&!p.captured&&!reduced){const vx=(p.dx||0)-(p.dy||0),vy=((p.dx||0)+(p.dy||0))*.5;for(let i=0;i<5;i++){const d=(clock/180+i*.7)%3;ctx.globalAlpha=(1-d/3)*.3;ellipse(ctx,pos.x-vx*(5+d*5)+(i%2?3:-3),pos.y-vy*(5+d*5)-d,1+d,1+d*.3,T.biome==='ice'?'#e2f6ef':T.stone);}ctx.globalAlpha=1;}
           cachedActor(p,pos.x,pos.y,clock);
+          // On a rear approach the landing can cover the avatar's lower body.
+          // Reapply that small terrain fragment, retaining a faint silhouette;
+          // otherwise feet appear to float on the upper floor halfway up the ramp.
+          const rear=M.ramps.find(r=>r.from===0&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h&&(p.z??C.elevation(p.x,p.y,M))<r.to-.01);
+          if(rear){const deck=M.platforms.find(d=>d.id===rear.platform),z=deck.z*24;
+            ctx.save();ctx.beginPath();ctx.rect(pos.x-17,pos.y-59,34,65);ctx.clip();
+            poly(ctx,[iso(deck.x,deck.y,z),iso(deck.x+deck.w,deck.y,z),iso(deck.x+deck.w,deck.y,0),iso(deck.x+deck.w,deck.y+deck.h,0),iso(deck.x,deck.y+deck.h,0),iso(deck.x,deck.y+deck.h,z)]);ctx.clip();
+            ctx.globalAlpha=.85;ctx.drawImage(ground,0,0);ctx.restore();
+          }
         }else{
           const {o,sprite,x,y}=item;
           const hidden=players.some(p=>{
