@@ -7,7 +7,7 @@
   const VERSION = 2;
   const COLORS = ['#ffcb52','#56c9ff','#f276a6','#9fe078','#bb9bff','#ff9257','#52dfca','#f0eef9'];
   const CONFIG = Object.freeze({ duration_seconds: 180, countdown_ms: 3000, radius: .28,
-    police_speed: 3.25, thief_speed: 3.05, step_ms: 25, input_lease_ms: 650,
+    police_speed: 3.25, thief_speed: 3.05, step_ms: 25, input_lease_ms: 650, portal_cooldown_ms: 15000,
     disconnected_ms: 10000, abandon_ms: 30000, lobby_ms: 1800000, finished_ms: 300000 });
   const OLD_MAP = { width: 26, height: 22, name: 'Barrio del Farol',
     obstacles: [
@@ -217,7 +217,27 @@
   }
 
   function clearLine(a,b,map=MAP){return !blocked(a.x,a.y,.01,map)&&traversable(a,b,map,.01);}
-  function touching(a,b,map=MAP){return Math.hypot(a.x-b.x,a.y-b.y)<=CONFIG.radius*2&&Math.abs(elevation(a.x,a.y,map)-elevation(b.x,b.y,map))<=CONFIG.radius*2&&clearLine(a,b,map);}
+  function touching(a,b,map=MAP){
+    // Contact uses feet on the authoritative surface, never projected sprites.
+    const za=elevation(a.x,a.y,map),zb=elevation(b.x,b.y,map);
+    if(Math.abs(za-zb)>.18)return false;
+    // A stale elevation must not make a visually raised actor capturable below.
+    if([a,b].some((p,i)=>Number.isFinite(p.z)&&Math.abs(p.z-(i?zb:za))>.18))return false;
+    return Math.hypot(a.x-b.x,a.y-b.y)<=CONFIG.radius*2&&clearLine(a,b,map);
+  }
+  function transit(s,now){
+    if(s.mode!=='story'||s.status!=='running')return;
+    const map=mapFor(s.scenario_id,s.layout_revision||2),pairs=s.portals||[];
+    for(const p of s.players){
+      if(p.captured||p.abandoned)continue;
+      const hit=pairs.flatMap(pair=>['a','b'].map(end=>({pair,end,at:pair[end]}))).find(({at})=>Math.hypot(p.x-at.x,p.y-at.y)<=.75&&Math.abs(elevation(p.x,p.y,map)-(at.z||0))<.1);
+      if(!hit){p.portal_latch=null;continue;}
+      const {pair,end}=hit;if(p.portal_latch||pair.ready_at>now)continue;
+      const dest=pair[end==='a'?'b':'a'];if(blocked(dest.x,dest.y,CONFIG.radius,map))continue;
+      event(s,'portal',p,null,now);Object.assign(s.events.at(-1),{to_x:dest.x,to_y:dest.y,to_z:dest.z||0});
+      Object.assign(p,dest,{moving:false,portal_latch:pair.id});pair.ready_at=now+CONFIG.portal_cooldown_ms;
+    }
+  }
   function move(p,x,y,dt,config=CONFIG,map=MAP){
     const length=Math.hypot(x,y);if(length>1){x/=length;y/=length;}
     const speed=p.team==='police'?config.police_speed:config.thief_speed,dx=x*speed*dt/1000,dy=y*speed*dt/1000;
@@ -246,7 +266,8 @@
     s.config=normalize(config);s.round++;s.round_id=roundId;s.status='countdown';s.starts=now+s.config.countdown_ms;
     s.ends=s.starts+s.config.duration_seconds*1000;s.updated=now;s.winner=null;s.reason=null;s.events=[];
     place(s);
-    for(const p of s.players){Object.assign(p,{captured:false,cell:null,input:{x:0,y:0,until:0},seq:-1,moving:false,abandoned:false,ready:false});}
+    for(const pair of s.portals||[])pair.ready_at=now;
+    for(const p of s.players){Object.assign(p,{captured:false,cell:null,portal_latch:null,input:{x:0,y:0,until:0},seq:-1,moving:false,abandoned:false,ready:false});}
   }
   function finish(s,winner,reason,now){s.status='finished';s.winner=winner;s.reason=reason;s.finished=now;s.expires=now+CONFIG.finished_ms;s.players.forEach(p=>{p.moving=false;p.input={x:0,y:0,until:0};});event(s,'finish',null,null,now);}
   function capture(s,p,actor,now,reason='capture'){
@@ -289,6 +310,7 @@
         move(p,valid?input.x:0,valid?input.y:0,next-t,s.config,mapFor(s.scenario_id,s.layout_revision||2));
       }
       contacts(s,next);
+      transit(s,next);
       t=next;
       // Empty/offline rooms still finish; only movement leases need fine stepping.
       if(s.status==='running' && next-s.updated>1000 && s.players.every(p=>(p.input?.until||0)<=next)){
@@ -303,5 +325,5 @@
     if(!Number.isSafeInteger(body.seq)||body.seq<=p.seq||!Number.isFinite(body.x)||!Number.isFinite(body.y)||Math.abs(body.x)>1||Math.abs(body.y)>1)return false;
     p.seq=body.seq;p.input={x:body.x,y:body.y,until:now+CONFIG.input_lease_ms};return true;
   }
-  return {VERSION,COLORS,CONFIG,MAP,WORLDS,world,mapFor,place,capacity,canChoose,forceTeams,teamsReady,normalize,elevation,traversable,blocked,clearLine,touching,move,screenInput,balance,lobby,start,finish,capture,contacts,advance,input};
+  return {VERSION,COLORS,CONFIG,MAP,WORLDS,world,mapFor,place,capacity,canChoose,forceTeams,teamsReady,normalize,elevation,traversable,blocked,clearLine,touching,transit,move,screenInput,balance,lobby,start,finish,capture,contacts,advance,input};
 });

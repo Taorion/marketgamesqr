@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),C=require('../activacion/policias-core');
+const ctx={QoriChaseCore:C,document:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../activacion/policias-view.js'),'utf8'),ctx);const order=ctx.QoriChaseView.depthOrder;
+const item=(id,sort,x0,x1,y0,y1,z0=0,z1=70)=>({id,sort,x:0,y:0,w:200,h:200,bounds:{x0,x1,y0,y1,z0,z1}});
+test('long buildings respect separated footprints even when corner sums give the opposite order',()=>{const rear=item('rear',20,0,14,2,6),front=item('front',17,4,6,7,9);assert.deepEqual(Array.from(order([front,rear]),o=>o.id),['rear','front']);const back=item('back',20,2,6,0,14),near=item('near',17,7,9,4,6);assert.deepEqual(Array.from(order([near,back]),o=>o.id),['back','near']);});
+test('raised floor draws above lower bodies and beneath actors on its walking surface',()=>{const ground=item('ground',25,5,6,5,6,0,40),floor=item('floor',30,4,10,4,10,72,72),upper=item('upper',12,5,6,5,6,72,122);assert.deepEqual(Array.from(order([upper,ground,floor]),o=>o.id),['ground','floor','upper']);});
+test('ambiguous overlap is stable and never drops a sprite',()=>{const items=[item('a',4,1,3,1,3),item('b',4,2,4,2,4),item('c',8,3,5,3,5)];assert.deepEqual(Array.from(order(items),o=>o.id),Array.from(order(items),o=>o.id));assert.equal(new Set(order(items)).size,3);});
+test('all platform edges reject capture across heights, including a visually identical projection',()=>{
+ for(const w of C.WORLDS)for(const deck of C.mapFor(w.id).platforms){const m=C.mapFor(w.id),top={x:deck.x+.6,y:deck.y+.6,z:deck.z},ground={x:top.x-deck.z*1.2,y:top.y-deck.z*1.2,z:0};assert.equal(C.touching(top,ground,m),false,w.id+' projected overlap');assert.equal(C.touching({x:deck.x-.1,y:deck.y+.6,z:0},{x:deck.x+.1,y:deck.y+.6,z:deck.z},m),false,w.id+' cliff');}
+ const m=C.MAP,p={...m.police[0],z:0},q={...p,x:p.x+.3,z:2};assert.equal(C.touching(p,q,m),false,'stale visual elevation cannot be captured on the ground');q.z=0;assert.equal(C.touching(p,q,m),true,'same ground contact remains valid');
+});

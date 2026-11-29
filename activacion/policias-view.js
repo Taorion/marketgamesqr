@@ -17,6 +17,24 @@
   }
   function label(c,text,x,y,color=CREAM,size=10){c.font=`bold ${size}px monospace`;c.textAlign='center';const w=c.measureText(text).width+12;rect(c,x-w/2,y-11,w,16,'#14202bed');rect(c,x-w/2,y-11,2,16,color);c.fillStyle=color;c.fillText(text,Math.round(x),Math.round(y));}
 
+
+  // Partial ordering of 3D footprints. A long building's front corner cannot
+  // decide whether a shorter object is behind its other side.
+  function depthOrder(items){
+    const base=items.slice().sort((a,b)=>a.sort-b.sort),edges=base.map(()=>[]),degree=base.map(()=>0);
+    const before=(a,b)=>a.x1<=b.x0+.001||a.y1<=b.y0+.001||a.z1<=b.z0+.001;
+    for(let i=0;i<base.length;i++)for(let j=i+1;j<base.length;j++){
+      const a=base[i],b=base[j];if(!a.bounds||!b.bounds)continue;
+      if(a.x+a.w<b.x||b.x+b.w<a.x||a.y+a.h<b.y||b.y+b.h<a.y)continue;
+      let ab=before(a.bounds,b.bounds),ba=before(b.bounds,a.bounds);
+      if(ab===ba)continue;
+      const from=ab?i:j,to=ab?j:i;edges[from].push(to);degree[to]++;
+    }
+    const result=[],done=new Set();
+    while(result.length<base.length){let i=degree.findIndex((n,i)=>!done.has(i)&&n===0);if(i<0)i=base.findIndex((_,i)=>!done.has(i));done.add(i);result.push(base[i]);for(const j of edges[i])degree[j]--;}
+    return result;
+  }
+
   const scenery=root.QoriChaseScenery;
   const sceneryBank=scenery?.createBank(document,root.QoriChaseSceneryImages,root.Image);
   // One shared decoded atlas; a failed/slow download keeps the procedural renderer playable.
@@ -672,7 +690,7 @@
       const sprite=document.createElement('canvas');sprite.width=w;sprite.height=h;const sc=sprite.getContext('2d');sc.translate(-x,-y-(o.z||0)*24);obstacle(sc,o,index);if(!dressed.has(o))patina(sc,o);sc.setTransform(1,0,0,1,0,0);
       if(!dressed.has(o))grain(sprite,Math.floor(o.x*137+o.y*733)+1);
       const mask=sprite.getContext('2d').getImageData(0,0,w,h).data;
-      return {o,sprite,x,y,w,h,mask,sort:o.x+o.y+o.w+o.h-.3};
+      return {o,sprite,x,y,w,h,mask,bounds:{x0:o.x,x1:o.x+o.w,y0:o.y,y1:o.y+o.h,z0:(o.z||0)*24,z1:(o.z||0)*24+(dressed.get(o)?.h||o.hz+80)},sort:o.x+o.y+o.w+o.h-.3};
     });
     // Frame-efficient set dressing: flat mosaics, crop beds and fallen petals
     // cannot obstruct movement. Never paint them across raised routes or prison.
@@ -693,6 +711,14 @@
       const floorArt=floorId&&sceneryBank.get(floorId);
       if(floorArt)for(const p of M.platforms){const q=iso(p.x+p.w/2,p.y+p.h/2,p.z*24);g.save();g.globalAlpha=.5;g.drawImage(floorArt,q.x-45,q.y-22,90,45);g.restore();}
     }
+    // Raised walking surfaces must participate in occlusion too. Baking them
+    // only into the background makes ground actors appear on top of a terrace.
+    const landings=M.platforms.map(p=>{
+      const z=p.z*24,points=[iso(p.x,p.y,z),iso(p.x+p.w,p.y,z),iso(p.x+p.w,p.y+p.h,z),iso(p.x,p.y+p.h,z)];
+      const x=Math.floor(Math.min(...points.map(q=>q.x)))-1,y=Math.floor(Math.min(...points.map(q=>q.y)))-1,w=Math.ceil((p.w+p.h)*20)+2,h=Math.ceil((p.w+p.h)*10)+2;
+      const sprite=document.createElement('canvas');sprite.width=w;sprite.height=h;const c=sprite.getContext('2d');c.translate(-x,-y);poly(c,points);c.clip();c.drawImage(ground,0,0);
+      return {sprite,x,y,w,h,landing:true,sort:p.x+p.y+p.w+p.h-.5,bounds:{x0:p.x,x1:p.x+p.w,y0:p.y,y1:p.y+p.h,z0:z,z1:z},mask:c.getImageData(0,0,w,h).data};
+    });
     const retaining=[];
     for(const p of M.platforms)for(const side of [false,true]){
       const len=side?p.h:p.w,hasRamp=p.axis===(side?'x':'y'),gap=len/2;
@@ -714,7 +740,7 @@
           poly(c,[rampPoint(r,0,0),rampPoint(r,1,0),rampPoint(r,1,1),rampPoint(r,0,1)],'#000');
         }
         c.restore();
-        retaining.push({sprite,x,y,w,h,mask:c.getImageData(0,0,w,h).data,sort:side?p.x+p.w+p.y+hi:p.x+hi+p.y+p.h,retaining:true});
+        retaining.push({sprite,x,y,w,h,mask:c.getImageData(0,0,w,h).data,sort:side?p.x+p.w+p.y+hi:p.x+hi+p.y+p.h,bounds:{x0:side?p.x+p.w:p.x+lo,x1:side?p.x+p.w:p.x+hi,y0:side?p.y+lo:p.y+p.h,y1:side?p.y+hi:p.y+p.h,z0:0,z1:z+13},retaining:true});
       }
     }
     for(const {r,lo,hi,points,wall,len,height}of rampFaces){
@@ -729,10 +755,10 @@
       if(hi===1){line(c,b,{x:b.x,y:b.y-9},tint(T.stone,-30),2);rect(c,b.x-1,b.y-10,3,2,T.accent);}
       const sort=r.axis==='x'?r.x+hi*r.w+r.y+r.h:r.x+r.w+r.y+hi*r.h;
       if(r.from===0){const p=M.platforms.find(p=>p.id===r.platform);c.save();c.globalCompositeOperation='destination-out';prism(c,p.x,p.y,p.w,p.h,p.z*24,'#000','#000','#000');c.restore();}
-      retaining.push({sprite,x,y,w,h,mask:c.getImageData(0,0,w,h).data,sort,retaining:true,ramp:r});
+      retaining.push({sprite,x,y,w,h,mask:c.getImageData(0,0,w,h).data,sort,bounds:{x0:r.axis==='x'?r.x+lo*r.w:r.x+r.w,x1:r.axis==='x'?r.x+hi*r.w:r.x+r.w,y0:r.axis==='y'?r.y+lo*r.h:r.y+r.h,y1:r.axis==='y'?r.y+hi*r.h:r.y+r.h,z0:0,z1:Math.max(r.from,r.to)*24+10},retaining:true,ramp:r});
     }
     // Gas lamps stand on existing solid edges and participate in the depth order.
-    const lamps=lampPositions.map(([x,y,z])=>({lamp:{x,y,z},sort:x+y+.01}));
+    const lamps=lampPositions.map(([x,y,z])=>{const p=iso(x,y);return {lamp:{x,y,z},x:p.x-10,y:p.y-z-10,w:20,h:z+20,bounds:{x0:x-.03,x1:x+.03,y0:y-.03,y1:y+.03,z0:0,z1:z},sort:x+y+.01};});
     const nature=['forest','swamp','autumn'].includes(T.biome),green=M.obstacles.filter(o=>o.kind==='garden'||nature&&buildingKinds.has(o.kind)),structures=M.obstacles.filter(o=>buildingKinds.has(o.kind));
     function ornament(o,clock,reduced){
       const b=T.biome;
@@ -810,8 +836,15 @@
       ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,sourceW,sourceH);ctx.imageSmoothingEnabled=false;ctx.translate(-cameraX,-cameraY);
       ctx.drawImage(ground,cameraX,cameraY,sourceW,sourceH,cameraX,cameraY,sourceW,sourceH);
       terrainMotion(clock);
-      const objects=[...cached,...retaining,...lamps,...players.map(p=>({p,sort:p.x+p.y}))].sort((a,b)=>a.sort-b.sort);
-      for(const item of objects){
+      for(const pair of state?.portals||[])for(const end of ['a','b']){
+        const at=pair[end],q=iso(at.x,at.y,(at.z||0)*24),left=Math.max(0,Math.ceil((pair.ready_at-state.server_now)/1000)),color=left?'#778693':'#89f0e5';
+        ellipse(ctx,q.x,q.y,24,12,'#132935dd');ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(q.x,q.y,22,11,0,0,Math.PI*2);ctx.stroke();
+        for(let i=0;i<8;i++){const a=i*Math.PI/4+(left?0:clock/1500);const x=q.x+Math.cos(a)*17,y=q.y+Math.sin(a)*8;rect(ctx,x-1,y-2,3,4,color);if(!left&&!reduced)line(ctx,{x,y},{x,y:y-9-(Math.sin(clock/300+i)+1)*8},'#89f0e544');}
+
+      }
+      const objects=depthOrder([...cached,...retaining,...lamps,...landings,...players.map(p=>{const z=(p.z??C.elevation(p.x,p.y,M))*24,q=iso(p.x,p.y,z);return {p,sort:p.x+p.y,x:q.x-18,y:q.y-58,w:36,h:70,bounds:{x0:p.x-.28,x1:p.x+.28,y0:p.y-.28,y1:p.y+.28,z0:z,z1:z+50}};})]);
+      const actorOrder=new Map(objects.flatMap((item,i)=>item.p?[[item.p.id,i]]:[]));let drawIndex=-1;
+      for(const item of objects){drawIndex++;
         if(item.sprite&&(item.x+item.w<cameraX||item.x>cameraX+sourceW||item.y+item.h<cameraY||item.y>cameraY+sourceH))continue;
         if(item.lamp){const {x,y,z}=item.lamp,p=iso(x,y);ellipse(ctx,p.x,p.y,5,3,'#151d29');line(ctx,p,iso(x,y,z),'#222b35',4);line(ctx,{x:p.x+1,y:p.y-3},iso(x+.05,y,z-10),'#8d8b78');lantern(ctx,x,y,z);continue;}
         if(item.p){const p=item.p,pos=iso(p.x,p.y,(p.z??C.elevation(p.x,p.y,M))*24),own=p.id===ownId;
@@ -829,8 +862,8 @@
           }
         }else{
           const {o,sprite,x,y}=item;
-          const hidden=players.some(p=>{
-            if(p.x+p.y>=item.sort)return false;
+          const hidden=!item.landing&&players.some(p=>{
+            if(actorOrder.get(p.id)>=drawIndex)return false;
             const a=iso(p.x,p.y,(p.z??C.elevation(p.x,p.y,M))*24);
             return [[0,-44],[0,-25],[-7,-25],[7,-25]].some(([dx,dy])=>{
               const mx=Math.round(a.x+dx-x),my=Math.round(a.y+dy-y);
@@ -838,7 +871,7 @@
             });
           });
           ctx.globalAlpha=hidden?.34:1;
-          if(!item.retaining&&((dressed.get(o)?.kind==='tree')||(!dressed.has(o)&&nature&&(buildingKinds.has(o.kind)||o.kind==='garden')))&&!reduced){
+          if(o&&!item.retaining&&((dressed.get(o)?.kind==='tree')||(!dressed.has(o)&&nature&&(buildingKinds.has(o.kind)||o.kind==='garden')))&&!reduced){
             const split=Math.max(0,Math.min(item.h,Math.round(iso(o.x+o.w*.5,o.y+o.h*.5,53).y-y))),sway=Math.round(Math.sin(clock/1050+o.x)*1.5);
             ctx.drawImage(sprite,0,split,item.w,item.h-split,x,y+split,item.w,item.h-split);if(split>0)ctx.drawImage(sprite,0,0,item.w,split,x+sway,y,item.w,split);
           }else ctx.drawImage(sprite,x,y);
@@ -877,18 +910,19 @@
       // Prison gateway sign is high enough to leave the opening unobstructed.
       for(const x of [jailRect.x+1.1,jailRect.x+3.9]){const p=iso(x,jailRect.y,0);line(ctx,p,iso(x,jailRect.y,47),'#355161',3);lantern(ctx,x,jailRect.y,43);}
       const jail=iso(jailRect.x+2.5,jailRect.y,55);label(ctx,'PRISIÓN · RESCATE',jail.x,jail.y,T.accent,9);
-      for(const e of state?.events||[]){const age=state.server_now-e.at;if(!['capture','rescue'].includes(e.type)||age<0||age>1000)continue;const p=iso(e.x,e.y,21+(e.z||0)*24),t=reduced?.4:age/1000,col=e.type==='rescue'?'#9fe6bf':'#ffdc93',person=players.find(q=>q.id===e.player);ctx.globalAlpha=reduced?.75:1-t;
+      for(const e of state?.events||[]){const age=state.server_now-e.at;if(!['capture','rescue','portal'].includes(e.type)||age<0||age>1000)continue;const p=iso(e.x,e.y,21+(e.z||0)*24),t=reduced?.4:age/1000,col=e.type==='rescue'?'#9fe6bf':'#ffdc93',person=players.find(q=>q.id===e.player);ctx.globalAlpha=reduced?.75:1-t;
         const ring=(at,r)=>{ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(at.x,at.y,r,r*.45,0,0,Math.PI*2);ctx.stroke();};
         ring({x:p.x,y:p.y+20},12+t*37);
         if(!reduced){for(let i=0;i<12;i++){const a=i*Math.PI/6,r=10+t*38;poly(ctx,[{x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r*.6},{x:p.x+Math.cos(a)*(r+5),y:p.y+Math.sin(a)*(r+5)*.6-3},{x:p.x+Math.cos(a)*r+2,y:p.y+Math.sin(a)*r*.6+3}],col);}
           if(e.type==='capture'&&person){ctx.globalAlpha=(1-t)*.23;actor(ctx,{...person,captured:true,moving:false},p.x,p.y+21-t*9,clock,1.12);ctx.globalAlpha=1-t;const cell=iso(person.x,person.y);ring(cell,9+t*18);for(let i=0;i<6;i++)rect(ctx,cell.x+Math.cos(i)*17,cell.y-t*44-noise(i,1)*12,2,4,person.color);}
           if(e.type==='rescue')for(const d of [-1,1])for(let i=0;i<3;i++)line(ctx,{x:p.x+d*(9+t*20+i*5),y:p.y-i*5-t*12},{x:p.x+d*(13+t*20+i*5),y:p.y-i*5-t*12+4},'#e3eccb',2);
         }
-        label(ctx,e.type==='rescue'?'¡LIBRE!':'¡CAPTURADO!',p.x,p.y-30-t*15,col,10);ctx.globalAlpha=1;
+        label(ctx,e.type==='portal'?'¡PORTAL!':e.type==='rescue'?'¡LIBRE!':'¡CAPTURADO!',p.x,p.y-30-t*15,col,10);ctx.globalAlpha=1;
       }
+      for(const pair of state?.portals||[])for(const end of ['a','b']){const at=pair[end],q=iso(at.x,at.y,(at.z||0)*24),left=Math.max(0,Math.ceil((pair.ready_at-state.server_now)/1000));label(ctx,left?'PORTAL · '+left+' s':'PORTAL · ENTRA',q.x,q.y+26,left?'#a9b4bc':'#89f0e5',9);}
       // Labels are a final pass: architecture never hides a player's identity.
       const nameplates=[];
-      for(const p of players){const pos=iso(p.x,p.y,(p.z??C.elevation(p.x,p.y,M))*24),own=p.id===ownId,text=(own?'TÚ · ':'')+String(p.name||'').slice(0,12);ctx.font='bold 10px monospace';const width=ctx.measureText(text).width+12;
+      for(const p of players){const pos=iso(p.x,p.y,(p.z??C.elevation(p.x,p.y,M))*24),own=p.id===ownId,text=(own?'TÚ · ':'')+String(p.name||'').slice(0,12)+((p.z||0)>.18?' ↑':'');ctx.font='bold 10px monospace';const width=ctx.measureText(text).width+12;
         let y=pos.y-66;
         for(let attempt=0;attempt<8&&nameplates.some(n=>Math.abs(n.x-pos.x)<(n.w+width)/2+3&&Math.abs(n.y-y)<18);attempt++)y-=18;
         nameplates.push({x:pos.x,y,w:width});if(y<pos.y-66)line(ctx,{x:pos.x,y:y+5},{x:pos.x,y:pos.y-58},'#bdc5af66');
@@ -918,8 +952,8 @@
       }else{camera=null;cameraAt=null;const scale=Math.min(canvas.width/W,canvas.height/H),w=W*scale,h=H*scale;output.drawImage(scene,(canvas.width-w)/2,(canvas.height-h)/2,w,h);}
     }
     return {draw,iso,dispose(){
-      for(const surface of [scene,ground,atlas,...cached.map(p=>p.sprite),...retaining.map(p=>p.sprite)]){surface.width=1;surface.height=1;}
-      for(const item of cached.concat(retaining))item.mask=null;dressed.clear();poses.clear();
+      for(const surface of [scene,ground,atlas,...cached.map(p=>p.sprite),...retaining.map(p=>p.sprite),...landings.map(p=>p.sprite)]){surface.width=1;surface.height=1;}
+      for(const item of cached.concat(retaining,landings))item.mask=null;dressed.clear();poses.clear();
     }};
   }
   function create(canvas){
@@ -927,5 +961,5 @@
     let current='burgo',layout=3,painted=atlasReady,sceneryVersion=sceneryBank?.version||0,scene=createScene(canvas,current);
     return {iso:(...args)=>scene.iso(...args),draw(state,own,time,overview){const next=C.world(state?.scenario_id).id,revision=state?.layout_revision??(state?.id||state?.round_id?2:3);if(next!==current||layout!==revision||painted!==atlasReady||sceneryVersion!==(sceneryBank?.version||0)){current=next;layout=revision;painted=atlasReady;sceneryVersion=sceneryBank?.version||0;scene.dispose();scene=createScene(canvas,next,revision);}scene.draw(state,own,time,overview);},dispose:()=>scene.dispose()};
   }
-  root.QoriChaseView={create,portrait,sprite:actor};
+  root.QoriChaseView={create,portrait,sprite:actor,depthOrder};
 })(globalThis);
