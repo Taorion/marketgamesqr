@@ -1,4 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
 const C=require('../activacion/policias-core'),{fixture,available}=require('./helpers/chaseArtFixture');
 const options={skip:available?false:'Optional native Canvas required'};
 function layout(axis,z){
@@ -6,7 +7,7 @@ function layout(axis,z){
  const ramps=[-1,1].map(sign=>axis==='x'?{x:sign<0?4:14,y:9.5,w:4,h:3,from:sign<0?0:z,to:sign<0?z:0,axis,platform:p.id}:{x:9.5,y:sign<0?4:14,w:3,h:4,from:sign<0?0:z,to:sign<0?z:0,axis,platform:p.id});
  return {width:22,height:22,platforms:[p],ramps,obstacles:[],cells:[],prison:{x:40,y:40,w:5,h:5}};
 }
-function render(map){const f=fixture({width:1060,height:700,reduced:true,core:{...C,mapFor:()=>map}});f.view.draw({...f.state,players:[]},null,6240,true);return f;}
+function render(map,source){const f=fixture({width:(map.width+map.height)*20+180,height:(map.width+map.height)*10+260,reduced:true,source,core:{...C,mapFor:()=>map}});f.view.draw({...f.state,players:[]},null,6240,true);return f;}
 const pixel=(f,x,y)=>Array.from(f.canvas.getContext('2d').getImageData(Math.round(x),Math.round(y),1,1).data).join(',');
 
 test('rear ramps never overwrite the interior of their upper landing on either axis or height',options,()=>{
@@ -36,4 +37,20 @@ test('a player halfway up a steep rear ramp is occluded by the upper landing',op
  const empty=read(),player={...f.state.players[0],x,y,z,captured:false,moving:false};
  f.view.draw({...f.state,players:[player]},null,6240,true);const occupied=read();
  assert.ok(occupied.slice(0,3).every((v,i)=>Math.abs(v-empty[i])<=40),'Terrain covers the feet while a faint silhouette remains');
+});
+
+test('foreground terrace walls never repaint the walking surface of the real rectangular approaches',options,()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../activacion/policias-view.js'),'utf8');
+ // The same rendered surface without foreground terrace walls is the reference:
+ // adding a wall behind it must not change any interior walking-surface pixel.
+ const behindOnly=source.replace('...cached,...retaining,...lamps','...cached,...retaining.filter(item=>item.ramp),...lamps');
+ for(const p of C.MAP.platforms){
+  const m={...C.MAP,platforms:[p],ramps:C.MAP.ramps.filter(r=>r.platform===p.id),obstacles:[],cells:[]};
+  const full=render(m),reference=render(m,behindOnly),r=m.ramps.find(r=>r.from>0);
+  for(let t=.08;t<.92;t+=.08)for(let u=.12;u<.9;u+=.12){
+   const x=r.axis==='x'?r.x+r.w*t:r.x+r.w*u,y=r.axis==='y'?r.y+r.h*t:r.y+r.h*u;
+   const q=full.view.iso(x,y,(r.from+(r.to-r.from)*t)*24);
+   assert.equal(pixel(full,q.x,q.y),pixel(reference,q.x,q.y),p.id+' unobstructed slope t='+t+' u='+u);
+  }
+ }
 });

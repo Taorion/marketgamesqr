@@ -655,6 +655,14 @@
         masonry(c,at,lo,hi,z,side);
         line(c,at(lo,z),at(hi,z),T.accent,2);
         for(let u=lo+.15;u<hi;u+=.8){line(c,at(u,z),at(u,z+13),'#414753',2);const q=at(u,z+13);ellipse(c,q.x,q.y,2,2,T.accent);}line(c,at(lo,z+10),at(hi,z+10),'#68635e',2);
+        // This foreground pass runs after the floor/ramp bake. Its rear wall
+        // must not repaint over an approach that is physically in front of it.
+        // A scalar x+y sort of a long wall cannot establish this per-pixel order.
+        c.save();c.globalCompositeOperation='destination-out';
+        for(const r of M.ramps.filter(r=>r.platform===p.id&&r.from>0)){
+          poly(c,[rampPoint(r,0,0),rampPoint(r,1,0),rampPoint(r,1,1),rampPoint(r,0,1)],'#000');
+        }
+        c.restore();
         retaining.push({sprite,x,y,w,h,mask:c.getImageData(0,0,w,h).data,sort:side?p.x+p.w+p.y+hi:p.x+hi+p.y+p.h,retaining:true});
       }
     }
