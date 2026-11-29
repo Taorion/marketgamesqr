@@ -83,7 +83,7 @@ async function act(slug,body,{customerId,transaction=withTransaction}={}){
     if(body.action==='create'&&!prior){
       assertOpen(a);
       if((await client.query('select 1 from qori_chase_members where participant_id=$1',[p.id])).rowCount)throw badRequest('Ya tienes una sala. Vuelve a conectar.');
-      const state=core.lobby(now);state.config=core.normalize(a.game_config);state.scenario_id=body.scenario_id||'burgo';
+      const state=core.lobby(now);state.layout_revision=2;state.config=core.normalize(a.game_config);state.scenario_id=body.scenario_id||'burgo';
       if(body.player_limit!==undefined){state.player_limit=body.player_limit;state.team_selection=true;}
       for(let attempt=0;attempt<5&&!row;attempt++)row=(await client.query('insert into qori_chase_rooms(activation_id,code,host_id,signature,state) values($1,$2,$3,$4,$5) on conflict(activation_id,code) do nothing returning *',[a.id,code(),p.id,signature(a),state])).rows[0];
       if(!row)throw badRequest('No se pudo crear la sala. Intenta de nuevo.');

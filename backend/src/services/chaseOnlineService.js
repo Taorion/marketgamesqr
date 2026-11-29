@@ -25,17 +25,19 @@ async function advance(db,row,now){
  if(s.status==='closed')await db.query('delete from qori_chase_online_members where room_id=$1',[row.id]);
  await save(db,row);return row;
 }
-async function list({scenario,status,page=0}={}){
+async function list({scenario,status,page=0,layout_revision=2}={}){
  const rows=(await query(`select id,code,visibility,state,created_at from qori_chase_online_rooms
   where visibility='public' and status in ('waiting','countdown','running') and expires_at>now()
    and state->>'version'=$1 and exists(select 1 from jsonb_array_elements(state->'players') p where (p->>'seen')::numeric>$2)
+   and coalesce((state->>'layout_revision')::int,2)<=$6
    and ($3::text is null or state->>'scenario_id'=$3) and ($4::text is null or status=$4)
-  order by created_at desc,id limit 25 offset $5`,[String(C.VERSION),Date.now()-C.CONFIG.disconnected_ms,scenario||null,status||null,page*24])).rows;
- return {rooms:rows.slice(0,24).map(r=>({id:r.id,code:r.code,scenario_id:r.state.scenario_id,status:r.state.status,players:r.state.players.length,capacity:C.capacity(r.state),free_slots:Math.max(0,C.capacity(r.state)-r.state.players.length),joinable:r.state.status==='waiting'&&r.state.players.length<C.capacity(r.state),auto_starts:r.state.auto_starts||null})),has_more:rows.length>24,page,server_now:Date.now()};
+  order by created_at desc,id limit 25 offset $5`,[String(C.VERSION),Date.now()-C.CONFIG.disconnected_ms,scenario||null,status||null,page*24,layout_revision])).rows;
+ return {rooms:rows.slice(0,24).map(r=>({id:r.id,code:r.code,layout_revision:r.state.layout_revision||2,scenario_id:r.state.scenario_id,status:r.state.status,players:r.state.players.length,capacity:C.capacity(r.state),free_slots:Math.max(0,C.capacity(r.state)-r.state.players.length),joinable:r.state.status==='waiting'&&r.state.players.length<C.capacity(r.state),auto_starts:r.state.auto_starts||null})),has_more:rows.length>24,page,server_now:Date.now()};
 }
-async function watch(roomId){return withTransaction(async db=>{
+async function watch(roomId,revision=2){return withTransaction(async db=>{
  const row=(await db.query("select * from qori_chase_online_rooms where id=$1 and visibility='public' for update",[roomId])).rows[0];
  if(!row)throw notFound('Esta sala no está disponible para espectadores.');
+ if((row.state.layout_revision||2)>revision)throw badRequest('Actualiza Guardias y Rufianes a 0.6.0 para ver los escenarios nuevos.');
  await advance(db,row,Date.now());if(row.state.status==='closed')throw notFound('La sala terminó o quedó vacía.');
  return publicState(row,null,Date.now(),true);
 });}
@@ -58,7 +60,7 @@ async function act(id,body){return withTransaction(async db=>{
  if(['resume','leave','state'].includes(body.action)&&!row)return {room:null};
  if(body.action==='leave'){if(body.room_id&&body.room_id!==row.id)return {room:publicState(row,id,now)};await leave(db,row,id,now);return {room:null};}
  if(!row&&body.action==='create'){
-  const state=C.lobby(now);state.config=C.normalize();state.player_limit=body.player_limit||8;state.team_selection=true;state.scenario_id=body.scenario_id||'burgo';
+  const state=C.lobby(now);state.layout_revision=body.layout_revision===3?3:2;state.config=C.normalize();state.player_limit=body.player_limit||8;state.team_selection=true;state.scenario_id=body.scenario_id||'burgo';
   for(let i=0;i<5&&!row;i++)row=(await db.query('insert into qori_chase_online_rooms(code,host_id,visibility,state) values($1,$2,$3,$4) on conflict(code) do nothing returning *',[code(),id,body.visibility||'public',state])).rows[0];
   if(!row)throw badRequest('No se pudo crear la sala. Intenta de nuevo.');
  }else if(!row&&body.action==='join'){
@@ -66,7 +68,7 @@ async function act(id,body){return withTransaction(async db=>{
  }else if(!row)throw forbidden('Primero entra a una sala.');
  if(body.action==='join'&&body.code!==row.code)throw badRequest('Sal de tu sala antes de entrar a otra.');
  if(body.room_id&&body.room_id!==row.id)throw badRequest('La sala cambió. Vuelve a conectar.');
- const s=row.state;let p=s.players.find(p=>p.id===id);
+ const s=row.state;if(body.action!=='leave'&&!body.bound_room&&(s.layout_revision||2)>(body.layout_revision||2))throw badRequest('Actualiza Guardias y Rufianes a 0.6.0 para entrar en los escenarios nuevos.');let p=s.players.find(p=>p.id===id);
  if(!p){
   if(!['create','join'].includes(body.action)||s.status!=='waiting')throw badRequest('La sala ya comenzó o está cerrada. Puedes observar las salas públicas.');
   if(s.players.length>=C.capacity(s))throw badRequest('La sala está llena. Elige otra o entra a mirar.');
@@ -102,7 +104,7 @@ async function act(id,body){return withTransaction(async db=>{
  await advance(db,row,now);return {room:publicState(row,id,now)};
 });}
 async function streamAction(claims,body){
- if(claims.role==='spectator'){if(body.type!=='heartbeat')throw forbidden('Los espectadores solo pueden mirar.');return watch(claims.room);}
+ if(claims.role==='spectator'){if(body.type!=='heartbeat')throw forbidden('Los espectadores solo pueden mirar.');return watch(claims.room,3);}
  if(claims.scope!=='online'||claims.role!=='player')throw forbidden('Acceso inválido.');
  const result=await act(claims.sub,{...body,bound_room:claims.room,action:body.type==='input'?'input':'state'});
  if(!result.room||result.room.id!==claims.room)throw forbidden('La sala cambió. Vuelve a conectar.');return result.room;

@@ -103,9 +103,91 @@
     obstacles.push(...bars);
     return {width,height,name:world.name,obstacles,prison,cells,police,thieves,platforms,ramps};
   }
-  const MAPS=Object.fromEntries(BLUEPRINTS.map((spec,i)=>[spec[0],buildMap(spec,i)])),MAP=MAPS.burgo;
+  const LEGACY_MAPS=Object.fromEntries(BLUEPRINTS.map((spec,i)=>[spec[0],buildMap(spec,i)]));
+  // Revision 3: authored interior districts, physical set dressing and route loops.
+  // Pure deterministic data: the same catalog runs on server, bots and renderer.
+  const INTERIORS={
+    burgo:['town','Plaza del Farol','well',.48,.48,0],
+    volcan:['forge','Patio de las Brasas','furnace',.45,.56,2],
+    bosque:['grove','Claro de los Antiguos','spirittree',.48,.48,1],
+    hielo:['town','Plaza de los Exploradores','obelisk',.47,.52,3],
+    castillo:['cloister','Patio de la Corona','goldking',.51,.50,0],
+    victoriano:['town','Plaza de los Gremios','coveredwagon',.51,.52,2],
+    puerto:['harbor','Lonja del Corsario','handcart',.48,.55,1],
+    desierto:['market','Patio del Agua','fountain',.48,.48,3],
+    pantano:['grove','Claro del Sauco','weepingwillow',.46,.54,2],
+    cementerio:['cloister','Atrio de las Ánimas','angel',.49,.50,1],
+    nubes:['cloister','Patio del Firmamento','justice',.48,.51,3],
+    cristal:['ruin','Plaza de los Talladores','pillar',.48,.49,0],
+    reloj:['forge','Patio de los Artesanos','furnace',.49,.51,1],
+    mercado:['market','Plaza del Azafrán','fruitstall',.49,.50,0],
+    biblioteca:['cloister','Atrio de los Sabios','scholar',.48,.52,2],
+    ruinas:['ruin','Plaza del Primer Rey','wingedlion',.48,.52,3],
+    otono:['farm','Plaza de la Cosecha','sackcart',.49,.50,1],
+    canales:['harbor','Plaza de los Navegantes','fountain',.49,.52,2],
+    jardin:['grove','Rosaleda de la Reina','fountain',.48,.51,0],
+    luna:['cloister','Patio de los Astros','queenstatue',.49,.52,1]
+  };
+  const BLOCKS={
+    town:[['house',0,0,3.2,2.8],['shop',5.2,.4,2.8,3.4],['cafe',.2,5.3,3,2.6],['garden',5.6,6,1.4,1.4],['crates',3.6,3.6,1.1,1.1]],
+    market:[['shop',0,0,2.4,1.8],['cafe',4.8,0,2.4,1.8],['cafe',0,4.5,2.4,1.8],['shop',4.8,4.5,2.4,1.8],['crates',2.5,7.4,1.2,1.2]],
+    grove:[['garden',0,0,1.8,1.8],['garden',4.5,.6,1.5,1.5],['garden',7,3.8,1.7,1.7],['garden',1.4,5,1.8,1.8],['house',5,7,2.4,2],['crates',-1.2,8,1.1,1.1]],
+    cloister:[['house',0,0,2.4,2.4],['wall',4.2,0,3.4,.65],['wall',0,4.2,.65,3.4],['house',5.2,5.2,2.4,2.4],['crates',3.3,3.3,1,1]],
+    ruin:[['wall',0,0,3.4,.8],['house',5,1,2.4,2.2],['wall',1,5,.8,3],['garden',6,6,1.8,1.8],['crates',3.3,3.5,1.2,1.2]],
+    forge:[['house',0,0,3,3],['shop',5.2,0,2.8,2.8],['crates',0,5,1.8,1.5],['car',4.5,5,2.4,1.5],['garden',8,7,1.3,1.3]],
+    harbor:[['house',0,0,4,2.4],['shop',6,0,3.2,2.4],['car',1,4.8,2.4,1.5],['crates',6,5,1.5,1.5],['garden',3.5,8,1.5,1.5]],
+    farm:[['house',0,0,3.5,3],['garden',5.5,0,1.5,1.5],['crates',.6,5.4,1.7,1.4],['garden',5.5,5,1.8,1.8],['car',8,2,2.2,1.5]]
+  };
+  function designInterior(base,index){
+    const m={...base,layout_revision:3,obstacles:base.obstacles.map(o=>({...o})),roads:[],plazas:[],districts:[]};
+    const [style,title,landmark,px,py,rotation]=INTERIORS[WORLDS[index].id];
+    const spawnClear=[...m.police,...m.thieves,...m.cells].map(p=>({x:p.x-.9,y:p.y-.9,w:1.8,h:1.8}));
+    const reserved=[...m.platforms.map(p=>({...p,x:p.x-1,y:p.y-1,w:p.w+2,h:p.h+2})),...m.ramps.map(r=>({...r,x:r.x-1.4,y:r.y-1.4,w:r.w+2.8,h:r.h+2.8})),{x:m.prison.x-1.3,y:m.prison.y-2,w:m.prison.w+2.6,h:m.prison.h+3.3},...spawnClear];
+    const free=(o,gap=1.2)=>o.x>=3&&o.y>=2&&o.x+o.w<=m.width-3&&o.y+o.h<=m.height-2&&!reserved.some(r=>overlap(o,r,.05))&&!m.obstacles.some(b=>overlap(o,b,gap));
+    // The plaza is a playable interior landmark with a ring around it, not a
+    // decorative peripheral row. Find a clear interior footprint, deterministically.
+    const candidates=[[px,py],[.35,.55],[.55,.35],[.38,.3],[.65,.58],[.5,.72]];
+    const alternatives=[];for(let y=.22;y<.79;y+=.07)for(let x=.22;x<.79;x+=.07)alternatives.push([x,y]);alternatives.sort((a,b)=>Math.hypot(a[0]-px,a[1]-py)-Math.hypot(b[0]-px,b[1]-py));candidates.push(...alternatives);
+    let plaza;for(const [u,v]of candidates){const p={x:Math.round(m.width*u),y:Math.round(m.height*v),radius:3.1,name:title};if(free({x:p.x-2.9,y:p.y-2.9,w:5.8,h:5.8},.4)){plaza=p;break;}}
+    if(!plaza)for(const [u,v]of candidates){const p={x:Math.round(m.width*u),y:Math.round(m.height*v),radius:2.4,name:title};if(free({x:p.x-2.3,y:p.y-2.3,w:4.6,h:4.6},.2)){plaza=p;break;}}
+    if(plaza){m.plazas.push(plaza);m.obstacles.push({kind:'crates',art:landmark,x:plaza.x-.65,y:plaza.y-.65,w:1.3,h:1.3,hz:45});reserved.push({x:plaza.x-plaza.radius,y:plaza.y-plaza.radius,w:plaza.radius*2,h:plaza.radius*2});}
+    // Distinct staggered blocks, rotated by territory. A cluster is admitted
+    // only where the existing raised paths, rescue entrance and spawns stay clear.
+    const centers=[[.10,.10],[.30,.08],[.52,.08],[.74,.12],[.10,.33],[.30,.31],[.51,.32],[.73,.35],[.10,.57],[.31,.55],[.52,.57],[.74,.58],[.11,.79],[.32,.80],[.54,.80],[.76,.79]];
+    for(const [n,[u,v]]of centers.entries()){
+      const x=Math.round(u*m.width),y=Math.round(v*m.height),turn=(n+rotation)%4,start=m.obstacles.length;
+      for(const [kind,a,b,w,h]of BLOCKS[style]){
+        const dx=turn===0?a:turn===1?8-b-h:turn===2?8-a-w:b,dy=turn===0?b:turn===1?a:turn===2?8-b-h:8-a-w;
+        const o={kind,x:x+dx,y:y+dy,w:turn%2?h:w,h:turn%2?w:h,hz:kind==='garden'?55:['house','shop','cafe'].includes(kind)?65:24,district:n};
+        if(free(o,1.15))m.obstacles.push(o);
+      }
+      if(m.obstacles.length>start)m.districts.push({x:x+4,y:y+4,name:title+' · '+(n+1),style});
+    }
+    // Small furnishings articulate *interior* courtyards, rather than collecting
+    // on the boundary. Sparse paired placements preserve several ways around them.
+    const details=style==='grove'?['garden','garden','crates']:style==='market'?['crates','garden','crates']:['garden','crates','bench'];
+    for(let y=6;y<m.height-5;y+=5.5)for(let x=6;x<m.width-5;x+=6){
+      const k=Math.round(x+y+index),kind=details[k%details.length],o={kind,x:x+(k%3)*.35,y:y+((k+index)%3)*.4,w:kind==='bench'?1.8:1.15,h:1.15,hz:kind==='garden'?46:22};
+      if(free(o,1.8))m.obstacles.push(o);
+    }
+    // Terraces gain furniture at their sides, leaving a two-metre through lane
+    // between both ramps plus a loop around the central monument or garden.
+    for(const p of m.platforms){
+      const points=p.axis==='x'?[[p.x+p.w*.36,p.y+.7],[p.x+p.w*.68,p.y+.7],[p.x+p.w*.38,p.y+p.h-1.9],[p.x+p.w*.7,p.y+p.h-1.9]]:[[p.x+.7,p.y+p.h*.36],[p.x+.7,p.y+p.h*.68],[p.x+p.w-1.9,p.y+p.h*.38],[p.x+p.w-1.9,p.y+p.h*.7]];
+      if(p.axis==='y'&&p.w>p.h*2)points.push([p.x+p.w*.28,p.y+.7],[p.x+p.w*.7,p.y+.7]);
+      if(p.axis==='x'&&p.h>p.w*2)points.push([p.x+.7,p.y+p.h*.28],[p.x+.7,p.y+p.h*.7]);
+      for(const [i,[x,y]]of points.entries()){const o={kind:i%2?'crates':'garden',x,y,w:1.1,h:1.1,hz:35,z:p.z};if(!m.obstacles.some(b=>overlap(o,b,1.1)))m.obstacles.push(o);}
+    }
+    // The street network links authored districts and both ends of every ramp.
+    const nodes=[...(plaza?[plaza]:[]),...m.districts,...m.ramps.map(r=>({x:r.x+r.w/2,y:r.y+r.h/2})),{x:m.prison.x+2.5,y:m.prison.y-1}];
+    const road=(a,b,width)=>m.roads.push({a:{x:a.x,y:a.y},b:{x:b.x,y:b.y},width});
+    for(let i=1;i<nodes.length;i++){const a=nodes[i],neighbors=nodes.slice(0,i).sort((p,q)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y)).slice(0,2);for(const b of neighbors){const elbow=(i+rotation)%2?{x:a.x,y:b.y}:{x:b.x,y:a.y};road(a,elbow,2.2);road(elbow,b,2.2);}}
+    return m;
+  }
+  const MAPS=Object.fromEntries(WORLDS.map((w,i)=>[w.id,designInterior(LEGACY_MAPS[w.id],i)])),MAP=MAPS.burgo;
+
   const world=id=>WORLDS.find(w=>w.id===id)||WORLDS[0];
-  const mapFor=id=>Object.prototype.hasOwnProperty.call(MAPS,id)?MAPS[id]:MAP;
+  const mapFor=(id,revision=3)=>{const maps=revision>=3?MAPS:LEGACY_MAPS;return Object.prototype.hasOwnProperty.call(maps,id)?maps[id]:maps.burgo;};
   function elevation(x,y,map=MAP){
     const ramp=(map.ramps||[]).find(r=>inside(x,y,r));
     if(ramp){const t=ramp.axis==='x'?(x-ramp.x)/ramp.w:(y-ramp.y)/ramp.h;return ramp.from+(ramp.to-ramp.from)*t;}
@@ -157,8 +239,8 @@
       for(const p of s.players.filter(p=>!p.team)){p.team=team==='police'?'thief':'police';p.team_forced=true;}
   }
   function teamsReady(s){return s.players.length===capacity(s)&&s.players.every(p=>['police','thief'].includes(p.team))&&['police','thief'].every(t=>s.players.some(p=>p.team===t));}
-  function lobby(now) {return {version:VERSION,scenario_id:'burgo',status:'waiting',round_id:null,round:0,players:[],events:[],event_seq:0,updated:now,expires:now+CONFIG.lobby_ms};}
-  function place(s){const map=mapFor(s.scenario_id);let pi=0,ti=0,ui=0;for(const p of s.players)Object.assign(p,{z:0},p.team==='police'?map.police[pi++]:p.team==='thief'?map.thieves[ti++]:{x:25.5,y:2+ui++*1.5});}
+  function lobby(now) {return {version:VERSION,layout_revision:3,scenario_id:'burgo',status:'waiting',round_id:null,round:0,players:[],events:[],event_seq:0,updated:now,expires:now+CONFIG.lobby_ms};}
+  function place(s){const map=mapFor(s.scenario_id,s.layout_revision||2);let pi=0,ti=0,ui=0;for(const p of s.players)Object.assign(p,{z:0},p.team==='police'?map.police[pi++]:p.team==='thief'?map.thieves[ti++]:{x:25.5,y:2+ui++*1.5});}
   function event(s,type,p,actor,now) {s.events.push({id:++s.event_seq,type,player:p?.id,actor:actor?.id,x:p?.x,y:p?.y,z:p?.z||0,at:now,round_id:s.round_id});s.events=s.events.slice(-24);}
   function start(s,now,roundId,config) {
     s.config=normalize(config);s.round++;s.round_id=roundId;s.status='countdown';s.starts=now+s.config.countdown_ms;
@@ -171,12 +253,12 @@
     if(p.captured)return;
     event(s,reason,p,actor,now);
     const used=new Set(s.players.filter(q=>q.captured).map(q=>q.cell));
-    const map=mapFor(s.scenario_id);p.cell=map.cells.findIndex((_,i)=>!used.has(i));p.captured=true;p.moving=false;
+    const map=mapFor(s.scenario_id,s.layout_revision||2);p.cell=map.cells.findIndex((_,i)=>!used.has(i));p.captured=true;p.moving=false;
     Object.assign(p,map.cells[p.cell],{z:0});p.input={x:0,y:0,until:0};
   }
   function contacts(s,now){
     if(!['running','countdown'].includes(s.status))return;
-    const map=mapFor(s.scenario_id);
+    const map=mapFor(s.scenario_id,s.layout_revision||2);
     const police=s.players.filter(p=>p.team==='police'&&!p.abandoned),thieves=s.players.filter(p=>p.team==='thief');
     // Capture batch precedes rescue batch. Only thieves free before AND after it can rescue.
     const free=thieves.filter(p=>!p.captured&&!p.abandoned);
@@ -204,7 +286,7 @@
         if(next-p.seen>=CONFIG.abandon_ms && !p.abandoned){p.abandoned=true;if(p.team==='thief')capture(s,p,null,next,'abandon');}
         if(p.captured||p.abandoned){p.moving=false;continue;}
         const input=p.input||{},valid=input.until>t;
-        move(p,valid?input.x:0,valid?input.y:0,next-t,s.config,mapFor(s.scenario_id));
+        move(p,valid?input.x:0,valid?input.y:0,next-t,s.config,mapFor(s.scenario_id,s.layout_revision||2));
       }
       contacts(s,next);
       t=next;

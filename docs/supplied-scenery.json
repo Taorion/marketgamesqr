@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "provenance": "21 PNG catalogs supplied by the project owner on 2026-11-29; originals retained without alteration. License not supplied.",
+  "sources": [
+    {
+      "file": "Village2.png",
+      "sha256": "fd083def11b0975003b438584a8095715e4a66493e86fc7fab17b969ae39de4a",
+      "bytes": 846771
+    },
+    {
+      "file": "Abandoned.png",
+      "sha256": "d32da0291c11adaac2414619426181bfd8b648e95b4ed2d754b6df842e512d6a",
+      "bytes": 492784
+    },
+    {
+      "file": "Choose Character.png",
+      "sha256": "c2425d860cff7ae14cca3e6d7f18eaccab15c902eca33f184e012df8bf773364",
+      "bytes": 427005
+    },
+    {
+      "file": "Choose Character2.png",
+      "sha256": "87fe732afb3457b5f323d1f2dc637500350295d5b4f468f60b1486dc63a90888",
+      "bytes": 392048
+    },
+    {
+      "file": "ClassicalEmpire.png",
+      "sha256": "c2b5111305ef866d596d58a08883003468eb17d74d284df8bd1e80be7255b2a7",
+      "bytes": 1155785
+    },
+    {
+      "file": "ClassicalEmpire2.png",
+      "sha256": "5fae6d4c30a09ce16dde99e803f0c45d27cacf0a379f0dc85b83f8317b59e91e",
+      "bytes": 1003937
+    },
+    {
+      "file": "Desert.png",
+      "sha256": "89de0815c04d4857d4025643ce549b8f9f05b9df7929231b006fbea9622d7130",
+      "bytes": 975309
+    },
+    {
+      "file": "Desert2.png",
+      "sha256": "5e4a1bad09543c1f0bd335b6aa0f1fdb026218ba1b4d33465f83e03e05d078ce",
+      "bytes": 423422
+    },
+    {
+      "file": "Dessert3.png",
+      "sha256": "079f68c5fce3faa3f50910aaef1076ad26465ed6974321eca479d1c35745c56e",
+      "bytes": 390523
+    },
+    {
+      "file": "Dwarves.png",
+      "sha256": "be8d4c1cde5cdd3ece223ac2880b82ce44fa6e55b96578fe15a72c5e0b83dcac",
+      "bytes": 590070
+    },
+    {
+      "file": "Jungle.png",
+      "sha256": "4c1f98a6b69e72d6dd3e408ec960a662bbd849509ac069888c72957fbf715b55",
+      "bytes": 731443
+    },
+    {
+      "file": "Objects.png",
+      "sha256": "5603e5a4db5a4cdd0e440d7b936ef6c80e87be33adac40e56ee5e6ac4d16b761",
+      "bytes": 882157
+    },
+    {
+      "file": "Orcs.png",
+      "sha256": "e480c9907980e2e70d429706974feeaeef806dd301b77dd4bc4de0f0e945c53c",
+      "bytes": 327621
+    },
+    {
+      "file": "SnowVillage.png",
+      "sha256": "f0ab176c5d2af0a745f0f310e8039d10225b54b11466da10909da5ee5a055d64",
+      "bytes": 851953
+    },
+    {
+      "file": "Statues.png",
+      "sha256": "3e60c725a84a401f4cf9f184cc3978d797b5c28ac27ffa73d015777f40c1ca2a",
+      "bytes": 418001
+    },
+    {
+      "file": "Trees.png",
+      "sha256": "1c035e646138ff4974c21fdb0c3dfb9dccd977e1235def7858adee3f86a23559",
+      "bytes": 527673
+    },
+    {
+      "file": "Trees2.png",
+      "sha256": "e9d3fbef1171e2eabf21f1fa8897f3615ba0c9b28b9e776e9f8ff505001809ab",
+      "bytes": 462177
+    },
+    {
+      "file": "Trees3.png",
+      "sha256": "6b691849b0acc13ffd15542e91b63fb46bd5f56d31f83d9ff20003382f7d4419",
+      "bytes": 418759
+    },
+    {
+      "file": "Trees4.png",
+      "sha256": "d2b7aea040c9c6d9b996d8ab9c7a251760d96c2190e38a4b0d72fc8a5626bd4b",
+      "bytes": 488311
+    },
+    {
+      "file": "Viking.png",
+      "sha256": "044ea340166403b4898f11ada8db6c1578424b7846977628f49ecfdbb1ee8c59",
+      "bytes": 621244
+    },
+    {
+      "file": "Village.png",
+      "sha256": "c3f74b7de535e46cc810e5aa13c45e07085da12832936280566049a83b1985ef",
+      "bytes": 714166
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-﻿/* Qori original art · Barrio del Farol. All pixels are drawn locally; no asset downloads. */
+﻿/* Guardias y Rufianes: local procedural terrain and owner-supplied scenery catalogs. */
 (function(root){
   'use strict';
   const C=root.QoriChaseCore,W=1080,H=700,INK='#39382f',CREAM='#ffe3aa';
@@ -17,6 +17,8 @@
   }
   function label(c,text,x,y,color=CREAM,size=10){c.font=`bold ${size}px monospace`;c.textAlign='center';const w=c.measureText(text).width+12;rect(c,x-w/2,y-11,w,16,'#14202bed');rect(c,x-w/2,y-11,2,16,color);c.fillStyle=color;c.fillText(text,Math.round(x),Math.round(y));}
 
+  const scenery=root.QoriChaseScenery;
+  const sceneryBank=scenery?.createBank(document,root.QoriChaseSceneryImages,root.Image);
   // One shared decoded atlas; a failed/slow download keeps the procedural renderer playable.
   let atlasReady=!!root.QoriChaseArt;
   let paintedAtlas=root.QoriChaseArt||null;
@@ -86,7 +88,7 @@
   }
   function portrait(canvas,p){canvas.width=72;canvas.height=84;const c=canvas.getContext('2d');if(!c)return;c.imageSmoothingEnabled=false;c.clearRect(0,0,72,84);ellipse(c,36,76,25,6,'#091b2a55');actor(c,{...p,dx:0,dy:1,moving:false,captured:false},36,77,0,1.22);}
 
-  function createScene(canvas,id='burgo'){
+  function createScene(canvas,id='burgo',revision=3){
     const original=C.world(id),palette={
       burgo:{sky:'#414d45',ground:'#8a8966',stone:'#b9ae8e',roof:'#596361',foliage:'#75804c',accent:'#ebc58a'},
       bosque:{sky:'#263c32',ground:'#68724d',stone:'#a69a77',roof:'#5a674a',foliage:'#71884a',accent:'#ddce90'},
@@ -95,7 +97,8 @@
       mercado:{sky:'#57554a',ground:'#a49a7b',stone:'#d1bd91',roof:'#a66e4f',foliage:'#7e8a51',accent:'#e7c58b'},
       canales:{sky:'#354e50',ground:'#959681',stone:'#c3b294',roof:'#586b6b',foliage:'#778b57',accent:'#e7cc96'},
       jardin:{sky:'#43554a',ground:'#8c9470',stone:'#c7bd98',roof:'#758878',foliage:'#7b914e',accent:'#dfb6a0'}
-    }[original.id]||{},T={...original,...palette},M=C.mapFor(T.id),classic=['borough','victorian','canal'].includes(T.biome);
+    }[original.id]||{},T={...original,...palette},M=C.mapFor(T.id,revision),classic=['borough','victorian','canal'].includes(T.biome);
+    const dressing=scenery?scenery.plan(T.id,M):[],dressed=new Map();
     const W=(M.width+M.height)*20+180,H=(M.width+M.height)*10+260;
     const iso=(x,y,z=0)=>({x:90+M.height*20+(x-y)*20,y:150+(x+y)*10-z});
   function tile(c,x,y,w,h,z,color,stroke){poly(c,[iso(x,y,z),iso(x+w,y,z),iso(x+w,y+h,z),iso(x,y+h,z)],color,stroke);}
@@ -166,6 +169,8 @@
     const pastoral=['borough','forest','autumn','garden','castle','canal'].includes(T.biome);
     const natural=['forest','swamp','autumn','garden'].includes(T.biome);
     const lane=(x,y)=>{
+      if(M.roads)return M.roads.some(r=>{const dx=r.b.x-r.a.x,dy=r.b.y-r.a.y,t=Math.max(0,Math.min(1,((x-r.a.x)*dx+(y-r.a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-r.a.x-t*dx,y-r.a.y-t*dy)<r.width/2;})||M.plazas.some(p=>Math.hypot(x-p.x,y-p.y)<p.radius);
+
       const major=Math.abs(x-M.width/2)<1.65||Math.abs(y-M.height/2)<1.65;
       const oldQuarter=T.id==='burgo'&&x<26&&y<23&&(Math.abs(y-8)<1.1||Math.abs(y-15)<1.1||Math.abs(x-14)<1.1||Math.abs(x-2)<1.1);
       const frontage=M.obstacles.some(o=>buildingKinds.has(o.kind)&&x>o.x-1.1&&x<o.x+o.w+1.1&&y>o.y-1.1&&y<o.y+o.h+1.1);
@@ -572,7 +577,33 @@
         const p=iso(x+w*.5,y+h,height+8);line(c,{x:p.x,y:p.y-20},{x:p.x,y:p.y+3},T.accent,4);line(c,{x:p.x-7,y:p.y-13},{x:p.x+7,y:p.y-13},T.accent,3);
       }else{prism(c,x-.1,y-.1,w+.2,h+.2,height+5,T.roof,tint(T.roof,15),tint(T.roof,-20),height);for(let i=0;i<3;i++)column(c,x+.3+i*.8,y+.2,height+15,.22);}
     }
-    function obstacle(c,o){
+    function supplied(c,o,index){
+      const entry=dressing[index],art=entry?.asset&&sceneryBank?.get(entry.asset);if(!art)return false;
+      const spec=scenery.sprites[entry.asset],kind=spec.kind,foot=(o.w+o.h)*20;
+      const maxWidth=kind==='tree'?Math.min(110,foot+18):kind==='building'?foot+8:Math.min(foot+4,95);
+      const maxHeight=kind==='tree'?145:kind==='building'?190:kind==='statue'?85:64;
+      const scale=Math.min(maxWidth/art.width,maxHeight/art.height),w=art.width*scale,h=art.height*scale;
+      const anchor=iso(o.x+o.w*.5,o.y+o.h*.5),front=iso(o.x+o.w,o.y+o.h);
+      // Existing solid footprint gets a low, legible foundation. Art's ground
+      // contact is aligned to its front edge, never its roof or transparent box.
+      if(kind==='tree'&&['forest','swamp','autumn'].includes(T.biome)&&!o.z){
+        const points=Array.from({length:9},(_,i)=>{const a=i*Math.PI*2/9;return iso(o.x+o.w*.5+Math.cos(a)*o.w*.52,o.y+o.h*.5+Math.sin(a)*o.h*.52);});poly(c,points,tint(T.ground,-12));
+      }else prism(c,o.x,o.y,o.w,o.h,3,tint(T.stone,-5),tint(T.stone,-34),tint(T.stone,-47));
+      const base=kind==='tree'||kind==='statue'?anchor.y+Math.min(9,foot*.07):front.y-3;
+      ellipse(c,anchor.x+3,anchor.y+3,Math.max(8,w*.43),Math.max(3,(o.w+o.h)*3),'#14221c36');
+      c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(art,anchor.x-w/2,base-h,w,h);c.restore();
+      // Furnished corners stay inside the same server collider. No new solid
+      // object or civilian is placed on a traversable road or a ramp.
+      if(kind==='building'){
+        const detail=sceneryBank.get(scenery.themes[T.id].props[index%scenery.themes[T.id].props.length]);
+        if(detail){const z=Math.min(26/detail.height,28/detail.width),p=iso(o.x+o.w*.78,o.y+o.h*.84);c.drawImage(detail,p.x-detail.width*z/2,p.y-detail.height*z,detail.width*z,detail.height*z);}
+        if(entry.figure){const figure=sceneryBank.get(entry.figure);if(figure){const height=24,p=iso(o.x+o.w*.2,o.y+o.h*.82),width=figure.width/figure.height*height;c.drawImage(figure,p.x-width/2,p.y-height,width,height);}}
+      }
+      const flag=entry.banner&&sceneryBank.get(entry.banner);
+      dressed.set(o,{entry,kind,w,h,anchor,base,flag});return true;
+    }
+    function obstacle(c,o,index){
+      if(supplied(c,o,index))return;
       if(o.kind==='lava'){
         prism(c,o.x,o.y,o.w,o.h,7,'#634c4e','#3a303c','#2c2934');tile(c,o.x+.12,o.y+.12,o.w-.24,o.h-.24,8,'#bb6049');
         for(let i=0;i<30;i++){const x=o.x+.2+noise(i,5)*(o.w-.4),y=o.y+.2+noise(i,7)*(o.h-.4);tile(c,x,y,.12+noise(i,3)*.2,.13,9,i%3?'#f6b064':'#f6d98c');}return;
@@ -633,15 +664,35 @@
       const barrel=iso(o.x+.4,o.y+o.h-.2,21);ellipse(c,barrel.x,barrel.y+6,10,6,'#503d36');rect(c,barrel.x-10,barrel.y-10,20,16,'#986e49');ellipse(c,barrel.x,barrel.y-10,10,5,'#c59a62');for(const h of [-6,2]){rect(c,barrel.x-10,barrel.y+h,20,2,'#41454a');rect(c,barrel.x-8,barrel.y+h,6,1,'#aeb0a0');}line(c,{x:barrel.x-2,y:barrel.y-8},{x:barrel.x-2,y:barrel.y+5},'#654a38');
       const p=iso(o.x+.6,o.y+o.h,11);rect(c,p.x-4,p.y-5,9,7,'#e1cca0');rect(c,p.x-2,p.y-3,5,1,'#6a7565');
     }
-    const cached=M.obstacles.map(o=>{
-      const scratch=document.createElement('canvas');scratch.width=W;scratch.height=H;const sc=scratch.getContext('2d');sc.translate(0,-(o.z||0)*24);obstacle(sc,o);patina(sc,o);
+    const cached=M.obstacles.map((o,index)=>{
       const corners=[iso(o.x,o.y),iso(o.x+o.w,o.y),iso(o.x,o.y+o.h),iso(o.x+o.w,o.y+o.h)];
       const x=Math.floor(Math.min(...corners.map(p=>p.x))-30),y=Math.floor(Math.min(...corners.map(p=>p.y))-o.hz-250-(o.z||0)*24),w=Math.ceil((o.w+o.h)*20+60),h=Math.ceil((o.w+o.h)*10+o.hz+290);
-      const sprite=document.createElement('canvas');sprite.width=w;sprite.height=h;sprite.getContext('2d').drawImage(scratch,x,y,w,h,0,0,w,h);
-      grain(sprite,Math.floor(o.x*137+o.y*733)+1);
+      // Bake directly into the prop's small bounds. A world-sized temporary
+      // canvas per object made scene changes need hundreds of MB transiently.
+      const sprite=document.createElement('canvas');sprite.width=w;sprite.height=h;const sc=sprite.getContext('2d');sc.translate(-x,-y-(o.z||0)*24);obstacle(sc,o,index);if(!dressed.has(o))patina(sc,o);sc.setTransform(1,0,0,1,0,0);
+      if(!dressed.has(o))grain(sprite,Math.floor(o.x*137+o.y*733)+1);
       const mask=sprite.getContext('2d').getImageData(0,0,w,h).data;
       return {o,sprite,x,y,w,h,mask,sort:o.x+o.y+o.w+o.h-.3};
     });
+    // Frame-efficient set dressing: flat mosaics, crop beds and fallen petals
+    // cannot obstruct movement. Never paint them across raised routes or prison.
+    const theme=scenery?.themes[T.id];
+    if(theme&&sceneryBank?.version){
+      for(const [index,o] of M.obstacles.entries()){
+        if(['bars','lava'].includes(o.kind)||(o.z||0)>0)continue;
+        const p=iso(o.x+o.w*.5,o.y+o.h*.5);
+        // Moss, gravel and leaf litter connect foundations to the terrain.
+        for(let k=0;k<14;k++){
+          const a=k*Math.PI*2/14,wx=o.x+o.w*.5+Math.cos(a)*(o.w*.5+.28),wy=o.y+o.h*.5+Math.sin(a)*(o.h*.5+.28);
+          if(C.elevation(wx,wy,M)!==0||M.ramps.some(r=>wx>=r.x&&wx<=r.x+r.w&&wy>=r.y&&wy<=r.y+r.h))continue;
+          const q=iso(wx,wy);ellipse(g,q.x,q.y,2+noise(index,k)*3,1,T.biome==='ice'?'#e5f1ef99':T.foliage+'65');
+          if(['garden','autumn','forest'].includes(T.biome)){rect(g,q.x,q.y-1,2,1,k%3?T.accent:T.foliage);}
+        }
+      }
+      const floorId=['desert','market','cloud','moon'].includes(T.biome)?'mosaic':T.biome==='autumn'?'crops':null;
+      const floorArt=floorId&&sceneryBank.get(floorId);
+      if(floorArt)for(const p of M.platforms){const q=iso(p.x+p.w/2,p.y+p.h/2,p.z*24);g.save();g.globalAlpha=.5;g.drawImage(floorArt,q.x-45,q.y-22,90,45);g.restore();}
+    }
     const retaining=[];
     for(const p of M.platforms)for(const side of [false,true]){
       const len=side?p.h:p.w,hasRamp=p.axis===(side?'x':'y'),gap=len/2;
@@ -787,11 +838,20 @@
             });
           });
           ctx.globalAlpha=hidden?.34:1;
-          if(!item.retaining&&nature&&(buildingKinds.has(o.kind)||o.kind==='garden')&&!reduced){
+          if(!item.retaining&&((dressed.get(o)?.kind==='tree')||(!dressed.has(o)&&nature&&(buildingKinds.has(o.kind)||o.kind==='garden')))&&!reduced){
             const split=Math.max(0,Math.min(item.h,Math.round(iso(o.x+o.w*.5,o.y+o.h*.5,53).y-y))),sway=Math.round(Math.sin(clock/1050+o.x)*1.5);
             ctx.drawImage(sprite,0,split,item.w,item.h-split,x,y+split,item.w,item.h-split);if(split>0)ctx.drawImage(sprite,0,0,item.w,split,x+sway,y,item.w,split);
           }else ctx.drawImage(sprite,x,y);
-          if(o){ctx.save();ctx.translate(0,-(o.z||0)*24);ornament(o,clock,reduced);ctx.restore();}ctx.globalAlpha=1;
+          if(o){ctx.save();ctx.translate(0,-(o.z||0)*24);const decor=dressed.get(o);
+            if(!decor)ornament(o,clock,reduced);
+            else{
+              const {anchor,base,w,h,flag,entry}=decor;
+              if(flag){const fh=Math.min(27,h*.28),fw=flag.width/flag.height*fh;
+                for(let strip=0;strip<6;strip++){const sy=flag.height*strip/6,sh=flag.height/6,drift=reduced?0:Math.sin(clock/260+strip*.6+o.x)*strip*.23;ctx.drawImage(flag,0,sy,flag.width,sh,anchor.x+w*.17+drift,base-h*.48+fh*strip/6,fw,fh/6+.3);}
+              }
+              if(entry.asset==='fountain'){const a=iso(o.x+o.w*.5,o.y+o.h*.5,32);for(let k=0;k<4;k++){const t=(clock/850+k/4)%1;ctx.globalAlpha=(hidden?.34:1)*(.6-t*.35);ellipse(ctx,a.x+Math.sin(k*2.5)*t*8,a.y+t*19,1,2,'#b6f0e8');}}
+              if(['furnace','brazier'].includes(entry.asset)){const a=iso(o.x+o.w*.5,o.y+o.h*.5,25);glow(ctx,a.x,a.y,18+Math.sin(clock/160)*2,'#ff9d4040');}
+            }ctx.restore();}ctx.globalAlpha=1;
         }
       }
       // Light halos are restrained so the player palette stays readable.
@@ -857,12 +917,15 @@
         output.textAlign='left';output.font='bold 9px monospace';output.fillStyle=T.accent;output.fillText((state?.spectator?'SIGUES · ':'TÚ · ')+(me.captured?'PRISIÓN':(me.z||0)>.1?'PISO ALTO':'CALLE'),mx,my-7);output.restore();
       }else{camera=null;cameraAt=null;const scale=Math.min(canvas.width/W,canvas.height/H),w=W*scale,h=H*scale;output.drawImage(scene,(canvas.width-w)/2,(canvas.height-h)/2,w,h);}
     }
-    return {draw,iso};
+    return {draw,iso,dispose(){
+      for(const surface of [scene,ground,atlas,...cached.map(p=>p.sprite),...retaining.map(p=>p.sprite)]){surface.width=1;surface.height=1;}
+      for(const item of cached.concat(retaining))item.mask=null;dressed.clear();poses.clear();
+    }};
   }
   function create(canvas){
     ensureAtlas();
-    let current='burgo',painted=atlasReady,scene=createScene(canvas,current);
-    return {iso:(...args)=>scene.iso(...args),draw(state,own,time,overview){const next=C.world(state?.scenario_id).id;if(next!==current||painted!==atlasReady){current=next;painted=atlasReady;scene=createScene(canvas,next);}scene.draw(state,own,time,overview);}};
+    let current='burgo',layout=3,painted=atlasReady,sceneryVersion=sceneryBank?.version||0,scene=createScene(canvas,current);
+    return {iso:(...args)=>scene.iso(...args),draw(state,own,time,overview){const next=C.world(state?.scenario_id).id,revision=state?.layout_revision??(state?.id||state?.round_id?2:3);if(next!==current||layout!==revision||painted!==atlasReady||sceneryVersion!==(sceneryBank?.version||0)){current=next;layout=revision;painted=atlasReady;sceneryVersion=sceneryBank?.version||0;scene.dispose();scene=createScene(canvas,next,revision);}scene.draw(state,own,time,overview);},dispose:()=>scene.dispose()};
   }
   root.QoriChaseView={create,portrait,sprite:actor};
 })(globalThis);

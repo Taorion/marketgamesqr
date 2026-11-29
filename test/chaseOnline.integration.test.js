@@ -87,3 +87,21 @@ test('HTTP and WebSocket players plus spectator share a real round, capture, res
   for(const field of [{player_limit:9},{x:999},{visibility:'secret'}])assert.equal((await post('/action',{guest_token:a.guest_token,action:'create',...field})).status,400);
  }finally{for(const ws of sockets)ws.terminate();stop();await new Promise(r=>server.close(r));}
 });
+
+test('layout revisions isolate old clients, preserve legacy rooms, and survive a rematch',async()=>{
+ const a=guest(),b=guest(),old=guest();const current=await create(a,{layout_revision:3});
+ assert.equal(current.room.layout_revision,3);
+ await assert.rejects(call(b,'join',{code:current.room.code,alias:'Old'}),/0.6.0/);
+ await assert.rejects(S.watch(current.room.id),/0.6.0/);
+ assert.equal((await S.watch(current.room.id,3)).layout_revision,3);
+ assert.equal((await S.list()).rooms.length,0);assert.equal((await S.list({layout_revision:3})).rooms.length,1);
+ const legacy=await create(old);assert.equal(legacy.room.layout_revision,2);
+ assert.deepEqual((await S.list()).rooms.map(r=>r.id),[legacy.room.id]);
+ await call(b,'join',{code:current.room.code,alias:'New',layout_revision:3});
+ const first=(await call(a,'start',{layout_revision:3})).room;
+ await mutate(current.room.id,s=>C.finish(s,'thief','time',Date.now()));
+ const again=(await call(a,'restart',{round_id:first.round_id,layout_revision:3})).room;assert.equal(again.layout_revision,3);
+ assert.ok(again.players.every(p=>!p.captured));
+ await call(a,'leave');await call(b,'leave');assert.equal((await S.list({layout_revision:3})).rooms.length,1);
+ await call(b,'join',{code:legacy.room.code,alias:'Compatible',layout_revision:3});assert.equal((await call(b,'state',{layout_revision:3})).room.layout_revision,2);
+});
