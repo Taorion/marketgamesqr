@@ -106,7 +106,7 @@
   }
   function portrait(canvas,p){canvas.width=72;canvas.height=84;const c=canvas.getContext('2d');if(!c)return;c.imageSmoothingEnabled=false;c.clearRect(0,0,72,84);ellipse(c,36,76,25,6,'#091b2a55');actor(c,{...p,dx:0,dy:1,moving:false,captured:false},36,77,0,1.22);}
 
-  function createScene(canvas,id='burgo',revision=3){
+  function createScene(canvas,id='burgo',revision=4){
     const original=C.world(id),palette={
       burgo:{sky:'#414d45',ground:'#8a8966',stone:'#b9ae8e',roof:'#596361',foliage:'#75804c',accent:'#ebc58a'},
       bosque:{sky:'#263c32',ground:'#68724d',stone:'#a69a77',roof:'#5a674a',foliage:'#71884a',accent:'#ddce90'},
@@ -314,7 +314,7 @@
       poly(g,[a,b,{x:b.x+length,y:b.y+length*.42},{x:c.x+length,y:c.y+length*.42},{x:d.x+length,y:d.y+length*.42},d],'#29382a45');
       tile(g,o.x-.08,o.y-.08,o.w+.16,o.h+.16,z,'#303b2c55');
     }
-    const lampPositions=[...M.obstacles.filter(o=>buildingKinds.has(o.kind)).map(o=>[o.x+.15,o.y+o.h-.05,42]),[jailRect.x+.15,jailRect.y+.15,42],[jailRect.x+4.85,jailRect.y+.15,42]];
+    const lampPositions=M.lamps||[...M.obstacles.filter(o=>buildingKinds.has(o.kind)).map(o=>[o.x+.15,o.y+o.h-.05,42]),[jailRect.x+.15,jailRect.y+.15,42],[jailRect.x+4.85,jailRect.y+.15,42]];
     for(const [x,y]of lampPositions){const p=iso(x,y);g.save();g.translate(p.x,p.y);g.scale(1,.48);glow(g,0,0,76,'#f5cc6e3a');g.restore();}
     g.font='bold 9px monospace';g.textAlign='center';g.fillStyle='#c4c7ad';g.fillText('Q O R I   /   G U A R D I A S   Y   R U F I A N E S',W/2,17);
     g.font='bold 20px Georgia';g.fillStyle=T.accent;g.fillText(T.name,W/2,40);
@@ -958,8 +958,8 @@
   }
   function create(canvas){
     ensureAtlas();
-    let current='burgo',layout=3,painted=atlasReady,sceneryVersion=sceneryBank?.version||0,scene=createScene(canvas,current);
-    return {iso:(...args)=>scene.iso(...args),draw(state,own,time,overview){const next=C.world(state?.scenario_id).id,revision=state?.layout_revision??(state?.id||state?.round_id?2:3);if(next!==current||layout!==revision||painted!==atlasReady||sceneryVersion!==(sceneryBank?.version||0)){current=next;layout=revision;painted=atlasReady;sceneryVersion=sceneryBank?.version||0;scene.dispose();scene=createScene(canvas,next,revision);}scene.draw(state,own,time,overview);},dispose:()=>scene.dispose()};
+    let current='burgo',layout=4,painted=atlasReady,sceneryVersion=sceneryBank?.version||0,scene=createScene(canvas,current);
+    return {iso:(...args)=>scene.iso(...args),draw(state,own,time,overview){const next=C.world(state?.scenario_id).id,revision=state?.layout_revision??(state?.id||state?.round_id?2:4);if(next!==current||layout!==revision||painted!==atlasReady||sceneryVersion!==(sceneryBank?.version||0)){current=next;layout=revision;painted=atlasReady;sceneryVersion=sceneryBank?.version||0;scene.dispose();scene=createScene(canvas,next,revision);}scene.draw(state,own,time,overview);},dispose:()=>scene.dispose()};
   }
   root.QoriChaseView={create,portrait,sprite:actor,depthOrder};
 })(globalThis);

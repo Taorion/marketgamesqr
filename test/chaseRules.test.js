@@ -11,9 +11,9 @@ test('map has navigable spawns, prison cells and a route to every free tile',()=
   for(let x=.5;x<26;x+=.5)for(let y=.5;y<22;y+=.5)if(!C.blocked(x,y))assert.ok(seen.has(key(x,y)),`unreachable ${x},${y}`);
   assert.ok(seen.has(key(22.5,18)));
 });
-test('solid obstacles stop bodies and world bounds stop escape',()=>{const p={team:'police',x:3.7,y:5};for(let i=0;i<100;i++)C.move(p,1,0,25);assert.ok(p.x<4);p.x=.3;p.y=2;C.move(p,-1,0,25);assert.ok(p.x>=.28);});
+test('solid obstacles stop bodies and world bounds stop escape',()=>{const o=C.MAP.obstacles.find(o=>o.kind==='house'&&!o.z),p={team:'police',x:o.x-.5,y:o.y+o.h/2};assert.equal(C.blocked(p.x,p.y),false);for(let i=0;i<100;i++)C.move(p,1,0,25);assert.ok(p.x<=o.x-C.CONFIG.radius+.001);p.x=.3;p.y=2;C.move(p,-1,0,25);assert.ok(p.x>=.28);});
 test('contact captures once, teleports to cell, freezes prisoner and wins at last capture',()=>{const s=game(2),[thief,cop]=s.players;Object.assign(thief,{x:8,y:15});Object.assign(cop,{x:8.4,y:15});C.contacts(s,3025);assert.equal(s.status,'finished');assert.equal(s.winner,'police');assert.equal(thief.captured,true);assert.deepEqual({x:thief.x,y:thief.y},C.MAP.cells[0]);C.contacts(s,3050);assert.equal(s.events.filter(e=>e.type==='capture').length,1);});
-test('thin prison bars block contact even within combined body radii',()=>{assert.equal(C.touching({x:19.99,y:18},{x:20.31,y:18}),false);assert.equal(C.touching({x:22,y:15.9},{x:22,y:16.4}),true);});
+test('thin prison bars block contact even within combined body radii',()=>{const {x,y}=C.MAP.prison;assert.equal(C.touching({x:x-.01,y:y+2},{x:x+.31,y:y+2}),false);assert.equal(C.touching({x:x+2,y:y-.1},{x:x+2,y:y+.4}),true);});
 test('rescue releases only the touched prisoner and supports recapture/rescue cycles',()=>{
   const s=game(6),t=s.players.filter(p=>p.team==='thief'),police=s.players.filter(p=>p.team==='police');
   C.capture(s,t[0],police[0],3005);C.capture(s,t[1],police[0],3005);

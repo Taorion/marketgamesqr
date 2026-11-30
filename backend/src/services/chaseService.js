@@ -83,7 +83,7 @@ async function act(slug,body,{customerId,transaction=withTransaction}={}){
     if(body.action==='create'&&!prior){
       assertOpen(a);
       if((await client.query('select 1 from qori_chase_members where participant_id=$1',[p.id])).rowCount)throw badRequest('Ya tienes una sala. Vuelve a conectar.');
-      const state=core.lobby(now);state.layout_revision=2;state.config=core.normalize(a.game_config);state.scenario_id=body.scenario_id||'burgo';
+      const state=core.lobby(now);state.layout_revision=body.layout_revision===4?4:2;state.config=core.normalize(a.game_config);state.scenario_id=body.scenario_id||'burgo';
       if(body.player_limit!==undefined){state.player_limit=body.player_limit;state.team_selection=true;}
       for(let attempt=0;attempt<5&&!row;attempt++)row=(await client.query('insert into qori_chase_rooms(activation_id,code,host_id,signature,state) values($1,$2,$3,$4,$5) on conflict(activation_id,code) do nothing returning *',[a.id,code(),p.id,signature(a),state])).rows[0];
       if(!row)throw badRequest('No se pudo crear la sala. Intenta de nuevo.');
@@ -94,6 +94,7 @@ async function act(slug,body,{customerId,transaction=withTransaction}={}){
       if(body.action==='join'&&row.code!==body.code)throw badRequest('Sal de tu sala actual antes de unirte a otra.');
     }
     const s=row.state;
+    if(body.action!=='leave'&&(s.layout_revision||2)>(body.layout_revision||2))throw badRequest('Actualiza la página para entrar en este escenario.');
     if(s.round>0&&['ready','start','restart','scenario','capacity','team'].includes(body.action)&&body.round_id!==s.round_id)throw badRequest('La ronda cambió. Actualiza la sala e intenta de nuevo.');
     core.advance(s,now);
     if(s.status!=='finished'&&row.signature!==signature(a))s.status='closed';

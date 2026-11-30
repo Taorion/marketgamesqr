@@ -6,12 +6,12 @@
  try{token=sessionStorage.getItem(storage);$('[data-public-alias]').value=sessionStorage.getItem(storage+'-alias')||'';}catch(_){}
  watchId=new URLSearchParams(location.search).get('watch');
  const rememberWatch=id=>{const url=new URL(location.href);if(id){url.searchParams.set('watch',id);url.searchParams.delete('room');}else url.searchParams.delete('watch');history.replaceState(null,'',url.href);};
- async function request(url,options={}){if(!options.method||options.method==='GET')url+=(url.includes('?')?'&':'?')+'layout_revision=3';const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',...options.headers}});const data=await response.json();if(!response.ok){const e=new Error(data.message||'No pudimos conectar. Intenta de nuevo.');e.status=response.status;throw e;}return data;}
+ async function request(url,options={}){if(!options.method||options.method==='GET')url+=(url.includes('?')?'&':'?')+'layout_revision=4';const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',...options.headers}});const data=await response.json();if(!response.ok){const e=new Error(data.message||'No pudimos conectar. Intenta de nuevo.');e.status=response.status;throw e;}return data;}
  async function identity(){if(token)return token;if(!creating)creating=request(api+'/session',{method:'POST',body:'{}'}).then(data=>{token=data.guest_token;try{sessionStorage.setItem(storage,token);}catch(_){}return token;}).finally(()=>creating=null);return creating;}
  const game=root.QoriChase.mount($('#online-game'),{online:true,onError:notice,onState:state=>{current=state;$('[data-online-hall]').hidden=!!state;if(!state)refresh();},request:async(body,{signal}={})=>{
   if(body.action==='watch'){const data=await request(api+'/rooms/'+encodeURIComponent(body.watch_id)+'/watch',{signal});watchId=body.watch_id;rememberWatch(watchId);return data;}
   if(watchId){if(body.action==='leave'){watchId=null;rememberWatch(null);return {room:null};}if(!['resume','state'].includes(body.action))throw Error('Estás mirando esta partida. Vuelve al tablón para jugar.');try{return await request(api+'/rooms/'+encodeURIComponent(watchId)+'/watch',{signal});}catch(e){watchId=null;rememberWatch(null);throw e;}}
-  const send=async()=>request(api+'/action',{method:'POST',signal,body:JSON.stringify({...body,layout_revision:3,guest_token:await identity()})});
+  const send=async()=>request(api+'/action',{method:'POST',signal,body:JSON.stringify({...body,layout_revision:4,guest_token:await identity()})});
   try{return await send();}catch(e){if(e.status!==403||!e.message.includes('acceso venció'))throw e;token=null;try{sessionStorage.removeItem(storage);}catch(_){}return send();}
  }});
  const alias=$('[data-public-alias]'),localAlias=$('#online-game [data-alias]');localAlias.value=alias.value;

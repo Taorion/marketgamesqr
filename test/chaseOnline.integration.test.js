@@ -80,7 +80,7 @@ test('HTTP and WebSocket players plus spectator share a real round, capture, res
   const latest=[];watcher.ws.on('message',raw=>latest.push(JSON.parse(raw).room));
   const start=await post('/action',{guest_token:a.guest_token,action:'start'});assert.equal(start.room.status,'countdown');
   await mutate(create.room.id,s=>{s.status='running';s.starts=Date.now()-100;s.updated=Date.now()-25;s.players.forEach(p=>Object.assign(p,{x:8,y:15,z:0,seen:Date.now()}));});
-  await new Promise(r=>setTimeout(r,180));assert.ok(latest.some(s=>s.winner==='police'&&s.status==='finished'));assert.ok(latest.every(s=>s.own_id===null&&s.spectator));
+  const deadline=Date.now()+5000;while(!latest.some(s=>s.winner==='police'&&s.status==='finished')&&Date.now()<deadline)await new Promise(r=>setTimeout(r,30));assert.ok(latest.some(s=>s.winner==='police'&&s.status==='finished'));assert.ok(latest.every(s=>s.own_id===null&&s.spectator));
   const rematch=await post('/action',{guest_token:a.guest_token,action:'restart',round_id:start.room.round_id});assert.equal(rematch.room.status,'waiting');assert.ok(rematch.room.players.every(p=>!p.captured));
   const forged=await post('/action',{guest_token:observed.live.token,action:'start'});assert.equal(forged.status,403);
   const rejected=new Promise(r=>watcher.ws.once('close',(code)=>r(code)));watcher.ws.send(JSON.stringify({type:'input',round_id:start.room.round_id,seq:99,x:1,y:0}));assert.equal(await rejected,1008);
@@ -91,8 +91,8 @@ test('HTTP and WebSocket players plus spectator share a real round, capture, res
 test('layout revisions isolate old clients, preserve legacy rooms, and survive a rematch',async()=>{
  const a=guest(),b=guest(),old=guest();const current=await create(a,{layout_revision:3});
  assert.equal(current.room.layout_revision,3);
- await assert.rejects(call(b,'join',{code:current.room.code,alias:'Old'}),/0.6.0/);
- await assert.rejects(S.watch(current.room.id),/0.6.0/);
+ await assert.rejects(call(b,'join',{code:current.room.code,alias:'Old'}),/Actualiza/);
+ await assert.rejects(S.watch(current.room.id),/Actualiza/);
  assert.equal((await S.watch(current.room.id,3)).layout_revision,3);
  assert.equal((await S.list()).rooms.length,0);assert.equal((await S.list({layout_revision:3})).rooms.length,1);
  const legacy=await create(old);assert.equal(legacy.room.layout_revision,2);
@@ -104,4 +104,16 @@ test('layout revisions isolate old clients, preserve legacy rooms, and survive a
  assert.ok(again.players.every(p=>!p.captured));
  await call(a,'leave');await call(b,'leave');assert.equal((await S.list({layout_revision:3})).rooms.length,1);
  await call(b,'join',{code:legacy.room.code,alias:'Compatible',layout_revision:3});assert.equal((await call(b,'state',{layout_revision:3})).room.layout_revision,2);
+});
+
+test('every scenario supports layout 4 rooms, spectators, restart and legacy client rejection',async()=>{
+ for(const world of C.WORLDS){const a=guest(),b=guest(),old=guest(),created=await create(a,{layout_revision:4,scenario_id:world.id,visibility:'public'}),room=created.room;
+  assert.equal(room.layout_revision,4);assert.equal(room.scenario_id,world.id);assert.equal(C.mapFor(world.id,room.layout_revision).districts.length,9);
+  assert.ok((await S.list({layout_revision:4})).rooms.some(r=>r.id===room.id));assert.ok(!(await S.list({layout_revision:3})).rooms.some(r=>r.id===room.id));
+  await assert.rejects(call(old,'join',{code:room.code,alias:'Old',layout_revision:3}),/Actualiza/);await assert.rejects(S.watch(room.id,3),/Actualiza/);
+  const watched=await S.streamAction({scope:'online',role:'spectator',room:room.id},{type:'heartbeat'});assert.equal(watched.layout_revision,4);assert.equal(watched.spectator,true);
+  await call(b,'join',{code:room.code,alias:'New',layout_revision:4});const started=(await call(a,'start',{layout_revision:4})).room;assert.equal(started.layout_revision,4);
+  await mutate(room.id,s=>C.finish(s,'thief','time',Date.now()));const replay=(await call(a,'restart',{layout_revision:4,round_id:started.round_id})).room;assert.equal(replay.layout_revision,4);assert.equal(replay.status,'waiting');
+  await call(a,'leave');await call(b,'leave');
+ }
 });

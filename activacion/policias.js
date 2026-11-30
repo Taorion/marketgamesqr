@@ -20,7 +20,7 @@
     const abortable=async body=>{const c=new AbortController();controllers.add(c);
       const cancelled=new Promise((_,reject)=>c.signal.addEventListener('abort',()=>{const error=new Error('Solicitud cancelada');error.name='AbortError';reject(error);},{once:true}));
       const timeout=setTimeout(()=>c.abort(),10000);
-      try{return await Promise.race([options.request(body,{signal:c.signal}),cancelled]);}finally{clearTimeout(timeout);controllers.delete(c);}
+      try{return await Promise.race([options.request({...body,layout_revision:4},{signal:c.signal}),cancelled]);}finally{clearTimeout(timeout);controllers.delete(c);}
     };
     function clearRoom(clearCode=false){
       transportVersion++;const socket=ws;ws=null;socketKey=null;socket?.close();

@@ -25,8 +25,8 @@ test('capacity precedes creation; personal team buttons show forced slots and di
  }finally{f.instance.destroy();f.dom.window.close();}
 });
 test('keyboard and touch send normalized intentions only; blur stops movement; cleanup removes listeners',async()=>{const f=fixture();try{await f.flush();f.$('[data-create]').click();await f.flush();f.$('[data-start]').click();await f.flush();await new Promise(r=>setTimeout(r,80));f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'d',cancelable:true}));f.frame(100);let input=f.sent.find(x=>x.type==='input');assert.ok(input.x>0&&input.y<0);assert.ok(Math.hypot(input.x,input.y)<=1.00001);assert.equal(input.round_id,'round1');assert.equal(input.position,undefined);
- f.w.dispatchEvent(new f.w.Event('blur'));input=f.sent.at(-1);assert.equal(input.x,0);assert.equal(input.y,0);
- const joystick=f.$('[data-joystick]');joystick.setPointerCapture=()=>{};joystick.getBoundingClientRect=()=>({left:0,top:0,width:110,height:110});joystick.onpointerdown({pointerId:1,clientX:95,clientY:55,preventDefault(){}});await new Promise(r=>setTimeout(r,80));f.frame(200);input=f.sent.at(-1);assert.ok(input.x>0&&input.y<0);joystick.onpointercancel();assert.equal(f.sent.at(-1).x,0);
+ f.w.dispatchEvent(new f.w.Event('blur'));input=f.sent.filter(p=>p.type==='input').at(-1);assert.equal(input.x,0);assert.equal(input.y,0);
+ const joystick=f.$('[data-joystick]');joystick.setPointerCapture=()=>{};joystick.getBoundingClientRect=()=>({left:0,top:0,width:110,height:110});joystick.onpointerdown({pointerId:1,clientX:95,clientY:55,preventDefault(){}});await new Promise(r=>setTimeout(r,80));f.frame(200);input=f.sent.filter(p=>p.type==='input').at(-1);assert.ok(input.x>0&&input.y<0);joystick.onpointercancel();assert.equal(f.sent.filter(p=>p.type==='input').at(-1).x,0);
  const before=f.sent.length;f.instance.destroy();f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'w'}));assert.equal(f.sent.length,before);
  }finally{f.instance.destroy();f.dom.window.close();}});
 test('late snapshots cannot rewind current state; prisoner sees rescue guidance and final team result',async()=>{const f=fixture();try{await f.flush();f.$('[data-create]').click();await f.flush();const s=f.state('running');s.server_now+=1000;s.players[0].captured=true;f.push(s);assert.match(f.$('[data-instruction]').textContent,/Estás capturado/);const older=f.state('waiting');older.server_now=s.server_now-1;f.push(older);assert.match(f.$('[data-instruction]').textContent,/Estás capturado/);s.status='finished';s.winner='thief';s.reason='time';s.server_now++;f.push(s);assert.equal(f.$('[data-results]').hidden,false);assert.match(f.$('[data-winner]').textContent,/todos los ladrones/);assert.match(f.$('[data-reason]').textContent,/compañeros presos/);}finally{f.instance.destroy();f.dom.window.close();}});
@@ -74,8 +74,8 @@ test('atlas cards and arrows select the preview; authoritative guest state locks
 
 test('help stops input, preserves the round and returns keyboard focus to the scene',async()=>{
  const f=fixture();try{await f.flush();f.$('[data-create]').click();await f.flush();f.$('[data-start]').click();await f.flush();assert.equal(f.w.document.activeElement,f.$('[data-scene]'));
- f.$('[data-help]').click();assert.equal(f.$('[data-help-dialog]').open,true);assert.equal(f.sent.at(-1).x,0);const actions=f.requests.length;
- f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'d'}));await new Promise(r=>setTimeout(r,80));f.frame(200);assert.equal(f.sent.at(-1).x,0);
+ f.$('[data-help]').click();assert.equal(f.$('[data-help-dialog]').open,true);assert.equal(f.sent.filter(p=>p.type==='input').at(-1).x,0);const actions=f.requests.length;
+ f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'d'}));await new Promise(r=>setTimeout(r,80));f.frame(200);assert.equal(f.sent.filter(p=>p.type==='input').at(-1).x,0);
  f.$('[data-help-play]').click();assert.equal(f.$('[data-help-dialog]').open,false);assert.equal(f.w.document.activeElement,f.$('[data-scene]'));assert.equal(f.requests.length,actions);
  }finally{f.instance.destroy();f.dom.window.close();}
 });
@@ -108,8 +108,8 @@ test('own identity follows capture and rescue; final team winner includes impris
 
 test('releasing a movement key over a focused control stops movement instead of leaving a stuck direction',async()=>{
  const f=fixture();try{await f.flush();f.$('[data-create]').click();await f.flush();f.$('[data-start]').click();await f.flush();
- f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'d'}));await new Promise(r=>setTimeout(r,80));f.frame(100);assert.ok(f.sent.at(-1).x>0);
- f.$('[data-volume]').dispatchEvent(new f.w.KeyboardEvent('keyup',{key:'d',bubbles:true}));await new Promise(r=>setTimeout(r,80));f.frame(200);assert.equal(f.sent.at(-1).x,0);assert.equal(f.sent.at(-1).y,0);
+ f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'d'}));await new Promise(r=>setTimeout(r,80));f.frame(100);assert.ok(f.sent.filter(p=>p.type==='input').at(-1).x>0);
+ f.$('[data-volume]').dispatchEvent(new f.w.KeyboardEvent('keyup',{key:'d',bubbles:true}));await new Promise(r=>setTimeout(r,80));f.frame(200);assert.equal(f.sent.filter(p=>p.type==='input').at(-1).x,0);assert.equal(f.sent.filter(p=>p.type==='input').at(-1).y,0);
  }finally{f.instance.destroy();f.dom.window.close();}
 });
 
@@ -133,7 +133,7 @@ test('atlas search ignores accents and filters locally; no-results retains a rou
 test('server start leaves atlas; company panel stops local movement and Escape restores the scene',async()=>{
  const f=fixture();try{await f.flush();f.$('[data-create]').click();await f.flush();f.$('[data-nav-screen="worlds"]').click();const s={...f.state('running'),server_now:Date.now()+1000};f.push(s);
  assert.equal(f.$('.chase').dataset.screen,'play');assert.equal(f.$('[data-nav-screen="worlds"]').hidden,true);assert.equal(f.$('.chase-sidebar').hidden,true);
- const before=f.requests.length;f.$('[data-company-toggle]').click();assert.equal(f.$('.chase-sidebar').hidden,false);assert.equal(f.$('[data-company-toggle]').getAttribute('aria-expanded'),'true');assert.equal(f.sent.at(-1).x,0);assert.equal(f.w.document.activeElement,f.$('[data-company-close]'));
- f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'d'}));await new Promise(r=>setTimeout(r,80));f.frame(200);assert.equal(f.sent.at(-1).x,0);f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'Escape'}));assert.equal(f.$('.chase-sidebar').hidden,true);assert.equal(f.w.document.activeElement,f.$('[data-scene]'));assert.equal(f.requests.length,before);
+ const before=f.requests.length;f.$('[data-company-toggle]').click();assert.equal(f.$('.chase-sidebar').hidden,false);assert.equal(f.$('[data-company-toggle]').getAttribute('aria-expanded'),'true');assert.equal(f.sent.filter(p=>p.type==='input').at(-1).x,0);assert.equal(f.w.document.activeElement,f.$('[data-company-close]'));
+ f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'d'}));await new Promise(r=>setTimeout(r,80));f.frame(200);assert.equal(f.sent.filter(p=>p.type==='input').at(-1).x,0);f.w.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'Escape'}));assert.equal(f.$('.chase-sidebar').hidden,true);assert.equal(f.w.document.activeElement,f.$('[data-scene]'));assert.equal(f.requests.length,before);
  }finally{f.instance.destroy();f.dom.window.close();}
 });

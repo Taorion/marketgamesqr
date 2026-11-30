@@ -184,10 +184,70 @@
     for(let i=1;i<nodes.length;i++){const a=nodes[i],neighbors=nodes.slice(0,i).sort((p,q)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y)).slice(0,2);for(const b of neighbors){const elbow=(i+rotation)%2?{x:a.x,y:b.y}:{x:b.x,y:a.y};road(a,elbow,2.2);road(elbow,b,2.2);}}
     return m;
   }
-  const MAPS=Object.fromEntries(WORLDS.map((w,i)=>[w.id,designInterior(LEGACY_MAPS[w.id],i)])),MAP=MAPS.burgo;
+  // Revision 4. Streets are reserved first; every prop belongs to a parcel.
+  // Pure shared geometry: the renderer never relocates a physical obstacle.
+  function buildNeighborhood(world,index){
+    const half=v=>Math.round(v*2)/2,width=58+(index%3)*2,height=46+(Math.floor(index/3)%3)*2;
+    const xLines=[3,half(width*.32),half(width*.68),width-3],yLines=[3,half(height*.32),half(height*.68),height-3];
+    const m={width,height,name:world.name,layout_revision:4,obstacles:[],roads:[],plazas:[],districts:[],platforms:[],ramps:[],lamps:[],streetNames:[]};
+    const nature=['forest','swamp','autumn','garden'].includes(world.biome),cold=['ice','moon'].includes(world.biome),arcane=['crystal','moon','cloud'].includes(world.biome);
+    const districts={borough:['Los Tejedores','Los Artesanos','El Mercado','El Robledal'],victorian:['Las Chimeneas','Los Gremios','La Lonja','Los Jardines'],forest:['El Roble Antiguo','Los Sauces','Las Luciérnagas','El Refugio'],ice:['Los Exploradores','La Aurora','Los Cristaleros','Las Nieves'],volcano:['La Forja','Los Caldereros','Las Brasas','La Obsidiana'],crystal:['Los Talladores','El Prisma','Los Alquimistas','La Amatista'],harbor:['Los Veleros','La Lonja','Los Carpinteros','El Faro'],canal:['Los Navegantes','Los Puentes','La Lonja','Los Sauces'],library:['Los Copistas','Los Astrónomos','Los Libreros','Los Sabios'],market:['Las Especias','Los Tejedores','Las Mil Lunas','El Azafrán']}[world.biome]||['Los Artesanos','Los Faroles','El Mercado','Los Jardines'];
+    const road=(a,b,width=3.2,kind='avenue',name)=>{const r={a:{...a},b:{...b},width,kind};m.roads.push(r);if(name)m.streetNames.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,name,axis:a.x===b.x?'y':'x'});return r;};
+    for(let i=0;i<4;i++){road({x:xLines[i],y:3},{x:xLines[i],y:height-3},i===0||i===3?2.4:2.8,i===0||i===3?'promenade':'avenue');road({x:3,y:yLines[i]},{x:width-3,y:yLines[i]},i===0||i===3?2.4:2.8,i===0||i===3?'promenade':'avenue');}
+    const corridor=r=>({x:Math.min(r.a.x,r.b.x)-r.width/2,y:Math.min(r.a.y,r.b.y)-r.width/2,w:Math.abs(r.a.x-r.b.x)+r.width,h:Math.abs(r.a.y-r.b.y)+r.width});
+    const plots=[];for(let row=0;row<3;row++)for(let col=0;col<3;col++){const x=xLines[col]+1.95,y=yLines[row]+1.95;plots.push({id:row*3+col,x,y,w:xLines[col+1]-1.95-x,h:yLines[row+1]-1.95-y,row,col});}
+    const styles={borough:['townhouse','smithy','clockshop','pavilion'],victorian:['townhouse','clockshop','archive','clockshop'],castle:['watchtower','archive','townhouse','watchtower'],forest:['oak','willow','chapel','oak'],autumn:['maple','townhouse','maple','smithy'],garden:['willow','pavilion','oak','pavilion'],swamp:['willow','chapel','willow','oak'],ice:['snowhall','snowhall','watchtower','snowhall'],volcano:['foundry','smithy','foundry','smithy'],crystal:['sanctum','geode','observatory','sanctum'],desert:['caravanserai','pavilion','caravanserai','caravanserai'],market:['pavilion','caravanserai','pavilion','pavilion'],clockwork:['clockshop','smithy','foundry','clockshop'],library:['archive','observatory','archive','watchtower'],ruins:['chapel','watchtower','chapel','chapel'],graveyard:['chapel','archive','chapel','watchtower'],moon:['observatory','sanctum','watchtower','observatory'],cloud:['watchtower','observatory','sanctum','observatory'],harbor:['clockshop','townhouse','smithy','pavilion'],canal:['townhouse','archive','pavilion','townhouse']};
+    const trees=new Set(['oak','willow','maple','fir','palm']),palette=styles[world.biome]||styles.borough;
+    const put=(asset,x,y,w,h,extra={})=>{const o={kind:trees.has(asset)?'garden':asset==='cart'||asset==='brazier'?'car':['planter','crystal-planter'].includes(asset)?'garden':asset==='bench'?'bench':['crates','pots','fountain','statue','lectern','boulder','geode','mechanism'].includes(asset)?'crates':'house',x:half(x),y:half(y),w,h,hz:trees.has(asset)?72:60,visual_asset:asset,...extra};
+      if(o.x<.5||o.y<.5||o.x+w>width-.5||o.y+h>height-.5)return null;
+      if(m.obstacles.some(b=>Math.abs((b.z||0)-(o.z||0))<.2&&overlap(o,b,.35)))return null;
+      if(!extra.landmark&&!extra.prisonPart&&!(o.z>0)&&m.roads.some(r=>overlap(o,corridor(r),.12)))return null;
+      if(!(o.z>0)&&m.platforms.concat(m.ramps).some(p=>overlap(o,p,.45)))return null;
+      m.obstacles.push(o);return o;
+    };
+    // Three compact terraces fit inside their own blocks, with both approaches
+    // feeding adjacent streets. No street is ever painted under a raised floor.
+    for(const [i,pid]of [1,3,7].entries()){const plot=plots[pid],axis=pid===3?'y':'x',w=axis==='x'?7:5,h=axis==='x'?5:6,z=i===2?3:2;
+      const p={id:'terrace-'+i,name:['Paseo de los Faroles','Jardín Elevado','Mirador del Reino'][i],x:half(plot.x+(plot.w-w)/2),y:half(plot.y+(plot.h-h)/2),w,h,z,axis};m.platforms.push(p);m.districts.push({...plot,name:p.name,style:'terrace'});
+      for(const sign of [-1,1]){const r=axis==='x'?{x:sign<0?p.x-3:p.x+w,y:p.y+h/2-1.5,w:3,h:3}:{x:p.x+w/2-1.5,y:sign<0?p.y-3:p.y+h,w:3,h:3};Object.assign(r,{axis,from:sign<0?0:z,to:sign<0?z:0,platform:p.id});m.ramps.push(r);
+        const end=axis==='x'?{x:sign<0?r.x:r.x+r.w,y:r.y+1.5}:{x:r.x+1.5,y:sign<0?r.y:r.y+r.h},street=axis==='x'?{x:xLines[plot.col+(sign>0?1:0)],y:end.y}:{x:end.x,y:yLines[plot.row+(sign>0?1:0)]};road(street,end,2.4,'approach');}
+      const corners=axis==='x'?[[p.x+1,p.y+.5],[p.x+w-2,p.y+h-1.5]]:[[p.x+.5,p.y+1],[p.x+w-1.5,p.y+h-2]];
+      for(const [j,[x,y]]of corners.entries())put(arcane?'crystal-planter':'planter',x,y,1,1,{z,district:pid,detail:true});
+    }
+    const center=plots[4],cx=half(center.x+center.w/2),cy=half(center.y+center.h/2),title=INTERIORS[world.id][1],radius=Math.min(4.4,center.w/2-1,center.h/2-1);
+    m.plazas.push({x:cx,y:cy,radius,name:title});m.districts.push({...center,name:title,style:'plaza'});
+    const marker=nature?(world.biome==='garden'?'fountain':'oak'):arcane?'geode':world.biome==='volcano'?'brazier':['castle','graveyard','ruins'].includes(world.biome)?'statue':'fountain';
+    put(marker,cx-1,cy-1,2,2,{district:4,landmark:true});
+    for(const [a,b]of [[{x:xLines[1],y:cy},{x:cx-radius+1,y:cy}],[{x:xLines[2],y:cy},{x:cx+radius-1,y:cy}],[{x:cx,y:yLines[1]},{x:cx,y:cy-radius+1}],[{x:cx,y:yLines[2]},{x:cx,y:cy+radius-1}]])road(a,b,2.4,'walk');
+    for(const sx of [-1,1])for(const sy of [-1,1]){const x=cx+sx*(radius-.6)-.6,y=cy+sy*(radius-.6)-.6;put(arcane?'geode':cold?'fir':nature?'willow':sy<0?'oak':'planter',x,y,1.2,1.2,{district:4,detail:true});}
+    for(const [x,y]of [[cx-1,cy-radius-1.2],[cx-1,cy+radius+.5]])put('bench',x,y,2,.7,{district:4,detail:true});
+    // Residential/shop blocks: two facade rows, a continuous alley, and clear
+    // door aprons. Furnishings belong to the shops, never the carriageway.
+    let quarter=0;
+    for(const pid of [0,2,5,6]){const p=plots[pid],name=districts[quarter++],alley=half(p.y+p.h/2);m.districts.push({...p,name,style:nature?'grove':'neighborhood'});road({x:xLines[p.col],y:alley},{x:xLines[p.col+1],y:alley},1.8,'lane');
+      for(let row=0;row<2;row++)for(let col=0;col<3;col++){const asset=palette[(quarter+row*3+col+index)%palette.length],tree=trees.has(asset),w=tree?1.8:2.7,h=tree?1.8:2.2,x=p.x+.15+col*(p.w-w-.3)/2,y=row?p.y+p.h-h-.15:p.y+.1;
+        const building=put(asset,x,row?Math.ceil(y*2)/2:y,w,h,{district:pid,facing:'south',lot:row*3+col});if(!building)continue;
+        // A short apron connects the visible front door to the alley or street.
+        const end=row?yLines[p.row+1]:alley;road({x:building.x+w*.5,y:building.y+h+.05},{x:building.x+w*.5,y:end},1.35,'door');
+        const prop=nature?'boulder':world.biome==='library'?'lectern':world.biome==='volcano'?'brazier':quarter%2?'pots':'crates';put(prop,building.x+w+.5,building.y+.3,.8,.8,{district:pid,detail:true});
+      }
+      // Two matching planters flank each block's internal pedestrian passage.
+      for(const x of [p.x+.2,p.x+p.w-1.2])put(nature?'planter':arcane?'crystal-planter':'planter',x,alley+1.5,1,1,{district:pid,detail:true});
+    }
+    const jailPlot=plots[8],prison={x:half(jailPlot.x+.8),y:half(jailPlot.y+1),w:5,h:5};m.prison=prison;
+    const shift=p=>({x:p.x-20+prison.x,y:p.y-16+prison.y});m.cells=OLD_MAP.cells.map(shift);
+    for(const o of OLD_MAP.obstacles.slice(9))m.obstacles.push({...o,...shift(o),district:8});
+    m.districts.push({...jailPlot,name:'Patio de la Guardia',style:'prison'});road({x:prison.x+2.5,y:yLines[2]},{x:prison.x+2.5,y:prison.y+.15},2.4,'walk');
+    put('watchtower',prison.x+6.4,prison.y+.4,2.4,2.4,{district:8});put('bench',prison.x+6.4,prison.y+4,2,.7,{district:8,detail:true});
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++){if(i===0&&j===0||i===3&&j===3)continue;m.lamps.push([xLines[i]+1.6,yLines[j]+1.6,38]);}
+    m.streetNames=[{x:(xLines[0]+xLines[1])/2,y:yLines[1],name:nature?'Sendero de los Faroles':'Calle de los Faroles',axis:'x'},{x:(xLines[2]+xLines[3])/2,y:yLines[2],name:nature?'Paseo del Claro':'Paseo de los Gremios',axis:'x'}];
+    m.police=Array.from({length:7},(_,i)=>({x:3,y:6+i*1.5}));m.thieves=Array.from({length:7},(_,i)=>({x:width-3,y:height-6-i*1.5}));return m;
+  }
 
+  const INTERIOR_MAPS=Object.fromEntries(WORLDS.map((w,i)=>[w.id,designInterior(LEGACY_MAPS[w.id],i)]));
+  const MAPS=Object.fromEntries(WORLDS.map((w,i)=>[w.id,buildNeighborhood(w,i)])),MAP=MAPS.burgo;
   const world=id=>WORLDS.find(w=>w.id===id)||WORLDS[0];
-  const mapFor=(id,revision=3)=>{const maps=revision>=3?MAPS:LEGACY_MAPS;return Object.prototype.hasOwnProperty.call(maps,id)?maps[id]:maps.burgo;};
+  const mapFor=(id,revision=4)=>{const maps=revision>=4?MAPS:revision>=3?INTERIOR_MAPS:LEGACY_MAPS;return Object.prototype.hasOwnProperty.call(maps,id)?maps[id]:maps.burgo;};
   function elevation(x,y,map=MAP){
     const ramp=(map.ramps||[]).find(r=>inside(x,y,r));
     if(ramp){const t=ramp.axis==='x'?(x-ramp.x)/ramp.w:(y-ramp.y)/ramp.h;return ramp.from+(ramp.to-ramp.from)*t;}
@@ -259,7 +319,7 @@
       for(const p of s.players.filter(p=>!p.team)){p.team=team==='police'?'thief':'police';p.team_forced=true;}
   }
   function teamsReady(s){return s.players.length===capacity(s)&&s.players.every(p=>['police','thief'].includes(p.team))&&['police','thief'].every(t=>s.players.some(p=>p.team===t));}
-  function lobby(now) {return {version:VERSION,layout_revision:3,scenario_id:'burgo',status:'waiting',round_id:null,round:0,players:[],events:[],event_seq:0,updated:now,expires:now+CONFIG.lobby_ms};}
+  function lobby(now) {return {version:VERSION,layout_revision:4,scenario_id:'burgo',status:'waiting',round_id:null,round:0,players:[],events:[],event_seq:0,updated:now,expires:now+CONFIG.lobby_ms};}
   function place(s){const map=mapFor(s.scenario_id,s.layout_revision||2);let pi=0,ti=0,ui=0;for(const p of s.players)Object.assign(p,{z:0},p.team==='police'?map.police[pi++]:p.team==='thief'?map.thieves[ti++]:{x:25.5,y:2+ui++*1.5});}
   function event(s,type,p,actor,now) {s.events.push({id:++s.event_seq,type,player:p?.id,actor:actor?.id,x:p?.x,y:p?.y,z:p?.z||0,at:now,round_id:s.round_id});s.events=s.events.slice(-24);}
   function start(s,now,roundId,config) {

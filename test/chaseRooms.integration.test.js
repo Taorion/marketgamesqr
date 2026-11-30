@@ -32,11 +32,11 @@ test('earned results from an older physics version remain claimable exactly once
 });
 
 test('independent sessions receive authoritative ramp elevation and cannot submit a floor',async()=>{
- const {players:[p,q],room}=await pair();const begun=(await call(p,'start')).room,r=C.MAP.ramps[0];
- await mutate(room.id,s=>{s.status='running';s.starts=Date.now()-5000;s.updated=Date.now()-200;s.ends=Date.now()+60000;const own=s.players.find(x=>x.id===p.participant_id);Object.assign(own,{x:r.x+1,y:r.y+r.h/2,z:C.elevation(r.x+1,r.y+r.h/2),input:{x:1,y:0,until:Date.now()+650},seen:Date.now()});});
+ const {players:[p,q],room}=await pair();const begun=(await call(p,'start')).room,map=C.mapFor(room.scenario_id,room.layout_revision||2),r=map.ramps[0];
+ await mutate(room.id,s=>{s.status='running';s.starts=Date.now()-5000;s.updated=Date.now()-200;s.ends=Date.now()+60000;const own=s.players.find(x=>x.id===p.participant_id);Object.assign(own,{x:r.x+1,y:r.y+r.h/2,z:C.elevation(r.x+1,r.y+r.h/2,map),input:{x:1,y:0,until:Date.now()+650},seen:Date.now()});});
  const first=(await call(p,'input',{round_id:begun.round_id,seq:10,x:0,y:0,z:999})).room;
  const second=(await call(q,'state')).room,one=first.players.find(x=>x.id===p.participant_id),two=second.players.find(x=>x.id===p.participant_id);
- assert.ok(one.x>r.x+1);assert.ok(one.z>0&&one.z<r.to);assert.equal(two.z,one.z);assert.equal(one.z,C.elevation(one.x,one.y));
+ assert.ok(one.x>r.x+1);assert.ok(one.z>0&&one.z<r.to);assert.equal(two.z,one.z);assert.equal(one.z,C.elevation(one.x,one.y,map));
  const reconnect=(await call(p,'resume')).room.players.find(x=>x.id===p.participant_id);assert.equal(reconnect.z,one.z);assert.equal(reconnect.color,one.color);
 });
 
@@ -198,4 +198,8 @@ test('a returning abandoned host can prepare and start a rematch after everybody
  assert.equal(lobby.players.length,1);assert.equal(lobby.players[0].id,p.participant_id);assert.equal(lobby.players[0].abandoned,false);
  assert.equal((await call(q,'resume')).room,null);await call(q,'join',{code:room.code});
  const next=(await call(p,'start',{round_id:restored.round_id})).room;assert.equal(next.players.length,2);assert.notEqual(next.round_id,restored.round_id);
+});
+
+test('all twenty activation scenarios opt into layout 4 without changing legacy rooms',async()=>{
+ for(const world of C.WORLDS){const p=await player('New'),q=await player('Guest'),old=await player('Old'),r=(await call(p,'create',{layout_revision:4,scenario_id:world.id})).room;assert.equal(r.layout_revision,4);assert.equal(r.scenario_id,world.id);await assert.rejects(call(old,'join',{code:r.code,layout_revision:2}),/Actualiza/);await call(q,'join',{code:r.code,layout_revision:4});assert.equal((await call(p,'start',{layout_revision:4})).room.layout_revision,4);await call(p,'leave');await call(q,'leave');}
 });
