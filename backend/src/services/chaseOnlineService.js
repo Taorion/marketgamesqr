@@ -104,7 +104,7 @@ async function act(id,body){return withTransaction(async db=>{
  await advance(db,row,now);return {room:publicState(row,id,now)};
 });}
 async function streamAction(claims,body){
- if(claims.role==='spectator'){if(body.type!=='heartbeat')throw forbidden('Los espectadores solo pueden mirar.');return watch(claims.room,4);}
+ if(claims.scope==='online'&&claims.role==='spectator'){if(body.type!=='heartbeat')throw forbidden('Los espectadores solo pueden mirar.');return watch(claims.room,5);}
  if(claims.scope!=='online'||claims.role!=='player')throw forbidden('Acceso inválido.');
  const result=await act(claims.sub,{...body,bound_room:claims.room,action:body.type==='input'?'input':'state'});
  if(!result.room||result.room.id!==claims.room)throw forbidden('La sala cambió. Vuelve a conectar.');return result.room;
