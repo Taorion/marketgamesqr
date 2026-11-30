@@ -5,6 +5,7 @@ const C=require('../../../activacion/policias-core'),{snapshot}=require('./chase
 const AUD='qori-chase-guest-v1',key=crypto.createHmac('sha256',env.jwtSecret).update(AUD).digest();
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code=()=>Array.from({length:6},()=>alphabet[crypto.randomInt(alphabet.length)]).join('');
 const AUTO_MS=15000;
+const durationSeconds=(value=180)=>{if(![60,120,180,240,300].includes(value))throw badRequest('Elige una duración de 1, 2, 3, 4 o 5 minutos.');return value;};
 function guest(){const id=crypto.randomUUID();return {guest_token:jwt.sign({sub:id},key,{algorithm:'HS256',audience:AUD,expiresIn:'30d'}),id};}
 function authenticate(token){try{const p=jwt.verify(token,key,{algorithms:['HS256'],audience:AUD});if(!/^[0-9a-f-]{36}$/i.test(p.sub))throw Error();return p.sub;}catch(_){throw forbidden('Tu acceso venció. Vuelve a entrar al juego.');}}
 const playable=s=>s.players.length>=2&&s.players.every(p=>p.team&&!p.abandoned)&&['police','thief'].every(team=>s.players.some(p=>p.team===team));
@@ -19,7 +20,7 @@ async function advance(db,row,now){
   else if(!s.players.some(p=>p.id===row.host_id))row.host_id=s.players[0].id;
   if(s.status==='waiting'&&row.visibility==='public'&&playable(s)){
    if(!s.auto_starts)s.auto_starts=now+AUTO_MS;
-   if(now>=s.auto_starts&&s.players.every(p=>now-p.seen<C.CONFIG.disconnected_ms)){C.start(s,now,crypto.randomUUID(),{});s.auto_starts=null;}
+   if(now>=s.auto_starts&&s.players.every(p=>now-p.seen<C.CONFIG.disconnected_ms)){C.start(s,now,crypto.randomUUID(),s.config||{});s.auto_starts=null;}
   }else s.auto_starts=null;
  }
  if(s.status==='closed')await db.query('delete from qori_chase_online_members where room_id=$1',[row.id]);
@@ -60,7 +61,7 @@ async function act(id,body){return withTransaction(async db=>{
  if(['resume','leave','state'].includes(body.action)&&!row)return {room:null};
  if(body.action==='leave'){if(body.room_id&&body.room_id!==row.id)return {room:publicState(row,id,now)};await leave(db,row,id,now);return {room:null};}
  if(!row&&body.action==='create'){
-  const state=C.lobby(now);state.layout_revision=[3,4,5,6].includes(body.layout_revision)?body.layout_revision:2;state.config=C.normalize();state.player_limit=body.player_limit||8;state.team_selection=true;state.scenario_id=body.scenario_id||'burgo';
+  const state=C.lobby(now);state.layout_revision=[3,4,5,6].includes(body.layout_revision)?body.layout_revision:2;state.config=C.normalize({duration_seconds:durationSeconds(body.duration_seconds)});state.player_limit=body.player_limit||8;state.team_selection=true;state.scenario_id=body.scenario_id||'burgo';
   for(let i=0;i<5&&!row;i++)row=(await db.query('insert into qori_chase_online_rooms(code,host_id,visibility,state) values($1,$2,$3,$4) on conflict(code) do nothing returning *',[code(),id,body.visibility||'public',state])).rows[0];
   if(!row)throw badRequest('No se pudo crear la sala. Intenta de nuevo.');
  }else if(!row&&body.action==='join'){
@@ -76,20 +77,21 @@ async function act(id,body){return withTransaction(async db=>{
   const inserted=await db.query('insert into qori_chase_online_members(player_id,room_id) values($1,$2) on conflict(player_id) do nothing returning player_id',[id,row.id]);if(!inserted.rowCount)throw badRequest('Ya estás en otra sala.');
   p={id,name,color:C.COLORS.find(c=>!s.players.some(p=>p.color===c)),team:s.players.filter(p=>p.team==='police').length<s.players.filter(p=>p.team==='thief').length?'police':'thief',ready:true,seen:now,captured:false};s.players.push(p);C.forceTeams(s);C.place(s);
  }
- if(s.round>0&&['ready','start','restart','scenario','capacity','team'].includes(body.action)&&body.round_id!==s.round_id)throw badRequest('La ronda cambió. Actualiza la sala.');
+ if(s.round>0&&['ready','start','restart','scenario','capacity','team','duration'].includes(body.action)&&body.round_id!==s.round_id)throw badRequest('La ronda cambió. Actualiza la sala.');
  p.seen=now;
- if(['ready','team','capacity','scenario','start'].includes(body.action)&&s.status!=='waiting')throw badRequest('Espera a la siguiente ronda.');
+ if(['ready','team','capacity','scenario','start','duration'].includes(body.action)&&s.status!=='waiting')throw badRequest('Espera a la siguiente ronda.');
  if(body.action==='ready')p.ready=body.ready===true;
  if(body.action==='team'){
   if(!C.canChoose(s,p,body.team))throw badRequest('Debe quedar un cupo para el otro equipo.');p.team=body.team;p.team_forced=false;C.forceTeams(s);C.place(s);
  }
- if(['capacity','scenario','start'].includes(body.action)){
+ if(['capacity','scenario','start','duration'].includes(body.action)){
   if(row.host_id!==id)throw forbidden('Solo el anfitrión puede cambiar esta opción.');
   if(body.action==='capacity'){
    if(!body.player_limit||body.player_limit<s.players.length||['police','thief'].some(t=>s.players.filter(p=>p.team===t).length>=body.player_limit))throw badRequest('Elige cupos suficientes para ambos equipos.');s.player_limit=body.player_limit;C.forceTeams(s);
   }
+  if(body.action==='duration'){if(body.duration_seconds===undefined)throw badRequest('Elige la duración de la ronda.');s.config=C.normalize({duration_seconds:durationSeconds(body.duration_seconds)});s.auto_starts=null;}
   if(body.action==='scenario'){if(!C.WORLDS.some(w=>w.id===body.scenario_id))throw badRequest('Escenario no disponible.');s.scenario_id=body.scenario_id;C.place(s);}
-  if(body.action==='start'){if(!playable(s)||s.players.some(p=>now-p.seen>=C.CONFIG.disconnected_ms))throw badRequest('Se necesita al menos un guarda y un ladrón conectados.');C.start(s,now,crypto.randomUUID(),{});s.auto_starts=null;}
+  if(body.action==='start'){if(!playable(s)||s.players.some(p=>now-p.seen>=C.CONFIG.disconnected_ms))throw badRequest('Se necesita al menos un guarda y un ladrón conectados.');C.start(s,now,crypto.randomUUID(),s.config||{});s.auto_starts=null;}
  }
  if(body.action==='restart'){
   if(!['finished','closed'].includes(s.status)||!s.finished)throw badRequest('Espera a que termine la partida.');

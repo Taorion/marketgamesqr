@@ -1,8 +1,9 @@
 const {z}=require('zod'),crypto=require('node:crypto'),{validate}=require('../utils/validators');
 const service=require('../services/chaseOnlineService'),{onlineTicket}=require('../services/chaseLiveService');
 const C=require('../../../activacion/policias-core');
-const schema=z.object({action:z.enum(['create','join','resume','state','ready','start','restart','input','leave','scenario','capacity','team']),
+const schema=z.object({action:z.enum(['create','join','resume','state','ready','start','restart','input','leave','scenario','capacity','team','duration']),
  layout_revision:z.number().int().min(2).max(6).optional(),guest_token:z.string().min(20).max(1000),alias:z.string().trim().min(1).max(16).optional(),visibility:z.enum(['public','private']).optional(),
+ duration_seconds:z.union([z.literal(60),z.literal(120),z.literal(180),z.literal(240),z.literal(300)]).optional(),
  player_limit:z.number().int().min(2).max(8).optional(),team:z.enum(['police','thief']).optional(),scenario_id:z.enum(C.WORLDS.map(w=>w.id)).optional(),
  code:z.string().trim().toUpperCase().regex(/^[A-Z2-9]{6}$/).optional(),ready:z.boolean().optional(),room_id:z.string().uuid().optional(),round_id:z.string().uuid().optional(),
  seq:z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),x:z.number().min(-1).max(1).optional(),y:z.number().min(-1).max(1).optional()});

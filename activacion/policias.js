@@ -5,10 +5,13 @@
   function mount(container,options){
     container.innerHTML=root.QoriChaseShell(C,esc);
     const $=s=>container.querySelector(s),el=$('.chase'),canvas=$('[data-scene]'),view=QoriChaseView.create(canvas);
+    let previewDuration=180;
     let state=null,previous=null,received=performance.now(),dead=false,ws=null,socketKey=null,seq=0,round=null,raf,mutating=false,polling=false,lastEvent=0,lastCountdown=null,lastInput=0,lastPacket='',audio=null,volume=.35,overview=false,duplicate=false;
     let watchTarget='';
     if(options.online){
       el.classList.add('is-online');
+      const duration=document.createElement('label');duration.textContent='Duración de la ronda';const durationSelect=document.createElement('select');durationSelect.dataset.duration='';durationSelect.setAttribute('aria-label','Duración de la ronda');for(const n of [1,2,3,4,5]){const option=document.createElement('option');option.value=String(n*60);option.textContent=n+' minuto'+(n===1?'':'s');option.selected=n===3;durationSelect.append(option);}duration.append(durationSelect);$('[data-setup]').append(duration);
+      durationSelect.onchange=()=>{if(state)action('duration',{duration_seconds:Number(durationSelect.value)});else previewDuration=Number(durationSelect.value);};
       $('[data-capacity]').parentElement.firstChild.textContent='Cupos máximos de la sala';
       const setup=document.createElement('div');setup.className='chase-online-setup';setup.innerHTML='<label>Acceso a la sala<select data-online-visibility><option value="public">Pública · cualquiera puede entrar o mirar</option><option value="private">Privada · solo con código</option></select></label><small>En una sala pública, la persecución empieza automáticamente cuando hay ambos equipos conectados.</small>';$('[data-entry-create]').prepend(setup);
       const spectator=document.createElement('div');spectator.className='chase-watch-control';spectator.hidden=true;spectator.innerHTML='<label>Estás mirando<select data-watch-target aria-label="Cámara de espectador"><option value="">Vista general</option></select></label>';$('[data-scene]').parentElement.before(spectator);
@@ -115,6 +118,7 @@
       $('[data-stage-status]').textContent=has?(waiting?'LA SALA ESTÁ ABIERTA':phase==='running'?'LA PERSECUCIÓN HA COMENZADO':'TU PARTIDA'):'ELIGE TU TERRITORIO';
       $('[data-count-label]').textContent=has&&!waiting?'LOS LADRONES':'LA COMPAÑÍA';
       for(const selector of ['[data-create]','[data-join]','[data-ready]','[data-exit]','[data-new-room]','[data-benefit]','[data-saved-benefit]'])$(selector).disabled=mutating;
+      if(options.online){$('[data-duration]').value=String(state?.config?.duration_seconds||previewDuration);$('[data-duration]').disabled=mutating||has&&(state.status!=='waiting'||state.host_id!==state.own_id);}
       $('[data-capacity]').value=has?C.capacity(state):previewCapacity;
       $('[data-capacity]').disabled=mutating||has&&(state.status!=='waiting'||state.host_id!==state.own_id);
       const selected=C.world(state?.scenario_id||previewId);$('[data-world]').value=selected.id;
@@ -178,7 +182,7 @@
         else{if(data.room)accept(data.room);else if(name==='resume')clearRoom();connect(data.live);}
       }catch(error){if(!dead){message(error.name==='AbortError'?'La conexión tardó demasiado. Puedes reintentar.':error.message);options.onError?.(error.message);}}finally{mutating=false;if(!dead)paintUI();}
     }
-    $('[data-create]').onclick=()=>action('create',{alias:$('[data-alias]').value,scenario_id:previewId,player_limit:previewCapacity,...(options.online?{visibility:$('[data-online-visibility]').value}:{})});
+    $('[data-create]').onclick=()=>action('create',{alias:$('[data-alias]').value,scenario_id:previewId,player_limit:previewCapacity,...(options.online?{visibility:$('[data-online-visibility]').value,duration_seconds:previewDuration}:{})});
     $('[data-capacity]').onchange=()=>{const n=Number($('[data-capacity]').value);if(state)action('capacity',{player_limit:n});else{previewCapacity=n;paintUI();}};
     for(const team of ['police','thief'])$('[data-choose-'+team+']').onclick=()=>action('team',{team});
     function chooseWorld(id){if($('[data-world]').disabled)return;if(state)action('scenario',{scenario_id:id});else{previewId=id;paintUI();}}
