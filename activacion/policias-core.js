@@ -244,10 +244,62 @@
     m.police=Array.from({length:7},(_,i)=>({x:3,y:6+i*1.5}));m.thieves=Array.from({length:7},(_,i)=>({x:width-3,y:height-6-i*1.5}));return m;
   }
 
+ // Revision 5: staggered street networks and authored parcel roles, not a reskin grid.
+ const EXPEDITION_PATTERNS=[[3,2,4],[2,3,3,2],[4,2,3],[2,4,2],[3,3,2,2],[2,2,3],[3,4,2],[2,3,4],[4,3,3],[3,2,2,3],[2,4,3],[3,3,4],[2,3,2,3],[4,2,2],[3,4,3],[2,2,4],[3,2,3,2],[4,3,2],[2,4,2,2],[3,3,3,2]];
+ const expeditionCache=new Map();
+ function buildExpedition(world,index,variant=0){
+  let seed=((index+1)*7919+variant*104729)>>>0;const originalSeed=seed,rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},half=n=>Math.round(n*2)/2;
+  const pattern=EXPEDITION_PATTERNS[(index+variant*3)%20].slice();if(variant%2)pattern.reverse();
+  const width=74+(index%3)*4+(variant%3)*2,height=(pattern.length===4?72:62)+(index%2)*4;
+  const m={width,height,name:world.name,layout_revision:5,map_variant:variant,seed:originalSeed,topology:pattern.join('-'),obstacles:[],roads:[],plazas:[],districts:[],platforms:[],ramps:[],lamps:[],streetNames:[]};
+  const road=(a,b,width=3,kind='avenue')=>m.roads.push({a:{...a},b:{...b},width,kind});
+  const corridor=r=>({x:Math.min(r.a.x,r.b.x)-r.width/2,y:Math.min(r.a.y,r.b.y)-r.width/2,w:Math.abs(r.a.x-r.b.x)+r.width,h:Math.abs(r.a.y-r.b.y)+r.width});
+  const xs=[3,width-3],ys=[3],rowWeights=pattern.map(()=>.94+rand()*.12),rowTotal=rowWeights.reduce((a,b)=>a+b,0);let y=3;
+  for(const w of rowWeights){y+=(height-6)*w/rowTotal;ys.push(half(y));}ys[ys.length-1]=height-3;
+  for(const x of xs)road({x,y:3},{x,y:height-3},2.6,'promenade');for(const y of ys)road({x:3,y},{x:width-3,y},3,'avenue');
+  const plots=[];
+  for(let row=0;row<pattern.length;row++){
+   const count=pattern[row],weights=Array.from({length:count},()=>.88+rand()*.24),total=weights.reduce((a,b)=>a+b,0),lines=[3];let x=3;
+   for(const w of weights){x+=(width-6)*w/total;lines.push(half(x));}lines[count]=width-3;
+   for(let col=1;col<count;col++)road({x:lines[col],y:ys[row]},{x:lines[col],y:ys[row+1]},2.8,'lane');
+   for(let col=0;col<count;col++)plots.push({id:plots.length,x:lines[col]+1.9,y:ys[row]+1.9,w:lines[col+1]-lines[col]-3.8,h:ys[row+1]-ys[row]-3.8,row,col,left:lines[col],right:lines[col+1],top:ys[row],bottom:ys[row+1]});
+  }
+  const nature=['forest','swamp','autumn','garden'].includes(world.biome),arcane=['crystal','moon','cloud'].includes(world.biome);
+  const palettes={forest:['oak','willow','chapel'],swamp:['willow','oak','chapel'],autumn:['maple','townhouse','smithy'],garden:['pavilion','willow','oak'],volcano:['foundry','smithy','boulder'],ice:['snowhall','fir','watchtower'],crystal:['geode','sanctum','observatory'],moon:['observatory','sanctum','watchtower'],cloud:['watchtower','observatory','sanctum'],library:['archive','observatory','watchtower'],desert:['caravanserai','palm','pavilion'],market:['pavilion','caravanserai','townhouse'],harbor:['clockshop','townhouse','smithy'],canal:['townhouse','archive','pavilion'],ruins:['chapel','boulder','watchtower'],graveyard:['chapel','archive','fir'],castle:['watchtower','archive','townhouse'],clockwork:['clockshop','smithy','foundry']},palette=palettes[world.biome]||['townhouse','smithy','clockshop','pavilion'];
+  const trees=new Set(['oak','willow','maple','fir','palm']);
+  const put=(asset,x,y,w=2.6,h=2.3,extra={})=>{const o={kind:trees.has(asset)?'garden':['bench'].includes(asset)?'bench':['crates','pots','fountain','statue','lectern','boulder','geode','mechanism','planter','crystal-planter'].includes(asset)?'crates':'house',x:half(x),y:half(y),w,h,hz:60,visual_asset:asset,...extra};if(o.x<1||o.y<1||o.x+w>width-1||o.y+h>height-1||m.obstacles.some(b=>Math.abs((b.z||0)-(o.z||0))<.2&&overlap(o,b,.65))||(!(o.z>0)&&m.roads.some(r=>overlap(o,corridor(r),.2)))||(!(o.z>0)&&m.platforms.concat(m.ramps).some(r=>overlap(o,r,.5))))return null;m.obstacles.push(o);return o;};
+  const ranked=plots.map(p=>({p,v:rand()})).sort((a,b)=>a.v-b.v).map(a=>a.p),jail=ranked.shift(),terraces=ranked.filter(p=>Math.max(p.w,p.h)>=13).slice(0,3),remaining=ranked.filter(p=>!terraces.includes(p)),plazaPlots=remaining.slice(0,variant%3===2?2:1),buildingPlots=remaining.filter(p=>!plazaPlots.includes(p));
+  for(const [i,p]of terraces.entries()){
+   const axis=p.w>=p.h?'x':'y',w=axis==='x'?Math.min(10,Math.floor(p.w-7)):Math.min(8,Math.floor(p.w-2)),h=axis==='y'?Math.min(9,Math.floor(p.h-7)):Math.min(7,Math.floor(p.h-2)),z=i===2?3:2;
+   const t={id:'terrace-'+i,x:half(p.x+(p.w-w)/2),y:half(p.y+(p.h-h)/2),w,h,z,axis,name:(TERRACE_NAMES[world.id]||['Paseo de los Faroles','Jardín Elevado','Mirador del Reino'])[i]};m.platforms.push(t);m.districts.push({...p,name:t.name,style:'terrace'});
+   for(const sign of [-1,1]){const r=axis==='x'?{x:sign<0?t.x-3:t.x+w,y:t.y+h/2-1.5,w:3,h:3}:{x:t.x+w/2-1.5,y:sign<0?t.y-3:t.y+h,w:3,h:3};Object.assign(r,{axis,from:sign<0?0:z,to:sign<0?z:0,platform:t.id});m.ramps.push(r);const end=axis==='x'?{x:sign<0?r.x:r.x+3,y:r.y+1.5}:{x:r.x+1.5,y:sign<0?r.y:r.y+3};road(axis==='x'?{x:sign<0?p.left:p.right,y:end.y}:{x:end.x,y:sign<0?p.top:p.bottom},end,2.4,'approach');}
+   put(arcane?'crystal-planter':'planter',t.x+.5,t.y+.5,1,1,{z,district:p.id,detail:true});put('crates',t.x+w-1.5,t.y+h-1.5,1,1,{z,district:p.id,detail:true});
+  }
+  for(const [i,p]of plazaPlots.entries()){const cx=half(p.x+p.w/2),cy=half(p.y+p.h/2),name=i?'Plaza del Encuentro':INTERIORS[world.id][1],radius=Math.min(5,p.w/2-1,p.h/2-1);m.plazas.push({x:cx,y:cy,radius,name});m.districts.push({...p,name,style:'plaza'});put(nature?'oak':arcane?'geode':world.biome==='volcano'?'brazier':'fountain',cx-1,cy-1,2,2,{landmark:true,district:p.id});for(const sy of [-1,1]){put('bench',cx-1,cy+sy*(radius+.5),2,.7,{detail:true,district:p.id});}road({x:p.left,y:cy},{x:cx-radius,y:cy},2.4,'walk');road({x:cx+radius,y:cy},{x:p.right,y:cy},2.4,'walk');}
+  const quarterNames=['Barrio de los Tejedores','Patio de los Gremios','Mercado de las Sendas','Jardín del Encuentro','Pasaje de las Campanas','Patio del Aljibe','Los Talleres','La Antigua Lonja'];
+  for(const [n,p]of buildingPlots.entries()){
+   const style=(n+variant+index)%4,name=quarterNames[(n+variant)%quarterNames.length],cx=half(p.x+p.w/2),cy=half(p.y+p.h/2);m.districts.push({...p,name,style:['courtyard','passage','grove','market'][style]});
+   // Alternating cross passages, courtyards, staggered stalls and diagonal groves.
+   if(style===0||style===3)road({x:p.left,y:cy},{x:p.right,y:cy},2,'lane');else road({x:cx,y:p.top},{x:cx,y:p.bottom},2,'lane');
+   if(style===0){road({x:cx,y:p.top},{x:cx,y:p.bottom},1.8,'walk');}
+   const stepX=style===3?4.8:5.5,stepY=style===2?5.1:5.8;
+   for(let ry=p.y+.2,row=0;ry<p.y+p.h-2.5;ry+=stepY,row++)for(let rx=p.x+.2,col=0;rx<p.x+p.w-2.6;rx+=stepX,col++){
+    const shift=style===2?(row%2)*1.4:0,asset=palette[(n+row+col+variant)%palette.length],tree=trees.has(asset),w=tree?1.8:style===3?2.2:2.8,h=tree?1.8:2.4;
+    const o=put(asset,rx+shift,ry,w,h,{district:p.id,lot:row*10+col,facing:'south'});if(o&&(row+col)%3===0)put(nature?'boulder':arcane?'crystal-planter':'pots',o.x+w+.8,o.y+.3,.8,.8,{district:p.id,detail:true});
+   }
+  }
+  const prison={x:half(jail.x+(jail.w-5)/2),y:half(jail.y+(jail.h-5)/2),w:5,h:5};m.prison=prison;const shift=p=>({x:p.x-20+prison.x,y:p.y-16+prison.y});m.cells=OLD_MAP.cells.map(shift);for(const o of OLD_MAP.obstacles.slice(9))m.obstacles.push({...o,...shift(o),district:jail.id});m.districts.push({...jail,name:'Patio de la Guardia',style:'prison'});road({x:prison.x+2.5,y:jail.top},{x:prison.x+2.5,y:prison.y},2.6,'walk');put('watchtower',jail.x+.2,jail.y+.2,2.4,2.4,{district:jail.id});
+  const corner=(index+variant)%4,spawn=(side,i)=>side===0?{x:3,y:6+i*1.5}:side===1?{x:width-6-i*1.5,y:3}:side===2?{x:width-3,y:height-6-i*1.5}:{x:6+i*1.5,y:height-3};m.police=Array.from({length:7},(_,i)=>spawn(corner,i));m.thieves=Array.from({length:7},(_,i)=>spawn((corner+2)%4,i));
+  for(const r of m.roads.filter(r=>r.kind==='avenue'||r.kind==='promenade')){m.lamps.push([r.a.x+1.65,r.a.y+1.65,38]);}
+  m.streetNames=m.roads.filter(r=>r.kind==='avenue').map((r,i)=>({x:(r.a.x+r.b.x)/2,y:r.a.y,name:['Camino de los Faroles','Paseo de los Umbrales','Calle de las Campanas','Ruta del Encuentro','Paseo del Alba'][i%5],axis:'x'}));
+  return m;
+ }
+ function expeditionMap(id,variant=0){const w=WORLDS.find(w=>w.id===id)||WORLDS[0],v=Number.isInteger(variant)&&variant>=0&&variant<=10?variant:0,key=w.id+':'+v;if(!expeditionCache.has(key))expeditionCache.set(key,buildExpedition(w,WORLDS.indexOf(w),v));return expeditionCache.get(key);}
+
   const INTERIOR_MAPS=Object.fromEntries(WORLDS.map((w,i)=>[w.id,designInterior(LEGACY_MAPS[w.id],i)]));
   const MAPS=Object.fromEntries(WORLDS.map((w,i)=>[w.id,buildNeighborhood(w,i)])),MAP=MAPS.burgo;
   const world=id=>WORLDS.find(w=>w.id===id)||WORLDS[0];
-  const mapFor=(id,revision=4)=>{const maps=revision>=4?MAPS:revision>=3?INTERIOR_MAPS:LEGACY_MAPS;return Object.prototype.hasOwnProperty.call(maps,id)?maps[id]:maps.burgo;};
+  const mapFor=(id,revision=4,variant=0)=>{if(revision>=5)return expeditionMap(id,variant);const maps=revision>=4?MAPS:revision>=3?INTERIOR_MAPS:LEGACY_MAPS;return Object.prototype.hasOwnProperty.call(maps,id)?maps[id]:maps.burgo;};
   function elevation(x,y,map=MAP){
     const ramp=(map.ramps||[]).find(r=>inside(x,y,r));
     if(ramp){const t=ramp.axis==='x'?(x-ramp.x)/ramp.w:(y-ramp.y)/ramp.h;return ramp.from+(ramp.to-ramp.from)*t;}
@@ -287,7 +339,7 @@
   }
   function transit(s,now){
     if(s.mode!=='story'||s.status!=='running')return;
-    const map=mapFor(s.scenario_id,s.layout_revision||2),pairs=s.portals||[];
+    const map=mapFor(s.scenario_id,s.layout_revision||2,s.map_variant),pairs=s.portals||[];
     for(const p of s.players){
       if(p.captured||p.abandoned)continue;
       const hit=pairs.flatMap(pair=>['a','b'].map(end=>({pair,end,at:pair[end]}))).find(({at})=>Math.hypot(p.x-at.x,p.y-at.y)<=.75&&Math.abs(elevation(p.x,p.y,map)-(at.z||0))<.1);
@@ -320,7 +372,7 @@
   }
   function teamsReady(s){return s.players.length===capacity(s)&&s.players.every(p=>['police','thief'].includes(p.team))&&['police','thief'].every(t=>s.players.some(p=>p.team===t));}
   function lobby(now) {return {version:VERSION,layout_revision:4,scenario_id:'burgo',status:'waiting',round_id:null,round:0,players:[],events:[],event_seq:0,updated:now,expires:now+CONFIG.lobby_ms};}
-  function place(s){const map=mapFor(s.scenario_id,s.layout_revision||2);let pi=0,ti=0,ui=0;for(const p of s.players)Object.assign(p,{z:0},p.team==='police'?map.police[pi++]:p.team==='thief'?map.thieves[ti++]:{x:25.5,y:2+ui++*1.5});}
+  function place(s){const map=mapFor(s.scenario_id,s.layout_revision||2,s.map_variant);let pi=0,ti=0,ui=0;for(const p of s.players)Object.assign(p,{z:0},p.team==='police'?map.police[pi++]:p.team==='thief'?map.thieves[ti++]:{x:25.5,y:2+ui++*1.5});}
   function event(s,type,p,actor,now) {s.events.push({id:++s.event_seq,type,player:p?.id,actor:actor?.id,x:p?.x,y:p?.y,z:p?.z||0,at:now,round_id:s.round_id});s.events=s.events.slice(-24);}
   function start(s,now,roundId,config) {
     s.config=normalize(config);s.round++;s.round_id=roundId;s.status='countdown';s.starts=now+s.config.countdown_ms;
@@ -334,19 +386,22 @@
     if(p.captured)return;
     event(s,reason,p,actor,now);
     const used=new Set(s.players.filter(q=>q.captured).map(q=>q.cell));
-    const map=mapFor(s.scenario_id,s.layout_revision||2);p.cell=map.cells.findIndex((_,i)=>!used.has(i));p.captured=true;p.moving=false;
+    const map=mapFor(s.scenario_id,s.layout_revision||2,s.map_variant);p.cell=map.cells.findIndex((_,i)=>!used.has(i));p.captured=true;p.moving=false;
     Object.assign(p,map.cells[p.cell],{z:0});p.input={x:0,y:0,until:0};
+    if(s.mode==='story'){const jail=s.story_jails?.find(j=>j.prisoner===p.id);if(jail)Object.assign(p,jail.position);}
   }
   function contacts(s,now){
     if(!['running','countdown'].includes(s.status))return;
-    const map=mapFor(s.scenario_id,s.layout_revision||2);
+    const map=mapFor(s.scenario_id,s.layout_revision||2,s.map_variant);
     const police=s.players.filter(p=>p.team==='police'&&!p.abandoned),thieves=s.players.filter(p=>p.team==='thief');
     // Capture batch precedes rescue batch. Only thieves free before AND after it can rescue.
     const free=thieves.filter(p=>!p.captured&&!p.abandoned);
     for(const p of free){const cop=police.find(q=>touching(p,q,map));if(cop)capture(s,p,cop,now);}
-    if(thieves.every(p=>p.captured)){finish(s,'police','all_captured',now);return;}
+    const ownCrew=s.mode==='story'&&s.story_campaign==='thief'?thieves.filter(p=>p.faction!=='rival'):thieves;
+    if(ownCrew.length&&ownCrew.every(p=>p.captured)){finish(s,'police','all_captured',now);return;}
     for(const p of thieves.filter(q=>q.captured&&!q.abandoned)){
-      const rescuer=free.find(q=>!q.captured&&q.id!==p.id&&touching(q,p,map));
+      const personalRescue=s.mode==='story'&&s.mission?.rescueTargets?.includes(p.id)&&!s.mission.rescued.includes(p.id);
+      const rescuer=free.find(q=>!q.captured&&q.id!==p.id&&(!personalRescue||q.id===s.players[0]?.id)&&(!(s.mode==='story'&&s.story_campaign==='thief')||(q.faction==='rival')===(p.faction==='rival'))&&touching(q,p,map));
       // A police body at the prisoner prevents a release/recapture flicker in the same step.
       if(rescuer&&!police.some(q=>touching(q,p,map))){p.captured=false;p.cell=null;event(s,'rescue',p,rescuer,now);}
     }
@@ -367,7 +422,7 @@
         if(next-p.seen>=CONFIG.abandon_ms && !p.abandoned){p.abandoned=true;if(p.team==='thief')capture(s,p,null,next,'abandon');}
         if(p.captured||p.abandoned){p.moving=false;continue;}
         const input=p.input||{},valid=input.until>t;
-        move(p,valid?input.x:0,valid?input.y:0,next-t,s.config,mapFor(s.scenario_id,s.layout_revision||2));
+        move(p,valid?input.x:0,valid?input.y:0,next-t,s.config,mapFor(s.scenario_id,s.layout_revision||2,s.map_variant));
       }
       contacts(s,next);
       transit(s,next);

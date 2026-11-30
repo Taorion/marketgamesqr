@@ -117,3 +117,11 @@ test('every scenario supports layout 4 rooms, spectators, restart and legacy cli
   await call(a,'leave');await call(b,'leave');
  }
 });
+
+test('all twenty expedition rooms preserve revision 5 for players, spectators and rematches; old clients stay isolated',async()=>{
+ for(const world of C.WORLDS){const a=guest(),b=guest(),old=guest(),created=await create(a,{layout_revision:5,scenario_id:world.id,visibility:'public'}),room=created.room,map=C.mapFor(world.id,5);
+  assert.equal(room.layout_revision,5);assert.ok(map.width>=74);assert.ok((await S.list({layout_revision:5})).rooms.some(r=>r.id===room.id));assert.ok(!(await S.list({layout_revision:4})).rooms.some(r=>r.id===room.id));await assert.rejects(call(old,'join',{code:room.code,alias:'Old',layout_revision:4}),/Actualiza/);await assert.rejects(S.watch(room.id,4),/Actualiza/);
+  const watched=await S.watch(room.id,5);assert.equal(watched.layout_revision,5);await call(b,'join',{code:room.code,alias:'New',layout_revision:5});const started=(await call(a,'start',{layout_revision:5})).room;assert.equal(started.layout_revision,5);for(const p of started.players)assert.equal(C.blocked(p.x,p.y,C.CONFIG.radius,map),false);
+  await mutate(room.id,s=>C.finish(s,'thief','time',Date.now()));const replay=(await call(a,'restart',{layout_revision:5,round_id:started.round_id})).room;assert.equal(replay.layout_revision,5);assert.equal(replay.status,'waiting');await call(a,'leave');await call(b,'leave');
+ }
+});

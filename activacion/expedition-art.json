@@ -1,0 +1,55 @@
+{
+  "revision": 5,
+  "files": [
+    {
+      "file": "painted-world/architecture.png",
+      "bytes": 2957602,
+      "sha256": "8f2e48f14a7334f5ed5c8c462a5c9df2235240965ba081c36f4678e52e3e82c6"
+    },
+    {
+      "file": "painted-world/horizons.png",
+      "bytes": 2547794,
+      "sha256": "56ef5f5eb7dfde17ed66034256e5d8d7e64fe3d866a328e28f38e3012bb3d2dd"
+    },
+    {
+      "file": "painted-world/landmarks.png",
+      "bytes": 3099473,
+      "sha256": "43e0083c706001ef571cc4accb55998b40ece6d1804f89825a878f1c06092783"
+    },
+    {
+      "file": "painted-world/materials.png",
+      "bytes": 3086560,
+      "sha256": "247afc6b7019ae08eec57a247ca961dbcd0230d618b4d21c73c0fc1cb2c8beb9"
+    },
+    {
+      "file": "painted-world/nature.png",
+      "bytes": 2405310,
+      "sha256": "06f1587e79652d0ca4bca55802c93b4549cd78b72f4a435130d88a014128d1a1"
+    },
+    {
+      "file": "painted-world/props.png",
+      "bytes": 3447161,
+      "sha256": "d650017803d5a9b02b21b26ce6044563ba7e360310354b7f0f2edfa8e40d140e"
+    },
+    {
+      "file": "playable-illustrations/guardia-poses.png",
+      "bytes": 1191341,
+      "sha256": "e4335b319035402474f534d5b9f41cd5af9006473487dab96555662f63855e9a"
+    },
+    {
+      "file": "playable-illustrations/guardia-turquesa-original.png",
+      "bytes": 860427,
+      "sha256": "4630c5c9eef8b13d70121acf557b554d2f39295a4edc819a635913ab032e456b"
+    },
+    {
+      "file": "playable-illustrations/rufian-ambar-original.png",
+      "bytes": 837423,
+      "sha256": "3dcd9e6f72e636aebc960fae8e2799c1defc9758be5f8101318ea6176e2e7505"
+    },
+    {
+      "file": "playable-illustrations/rufian-poses.png",
+      "bytes": 1560736,
+      "sha256": "84bb1f0f9cecaa4338b302e420fc74c9b48a761230848eb4422cf57ee1844568"
+    }
+  ]
+}
