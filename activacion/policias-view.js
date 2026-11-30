@@ -50,7 +50,8 @@
   function backdrop(c,T,W,H){const art=get(style(T.biome).horizon);if(!art)return;c.save();c.globalAlpha=.7;c.drawImage(art,0,0,W,Math.min(H*.45,W*art.height/art.width));c.restore();}
   function measure(T,o,index,iso){const id=select(T.biome,o,index);if(!id)return null;const art=get(id),spec=ASSETS[id],kind=spec?.kind||'prop';
    const footprint=(o.w+o.h)*20,anchor=iso(o.x+o.w*.5,o.y+o.h*.5),base=kind==='tree'?anchor.y+Math.min(15,footprint*.12):iso(o.x+o.w,o.y+o.h).y-1;
-   const w=Math.max(kind==='tree'?95:28,Math.min(footprint*(kind==='tree'?1.75:.98),kind==='building'?230:kind==='tree'?185:135)),h=art?w*art.height/art.width:Math.max(24,o.hz||30);
+   // Larger physical lots support full-size architecture without painting walls across lanes.
+   const w=Math.max(kind==='tree'?145:28,Math.min(footprint*(kind==='tree'?2.15:kind==='building'&&o.streetScale?1.14:.98),kind==='building'?320:kind==='tree'?245:135)),h=art?w*art.height/art.width:Math.max(24,o.hz||30);
    return {paintedWorld:true,hero:true,kind,entry:{asset:id},anchor,base,w,h,index,visualHeight:Math.max(20,h-(o.w+o.h)*5)};
   }
   function draw(c,T,o,index,iso){const layout=measure(T,o,index,iso);if(!layout)return null;const {entry,anchor,base,w,h}=layout,art=get(entry.asset);
@@ -1076,12 +1077,12 @@
 
       const me=players.find(p=>p.id===(state?.spectator?state.camera_target:ownId)),follow=!overview&&me&&['running','countdown'].includes(state?.status);
       let sourceW=W,sourceH=H;
-      if(follow){const p=iso(me.x,me.y,25+(me.z??C.elevation(me.x,me.y,M))*24),h=Math.min(H,root.innerWidth<=760?Math.max(560,height*1.2):Math.max(680,height*1.05)),w=Math.min(W,h*width/height),target={x:Math.max(0,Math.min(W-w,p.x-w/2)),y:Math.max(0,Math.min(H-h,p.y-h/2))};
+      if(follow){const p=iso(me.x,me.y,25+(me.z??C.elevation(me.x,me.y,M))*24),h=Math.min(H,width<=760?Math.max(480,height*.88):Math.max(560,Math.min(760,height*.72))),w=Math.min(W,h*width/height),target={x:Math.max(0,Math.min(W-w,p.x+((me.dx||0)-(me.dy||0))*22-w/2)),y:Math.max(0,Math.min(H-h,p.y+((me.dx||0)+(me.dy||0))*11-h*.55))};
         const elapsed=cameraAt===null?16:Math.max(0,Math.min(100,time-cameraAt)),followBlend=1-Math.exp(-elapsed/85);cameraAt=time;
         if(!camera||camera.id!==ownId||reduced||Math.hypot(camera.x-target.x,camera.y-target.y)>180)camera={...target,id:ownId};else{camera.x+=(target.x-camera.x)*followBlend;camera.y+=(target.y-camera.y)*followBlend;}
         sourceW=Math.ceil(w);sourceH=Math.ceil(h);
       }else{camera=null;cameraAt=null;}
-      const cameraX=camera?Math.round(camera.x):0,cameraY=camera?Math.round(camera.y):0;
+      const cameraX=camera?camera.x:0,cameraY=camera?camera.y:0;
       const renderDensity=Math.min(2,Math.max(1,canvas.height/sourceH));
       if(scene.width!==Math.ceil(sourceW*renderDensity)||scene.height!==Math.ceil(sourceH*renderDensity)){scene.width=Math.ceil(sourceW*renderDensity);scene.height=Math.ceil(sourceH*renderDensity);}
       ctx.setTransform(renderDensity,0,0,renderDensity,0,0);ctx.clearRect(0,0,sourceW,sourceH);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';ctx.translate(-cameraX,-cameraY);
@@ -1182,7 +1183,7 @@
               return mx>=0&&my>=0&&mx<item.w&&my<item.h&&item.mask[(my*item.w+mx)*4+3]>180;
             });
           });
-          ctx.globalAlpha=hidden?.34:1;
+          const targetOpacity=hidden?.27:1;item.opacity=reduced?targetOpacity:(item.opacity??1)+(targetOpacity-(item.opacity??1))*.2;ctx.globalAlpha=item.opacity;
           if(o&&!item.retaining&&((dressed.get(o)?.kind==='tree')||(!dressed.has(o)&&nature&&(buildingKinds.has(o.kind)||o.kind==='garden')))&&!reduced){
             const split=Math.max(0,Math.min(item.h,Math.round(iso(o.x+o.w*.5,o.y+o.h*.5,53).y-y))),sway=Math.sin(clock/1400+o.x)*.65,density=sprite.artDensity||1;
             ctx.drawImage(sprite,0,split*density,item.w*density,(item.h-split)*density,x,y+split,item.w,item.h-split);if(split>0)ctx.drawImage(sprite,0,0,item.w*density,split*density,x+sway,y,item.w,split);

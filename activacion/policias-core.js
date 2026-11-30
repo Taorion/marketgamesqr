@@ -247,11 +247,11 @@
  // Revision 5: staggered street networks and authored parcel roles, not a reskin grid.
  const EXPEDITION_PATTERNS=[[3,2,4],[2,3,3,2],[4,2,3],[2,4,2],[3,3,2,2],[2,2,3],[3,4,2],[2,3,4],[4,3,3],[3,2,2,3],[2,4,3],[3,3,4],[2,3,2,3],[4,2,2],[3,4,3],[2,2,4],[3,2,3,2],[4,3,2],[2,4,2,2],[3,3,3,2]];
  const expeditionCache=new Map();
- function buildExpedition(world,index,variant=0){
+ function buildExpedition(world,index,variant=0,revision=5){
   let seed=((index+1)*7919+variant*104729)>>>0;const originalSeed=seed,rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},half=n=>Math.round(n*2)/2;
   const pattern=EXPEDITION_PATTERNS[(index+variant*3)%20].slice();if(variant%2)pattern.reverse();
   const width=74+(index%3)*4+(variant%3)*2,height=(pattern.length===4?72:62)+(index%2)*4;
-  const m={width,height,name:world.name,layout_revision:5,map_variant:variant,seed:originalSeed,topology:pattern.join('-'),obstacles:[],roads:[],plazas:[],districts:[],platforms:[],ramps:[],lamps:[],streetNames:[]};
+  const m={width,height,name:world.name,layout_revision:revision,map_variant:variant,seed:originalSeed,topology:pattern.join('-'),obstacles:[],roads:[],plazas:[],districts:[],platforms:[],ramps:[],lamps:[],streetNames:[]};
   const road=(a,b,width=3,kind='avenue')=>m.roads.push({a:{...a},b:{...b},width,kind});
   const corridor=r=>({x:Math.min(r.a.x,r.b.x)-r.width/2,y:Math.min(r.a.y,r.b.y)-r.width/2,w:Math.abs(r.a.x-r.b.x)+r.width,h:Math.abs(r.a.y-r.b.y)+r.width});
   const xs=[3,width-3],ys=[3],rowWeights=pattern.map(()=>.94+rand()*.12),rowTotal=rowWeights.reduce((a,b)=>a+b,0);let y=3;
@@ -282,24 +282,24 @@
    // Alternating cross passages, courtyards, staggered stalls and diagonal groves.
    if(style===0||style===3)road({x:p.left,y:cy},{x:p.right,y:cy},2,'lane');else road({x:cx,y:p.top},{x:cx,y:p.bottom},2,'lane');
    if(style===0){road({x:cx,y:p.top},{x:cx,y:p.bottom},1.8,'walk');}
-   const stepX=style===3?4.8:5.5,stepY=style===2?5.1:5.8;
+   const immersive=revision>=6,stepX=immersive?7.6:style===3?4.8:5.5,stepY=immersive?7.4:style===2?5.1:5.8;
    for(let ry=p.y+.2,row=0;ry<p.y+p.h-2.5;ry+=stepY,row++)for(let rx=p.x+.2,col=0;rx<p.x+p.w-2.6;rx+=stepX,col++){
-    const shift=style===2?(row%2)*1.4:0,asset=palette[(n+row+col+variant)%palette.length],tree=trees.has(asset),w=tree?1.8:style===3?2.2:2.8,h=tree?1.8:2.4;
-    const o=put(asset,rx+shift,ry,w,h,{district:p.id,lot:row*10+col,facing:'south'});if(o&&(row+col)%3===0)put(nature?'boulder':arcane?'crystal-planter':'pots',o.x+w+.8,o.y+.3,.8,.8,{district:p.id,detail:true});
+    const shift=style===2?(row%2)*1.4:0,asset=palette[(n+row+col+variant)%palette.length],tree=trees.has(asset),w=tree?1.8:immersive?5.1:style===3?2.2:2.8,h=tree?1.8:immersive?4.8:2.4;
+    const o=put(asset,rx+shift,ry,w,h,{district:p.id,lot:row*10+col,facing:'south',...(immersive?{streetScale:true}:{})});if(o&&(row+col)%3===0)put(nature?'boulder':arcane?'crystal-planter':'pots',o.x+w+.8,o.y+.3,.8,.8,{district:p.id,detail:true});
    }
   }
   const prison={x:half(jail.x+(jail.w-5)/2),y:half(jail.y+(jail.h-5)/2),w:5,h:5};m.prison=prison;const shift=p=>({x:p.x-20+prison.x,y:p.y-16+prison.y});m.cells=OLD_MAP.cells.map(shift);for(const o of OLD_MAP.obstacles.slice(9))m.obstacles.push({...o,...shift(o),district:jail.id});m.districts.push({...jail,name:'Patio de la Guardia',style:'prison'});road({x:prison.x+2.5,y:jail.top},{x:prison.x+2.5,y:prison.y},2.6,'walk');put('watchtower',jail.x+.2,jail.y+.2,2.4,2.4,{district:jail.id});
   const corner=(index+variant)%4,spawn=(side,i)=>side===0?{x:3,y:6+i*1.5}:side===1?{x:width-6-i*1.5,y:3}:side===2?{x:width-3,y:height-6-i*1.5}:{x:6+i*1.5,y:height-3};m.police=Array.from({length:7},(_,i)=>spawn(corner,i));m.thieves=Array.from({length:7},(_,i)=>spawn((corner+2)%4,i));
-  for(const r of m.roads.filter(r=>r.kind==='avenue'||r.kind==='promenade')){m.lamps.push([r.a.x+1.65,r.a.y+1.65,38]);}
+  for(const r of m.roads.filter(r=>r.kind==='avenue'||r.kind==='promenade')){m.lamps.push([r.a.x+1.65,r.a.y+1.65,revision>=6?68:38]);}
   m.streetNames=m.roads.filter(r=>r.kind==='avenue').map((r,i)=>({x:(r.a.x+r.b.x)/2,y:r.a.y,name:['Camino de los Faroles','Paseo de los Umbrales','Calle de las Campanas','Ruta del Encuentro','Paseo del Alba'][i%5],axis:'x'}));
   return m;
  }
- function expeditionMap(id,variant=0){const w=WORLDS.find(w=>w.id===id)||WORLDS[0],v=Number.isInteger(variant)&&variant>=0&&variant<=10?variant:0,key=w.id+':'+v;if(!expeditionCache.has(key))expeditionCache.set(key,buildExpedition(w,WORLDS.indexOf(w),v));return expeditionCache.get(key);}
+ function expeditionMap(id,variant=0,revision=5){const w=WORLDS.find(w=>w.id===id)||WORLDS[0],v=Number.isInteger(variant)&&variant>=0&&variant<=10?variant:0,key=w.id+':'+v+':'+revision;if(!expeditionCache.has(key))expeditionCache.set(key,buildExpedition(w,WORLDS.indexOf(w),v,revision));return expeditionCache.get(key);}
 
   const INTERIOR_MAPS=Object.fromEntries(WORLDS.map((w,i)=>[w.id,designInterior(LEGACY_MAPS[w.id],i)]));
   const MAPS=Object.fromEntries(WORLDS.map((w,i)=>[w.id,buildNeighborhood(w,i)])),MAP=MAPS.burgo;
   const world=id=>WORLDS.find(w=>w.id===id)||WORLDS[0];
-  const mapFor=(id,revision=4,variant=0)=>{if(revision>=5)return expeditionMap(id,variant);const maps=revision>=4?MAPS:revision>=3?INTERIOR_MAPS:LEGACY_MAPS;return Object.prototype.hasOwnProperty.call(maps,id)?maps[id]:maps.burgo;};
+  const mapFor=(id,revision=4,variant=0)=>{if(revision>=5)return expeditionMap(id,variant,revision>=6?6:5);const maps=revision>=4?MAPS:revision>=3?INTERIOR_MAPS:LEGACY_MAPS;return Object.prototype.hasOwnProperty.call(maps,id)?maps[id]:maps.burgo;};
   function elevation(x,y,map=MAP){
     const ramp=(map.ramps||[]).find(r=>inside(x,y,r));
     if(ramp){const t=ramp.axis==='x'?(x-ramp.x)/ramp.w:(y-ramp.y)/ramp.h;return ramp.from+(ramp.to-ramp.from)*t;}

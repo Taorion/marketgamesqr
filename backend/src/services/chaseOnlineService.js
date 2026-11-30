@@ -60,7 +60,7 @@ async function act(id,body){return withTransaction(async db=>{
  if(['resume','leave','state'].includes(body.action)&&!row)return {room:null};
  if(body.action==='leave'){if(body.room_id&&body.room_id!==row.id)return {room:publicState(row,id,now)};await leave(db,row,id,now);return {room:null};}
  if(!row&&body.action==='create'){
-  const state=C.lobby(now);state.layout_revision=[3,4,5].includes(body.layout_revision)?body.layout_revision:2;state.config=C.normalize();state.player_limit=body.player_limit||8;state.team_selection=true;state.scenario_id=body.scenario_id||'burgo';
+  const state=C.lobby(now);state.layout_revision=[3,4,5,6].includes(body.layout_revision)?body.layout_revision:2;state.config=C.normalize();state.player_limit=body.player_limit||8;state.team_selection=true;state.scenario_id=body.scenario_id||'burgo';
   for(let i=0;i<5&&!row;i++)row=(await db.query('insert into qori_chase_online_rooms(code,host_id,visibility,state) values($1,$2,$3,$4) on conflict(code) do nothing returning *',[code(),id,body.visibility||'public',state])).rows[0];
   if(!row)throw badRequest('No se pudo crear la sala. Intenta de nuevo.');
  }else if(!row&&body.action==='join'){
@@ -104,7 +104,7 @@ async function act(id,body){return withTransaction(async db=>{
  await advance(db,row,now);return {room:publicState(row,id,now)};
 });}
 async function streamAction(claims,body){
- if(claims.scope==='online'&&claims.role==='spectator'){if(body.type!=='heartbeat')throw forbidden('Los espectadores solo pueden mirar.');return watch(claims.room,5);}
+ if(claims.scope==='online'&&claims.role==='spectator'){if(body.type!=='heartbeat')throw forbidden('Los espectadores solo pueden mirar.');return watch(claims.room,6);}
  if(claims.scope!=='online'||claims.role!=='player')throw forbidden('Acceso inválido.');
  const result=await act(claims.sub,{...body,bound_room:claims.room,action:body.type==='input'?'input':'state'});
  if(!result.room||result.room.id!==claims.room)throw forbidden('La sala cambió. Vuelve a conectar.');return result.room;
