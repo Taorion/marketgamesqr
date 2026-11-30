@@ -51,7 +51,7 @@
   function measure(T,o,index,iso){const id=select(T.biome,o,index);if(!id)return null;const art=get(id),spec=ASSETS[id],kind=spec?.kind||'prop';
    const footprint=(o.w+o.h)*20,anchor=iso(o.x+o.w*.5,o.y+o.h*.5),base=kind==='tree'?anchor.y+Math.min(15,footprint*.12):iso(o.x+o.w,o.y+o.h).y-1;
    // Larger physical lots support full-size architecture without painting walls across lanes.
-   const w=Math.max(kind==='tree'?145:28,Math.min(footprint*(kind==='tree'?2.15:kind==='building'&&o.streetScale?1.14:.98),kind==='building'?320:kind==='tree'?245:135)),h=art?w*art.height/art.width:Math.max(24,o.hz||30);
+   const w=Math.max(kind==='tree'?210:id==='watchtower'?145:28,Math.min(footprint*(kind==='tree'?2.15:kind==='building'&&o.streetScale?1.14:.98),kind==='building'?320:kind==='tree'?280:135)),h=art?w*art.height/art.width:Math.max(24,o.hz||30);
    return {paintedWorld:true,hero:true,kind,entry:{asset:id},anchor,base,w,h,index,visualHeight:Math.max(20,h-(o.w+o.h)*5)};
   }
   function draw(c,T,o,index,iso){const layout=measure(T,o,index,iso);if(!layout)return null;const {entry,anchor,base,w,h}=layout,art=get(entry.asset);
