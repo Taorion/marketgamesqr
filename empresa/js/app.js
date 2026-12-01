@@ -30436,6 +30436,7 @@ function setActivationType(type) {
   renderMinigameSpecificConfig(nextType);
   syncMinigameSharedFieldLabels(nextType);
   updatePrivateInvitationScheduleFields();
+  syncActivationCaptureMode();
   updateGamingActivationCatalog();
   window.setTimeout(() => {
     updateGamingBuilderProgress();
@@ -31115,6 +31116,9 @@ function updatePrivateInvitationScheduleFields() {
   }
   const eventFields = document.getElementById("privateInvitationEventFields");
   if (eventFields && !eventFields.children.length) eventFields.innerHTML = invitationEventFields("privateInvitation");
+  eventFields?.querySelectorAll('input, select').forEach(field => {
+    field.disabled = activationTypeInput?.value !== 'PRIVATE_INVITATION';
+  });
   const mode = document.getElementById("privateInvitationScheduleModeInput")?.value || "GUEST_CHOOSES_DATE";
   const activeSchedule = mode === "FIXED_EVENT_DATE" ? "fixed" : "guest";
   document.querySelectorAll("[data-private-invitation-schedule]").forEach((section) => {
