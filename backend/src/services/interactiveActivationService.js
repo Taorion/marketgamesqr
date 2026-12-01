@@ -1,4 +1,5 @@
 const QRCode = require("qrcode");
+const invitationPolicy = require("./privateInvitationPolicy");
 const { query, withTransaction } = require("../config/db");
 const { env } = require("../config/env");
 const { badRequest, notFound } = require("../utils/http");
@@ -538,6 +539,7 @@ function normalizeCaptureConfig(config = {}) {
 }
 
 function activationCollectsParticipantData(activation = {}) {
+  if (activation.activation_type === "PRIVATE_INVITATION" && (activation.interaction_config?.event?.meeting_url || activation.interaction_config?.event?.page_url)) return true;
   return normalizeCaptureConfig(activation.capture_config || {}).collect_participant_data !== false;
 }
 
@@ -570,10 +572,14 @@ function enforceParticipantCaptureMode(activation, body = {}) {
 
 function publicActivation(row, questions = [], scoreRules = [], touchZones = []) {
   const mapped = mapActivation(row);
+  if (row.activation_type === "PRIVATE_INVITATION" && (row.interaction_config?.event?.meeting_url || row.interaction_config?.event?.page_url)) {
+    mapped.capture_config = normalizeCaptureConfig({ ...row.capture_config, collect_participant_data: true });
+  }
   const scratchWin = row.activation_type === "SCRATCH_WIN";
   const brand = brandStyle(row.business_settings || {});
   return {
     ...mapped,
+    interaction_config: invitationPolicy.publicInteraction(row.activation_type, mapped.interaction_config),
     ...(scratchWin ? {
       description: mapped.capture_config.collect_participant_data
         ? "Registra tus datos y raspa la superficie para descubrir el premio."
@@ -804,7 +810,7 @@ async function createInteractiveActivation(businessId, user, body) {
         body.reward_mode || "fixed",
         jsonParam(rewardConfig, {}),
         jsonParam(gameConfig, {}),
-        jsonParam(body.interaction_config, {}),
+        jsonParam(invitationPolicy.normalizeInteraction(body.activation_type, body.interaction_config || {}), {}),
         jsonParam(captureConfig, {}),
         jsonParam(body.visual_config, {}),
         body.starts_at || null,
@@ -1036,7 +1042,9 @@ async function updateInteractiveActivation(businessId, activationId, body) {
       ? normalizeCaptureConfig(body[key] || {})
       : key === "game_config"
         ? normalizedGameConfig
-        : body[key];
+        : key === "interaction_config"
+          ? invitationPolicy.normalizeInteraction(effectiveActivationType, body[key] || {})
+          : body[key];
     if (JSONB_ACTIVATION_FIELDS.has(key)) {
       values.push(jsonParam(nextValue, {}));
       fields.push(`${key} = $${values.length}::jsonb`);
@@ -1415,6 +1423,10 @@ async function completeInteractiveParticipant(slug, body, {client:transactionCli
     if (summitResult) { body.score = summitResult.floor; body.duration_ms = summitResult.duration_ms; }
     else if (!chaseResult) validateGameSession(activation, participant, body);
 
+    if (activation.activation_type === "PRIVATE_INVITATION") {
+      assertRequiredCaptureFields(activation, body.participant_id ? { ...participant, metadata: participant.metadata } : body);
+    }
+    const invitationAccess = invitationPolicy.invitationAccess(activation, body);
     const answers = body.answers || {};
     const diagnosticActivation = isDiagnosticActivation(activation);
     const score = diagnosticActivation || body.score === undefined || body.score === null
@@ -1493,6 +1505,7 @@ async function completeInteractiveParticipant(slug, body, {client:transactionCli
       return {
         participant: { id: participant.id, status, score, result_profile: resultProfile || null },
         diagnostic_result: diagnosticResult,
+        invitation_access: invitationAccess,
         rewarded: false,
         ...(scratchOutcome ? {
           scratch_result: {
@@ -1512,7 +1525,7 @@ async function completeInteractiveParticipant(slug, body, {client:transactionCli
             label: rouletteOutcome.reveal_label,
           },
         } : {}),
-        message: summitResult
+        message: invitationAccess ? "Registro confirmado. Conserva los datos y accesos de tu invitación." : summitResult
           ? `Llegaste al piso ${summitResult.floor}. El premio se desbloquea al alcanzar el cofre de la cima.`
           : pendingReview
           ? "Participacion registrada. El beneficio queda pendiente de aprobacion."
@@ -1541,8 +1554,9 @@ async function completeInteractiveParticipant(slug, body, {client:transactionCli
     return {
       participant: { id: participant.id, status: "rewarded", score, result_profile: resultProfile || null },
       diagnostic_result: diagnosticResult,
+      invitation_access: invitationAccess,
       rewarded: true,
-      message: fulfillment.mode === "ECOMMERCE_CODE"
+      message: invitationAccess ? "Invitación confirmada. Tu QR y los accesos disponibles están listos." : fulfillment.mode === "ECOMMERCE_CODE"
         ? "Beneficio generado. Tu codigo ecommerce esta listo para usar en la tienda online."
         : fulfillment.mode === "DIGITAL_ASSET"
           ? "Completaste la dinamica. Tu activo digital ya esta listo para descargar."
@@ -1728,7 +1742,7 @@ function hasCustomCaptureValue(value) {
 }
 
 function activationFormMetadata(activation, body = {}, extra = {}) {
-  const captureConfig = normalizeCaptureConfig(activation.capture_config || {});
+  const captureConfig = normalizeCaptureConfig({ ...activation.capture_config, collect_participant_data: activationCollectsParticipantData(activation) });
   if (!captureConfig.collect_participant_data) {
     const metadata = body.metadata && typeof body.metadata === "object" && !Array.isArray(body.metadata) ? body.metadata : {};
     return {
@@ -1882,7 +1896,7 @@ function assertRequiredCaptureFields(activation, body) {
     }
   }
   const responses = customCaptureResponses(body);
-  const customFields = normalizeCaptureConfig(activation.capture_config || {}).custom_fields || [];
+  const customFields = normalizeCaptureConfig({ ...activation.capture_config, collect_participant_data: true }).custom_fields || [];
   const missingCustomField = customFields.find((field) => field.required && !hasCustomCaptureValue(responses[field.key]));
   if (missingCustomField) {
     throw badRequest(`El campo ${missingCustomField.label} es obligatorio para esta activacion.`);

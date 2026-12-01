@@ -126,7 +126,8 @@ function slugFromPath() {
 
 async function api(path, options = {}) {
   const customerParams=new URLSearchParams(location.search),invitation=customerParams.get('customer_invitation'),publication=customerParams.get('customer_publication'),customerContext=invitation||publication;
-  if((await window.QoriCustomerContextReady)&&customerContext&&/^[a-f0-9-]{36}$/i.test(customerContext)&&options.method==='POST'&&/\/api\/public\/activations\/[^/]+\/(participants|complete)$/.test(path)){
+  const guestInvitation = currentActivation?.activation_type === 'PRIVATE_INVITATION';
+  if(!guestInvitation&&(await window.QoriCustomerContextReady)&&customerContext&&/^[a-f0-9-]{36}$/i.test(customerContext)&&options.method==='POST'&&/\/api\/public\/activations\/[^/]+\/(participants|complete)$/.test(path)){
     path='/api/customer/'+(invitation?'invitations/':'explore/publications/')+customerContext+'/'+path.split('/').pop();
     options={...options,credentials:'same-origin',headers:{...(options.headers||{}),'X-Qori-Web':'1'}};
   }
@@ -824,6 +825,8 @@ function privateInvitationClaimLabel() {
 }
 
 function renderPrivateInvitationExperience() {
+  const eventDetails = currentActivation.interaction_config?.event || {};
+  const virtual = ["VIRTUAL", "HYBRID"].includes(eventDetails.modality);
   const visual = currentActivation.visual_config || {};
   const schedule = currentActivation.interaction_config?.schedule || {};
   const mode = String(schedule.mode || "GUEST_CHOOSES_DATE").toUpperCase();
@@ -837,12 +840,12 @@ function renderPrivateInvitationExperience() {
 
   experienceTitle.textContent = isFixed ? "Tu invitación privada" : "Reserva tu experiencia privada";
   experienceCopy.textContent = isFixed
-    ? "El negocio ha reservado una fecha específica para esta invitación. Revísala y confirma para recibir tu beneficio."
+    ? "Revisa la fecha y confirma tu asistencia. Tu registro ya está listo para enviarse."
     : "Selecciona cuándo quieres vivir esta experiencia dentro de las fechas disponibles.";
   experienceBody.innerHTML = `
     <form class="private-invitation-experience" id="privateInvitationForm">
       <header class="private-invitation-heading">
-        <span>Invitación exclusiva</span>
+        <span>${virtual ? "Invitación a evento virtual" : "Invitación exclusiva"}</span>
         <small>${escapeHtml(businessLabel)}</small>
       </header>
       <div class="private-invitation-copy">
@@ -860,6 +863,11 @@ function renderPrivateInvitationExperience() {
           <small>Disponible del ${escapeHtml(formatPrivateInvitationDate(minDate))} al ${escapeHtml(formatPrivateInvitationDate(maxDate))}.</small>
         `}
       </section>
+      <div class="invitation-details">
+        ${eventDetails.time ? `<p><strong>Hora:</strong> ${escapeHtml(eventDetails.time)} · ${escapeHtml(eventDetails.timezone || 'America/Bogota')}</p>` : ''}
+        ${eventDetails.location ? `<p><strong>Lugar:</strong> ${escapeHtml(eventDetails.location)}</p>` : ''}
+        <p>${eventDetails.has_links ? 'Al confirmar recibirás tu invitación y los enlaces del evento.' : 'Al confirmar recibirás tu invitación.'} No necesitas una cuenta Customer.</p>
+      </div>
       <button class="submit-button" type="submit">${escapeHtml(privateInvitationClaimLabel())}</button>
     </form>
   `;
@@ -4232,7 +4240,7 @@ async function completeActivation(payload = {}, isCurrent = () => true) {
     setStatus(error.message, "error");
     if (button) {
       button.disabled = false;
-      button.textContent = "Generar mi QR";
+      button.textContent = currentActivation.activation_type === "PRIVATE_INVITATION" ? privateInvitationClaimLabel() : "Generar mi QR";
     }
   }
 }
@@ -4254,7 +4262,7 @@ async function renderResult(data, isCurrent = () => true) {
       <p>${escapeHtml(diagnostic.text || "")}</p>
     </section>
   ` : "";
-  ticketResult.dataset.tone = data.rewarded ? "success" : scratchResult ? "neutral" : "error";
+  ticketResult.dataset.tone = data.rewarded || data.invitation_access ? "success" : scratchResult ? "neutral" : "error";
   ticketResult.innerHTML = data.rewarded && isDigitalAssetReward ? `
     ${diagnosticMarkup}
     <div class="result-copy">
@@ -4290,14 +4298,14 @@ async function renderResult(data, isCurrent = () => true) {
     <div class="result-copy">
       <span>Beneficio generado</span>
       <strong>${escapeHtml(data.reward?.reward_label || "QR unico")}</strong>
-      <p>${activationCollectsParticipantData() ? "Guarda este QR y preséntalo para redimir tu beneficio." : "Guarda este QR transferible. Al redimirlo no se solicitará ni cotejará una cédula; se validarán el beneficio, la vigencia y que no haya sido usado."}</p>
+      <p>${data.invitation_access ? "Guarda este QR como comprobante de tu invitación." : activationCollectsParticipantData() ? "Guarda este QR y preséntalo para redimir tu beneficio." : "Guarda este QR transferible. Al redimirlo no se solicitará ni cotejará una cédula; se validarán el beneficio, la vigencia y que no haya sido usado."}</p>
     </div>
     <img src="${escapeHtml(rewardQrDataUrl)}" alt="Beneficio QR" id="rewardQrImage">
     <div class="ticket-actions">
       <button class="submit-button" type="button" id="downloadRewardQrButton">Descargar QR</button>
       ${benefitUrl ? '<button class="submit-button secondary" type="button" data-copy-benefit-link>Copiar link del beneficio</button>' : ""}
     </div>
-  ` : scratchResult ? `
+  ` : data.invitation_access ? `` : scratchResult ? `
     <div class="result-copy">
       <span>Resultado del Raspa digital</span>
       <strong>${escapeHtml(scratchResult.label || "No ganaste esta vez")}</strong>
@@ -4311,6 +4319,21 @@ async function renderResult(data, isCurrent = () => true) {
       <p>${escapeHtml(data.message || "No se genero beneficio para esta participacion.")}</p>
     </div>
   `;
+  if (data.invitation_access) {
+    const access = data.invitation_access;
+    const safeUrl = value => { try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) ? url.href : ''; } catch { return ''; } };
+    const meeting = safeUrl(access.meeting_url), page = safeUrl(access.page_url);
+    ticketResult.insertAdjacentHTML('afterbegin', `<section class="invitation-access" aria-label="Acceso al evento">
+      <span class="invitation-access-kicker">Registro completado</span><h2>Tu invitación está lista</h2>
+      <h3>${escapeHtml(access.title || currentActivation.title)}</h3>
+      <p>${escapeHtml(formatPrivateInvitationDate(access.date))}${access.time ? ` · ${escapeHtml(access.time)} (${escapeHtml(access.timezone)})` : ''}</p>
+      ${access.location ? `<p>${escapeHtml(access.location)}</p>` : ''}
+      <div class="invitation-access-actions">
+        ${meeting ? `<a class="submit-button" href="${escapeHtml(meeting)}" target="_blank" rel="noopener noreferrer">Entrar a la reunión ↗</a>` : ''}
+        ${page ? `<a class="ghost-button" href="${escapeHtml(page)}" target="_blank" rel="noopener noreferrer">${escapeHtml(access.page_label || 'Ver página del evento')} ↗</a>` : ''}
+      </div><p class="invitation-access-note">${meeting || page ? 'Conserva estos enlaces para el día del evento. Se abrirán en una pestaña nueva.' : 'Conserva tu invitación y revisa las indicaciones del organizador.'}</p>
+    </section>`);
+  }
   ticketResult.classList.remove("hidden");
   ticketResult.querySelectorAll("[data-copy-benefit-link]").forEach((button) => {
     button.addEventListener("click", async () => {

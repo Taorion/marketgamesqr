@@ -31091,7 +31091,30 @@ function isFixedPremiumActivation(type) {
   return ["SEALED_LETTER", "PRIVATE_INVITATION"].includes(type);
 }
 
+function readInvitationEvent(root, prefix) {
+  const value = key => root.querySelector('#' + prefix + key + 'Input')?.value.trim() || '';
+  return { modality: value('Modality') || 'IN_PERSON', time: value('Time'), timezone: value('Timezone') || 'America/Bogota', location: value('Location'), meeting_url: value('MeetingUrl'), page_url: value('PageUrl'), page_label: value('PageLabel') };
+}
+
+function invitationEventFields(prefix) {
+  return `<label><span>Modalidad del evento</span><select id="${prefix}ModalityInput"><option value="IN_PERSON">Presencial</option><option value="VIRTUAL">Virtual</option><option value="HYBRID">Presencial y virtual</option></select></label>
+    <label><span>Hora (opcional)</span><input id="${prefix}TimeInput" type="time"></label>
+    <label><span>Zona horaria</span><select id="${prefix}TimezoneInput"><option value="America/Bogota">Colombia · Bogotá</option><option value="America/Mexico_City">México · Ciudad de México</option><option value="America/Lima">Perú · Lima</option><option value="America/Santiago">Chile · Santiago</option><option value="America/Argentina/Buenos_Aires">Argentina · Buenos Aires</option><option value="America/New_York">Estados Unidos · Nueva York</option><option value="Europe/Madrid">España · Madrid</option><option value="UTC">UTC</option></select></label>
+    <label><span>Lugar o dirección (opcional)</span><input id="${prefix}LocationInput" type="text" maxlength="300" placeholder="Sede o dirección del evento"></label>
+    <label><span>Enlace de la reunión (opcional)</span><input id="${prefix}MeetingUrlInput" type="url" maxlength="2000" placeholder="https://meet.google.com/…"><small>Zoom, Google Meet, Teams u otra plataforma.</small></label>
+    <label><span>Página para los asistentes (opcional)</span><input id="${prefix}PageUrlInput" type="url" maxlength="2000" placeholder="https://…"></label>
+    <label><span>Texto del botón de la página (opcional)</span><input id="${prefix}PageLabelInput" type="text" maxlength="80" placeholder="Ver página del evento"></label>
+    <small class="activation-help full span-2">Los enlaces se entregan al confirmar la invitación, después de completar los datos y las preguntas obligatorias. Puedes dejar ambos vacíos. No se necesita una cuenta Customer.</small>`;
+}
+
 function updatePrivateInvitationScheduleFields() {
+  if (activationCollectParticipantDataInput) {
+    const isInvitation = activationTypeInput?.value === 'PRIVATE_INVITATION';
+    activationCollectParticipantDataInput.disabled = isInvitation;
+    if (isInvitation) activationCollectParticipantDataInput.checked = true;
+  }
+  const eventFields = document.getElementById("privateInvitationEventFields");
+  if (eventFields && !eventFields.children.length) eventFields.innerHTML = invitationEventFields("privateInvitation");
   const mode = document.getElementById("privateInvitationScheduleModeInput")?.value || "GUEST_CHOOSES_DATE";
   const activeSchedule = mode === "FIXED_EVENT_DATE" ? "fixed" : "guest";
   document.querySelectorAll("[data-private-invitation-schedule]").forEach((section) => {
@@ -31716,6 +31739,7 @@ function validateBenefitFulfillment(modeInput, codeInput, messageNode, contextLa
 }
 
 function activationCollectsParticipantData() {
+  if (activationTypeInput?.value === "PRIVATE_INVITATION") return true;
   return activationCollectParticipantDataInput?.checked !== false;
 }
 
@@ -31742,7 +31766,7 @@ function buildInteractiveActivationPayload(type, activationPayload) {
   const typedInviteMessage = triviaInviteMessageInput?.value.trim() || "";
   const inviteMessageTemplate = !collectsParticipantData && /deja tus datos/i.test(typedInviteMessage)
     ? "Hola, te invito a jugar {titulo}. Abre este enlace y participa directamente: {link}"
-    : typedInviteMessage || defaultActivationInviteTemplate({ title: triviaTitleInput.value.trim() });
+    : typedInviteMessage || defaultActivationInviteTemplate({ title: triviaTitleInput.value.trim(), activation_type: type });
   const baseBenefitLabel = interactiveBaseBenefitLabel(type, activationPayload);
   const productInterest = collectsParticipantData
     ? activationProductIntentConfig()
@@ -31999,6 +32023,7 @@ function buildInteractiveActivationPayload(type, activationPayload) {
       interaction_config: {
         template: type,
         ...(privateInvitationSchedule ? { schedule: privateInvitationSchedule } : {}),
+        ...(type === "PRIVATE_INVITATION" ? { event: readInvitationEvent(document, "privateInvitation") } : {}),
       },
     };
   }
@@ -32822,6 +32847,7 @@ function activationBusinessName() {
 }
 
 function defaultActivationInviteTemplate(activation = {}) {
+  if (activation.activation_type === "PRIVATE_INVITATION") return `Hola, te invito a ${activation.title || "{titulo}"}. Completa tus datos y confirma tu asistencia aquí: {link}. No necesitas una cuenta Customer.`;
   return `Hola, te invito a jugar ${activation.title || "{titulo}"}. Abre este enlace, deja tus datos y participa: {link}`;
 }
 
@@ -33469,6 +33495,7 @@ function ensureActivationEditModal(view = document.querySelector('.view-section[
           <option value="block_previous_winners">Si ya gano, bloquear nuevo beneficio</option>
           <option value="allow_after_cooldown">Permitir despues de la espera</option>
         </select></label>
+        <section id="activationEditInvitationFields" class="span-2 survey-builder-grid" hidden></section>
         <label class="span-2"><span>Mensaje para WhatsApp</span><textarea id="activationEditInviteInput" rows="4" maxlength="900"></textarea><small>Variables disponibles: {link}, {titulo}, {negocio}, {lead}</small></label>
         <label class="span-2"><span>Términos y condiciones</span><textarea id="activationEditTermsInput" rows="4" maxlength="4000"></textarea></label>
         <p class="form-message span-2" id="activationEditMessage" role="status" aria-live="polite"></p>
@@ -33566,6 +33593,18 @@ async function editInteractiveActivation(id) {
   }
   modal.querySelector("#activationEditCooldownInput").value = currentLock.cooldown_days ?? 7;
   modal.querySelector("#activationEditWinnerPolicyInput").value = currentLock.winner_policy || "block_previous_winners";
+  const invitationFields = modal.querySelector('#activationEditInvitationFields');
+  invitationFields.hidden = activation.activation_type !== 'PRIVATE_INVITATION';
+  invitationFields.innerHTML = invitationFields.hidden ? '' : invitationEventFields('editInvitation');
+  if (!invitationFields.hidden) {
+    const event = activation.interaction_config?.event || {};
+    for (const [key, suffix] of Object.entries({modality:'Modality',time:'Time',timezone:'Timezone',location:'Location',meeting_url:'MeetingUrl',page_url:'PageUrl',page_label:'PageLabel'})) {
+      const field = invitationFields.querySelector('#editInvitation' + suffix + 'Input');
+      const value = event[key] || (key === 'modality' ? 'IN_PERSON' : key === 'timezone' ? 'America/Bogota' : '');
+      if (field.tagName === 'SELECT' && !Array.from(field.options).some(option => option.value === value)) field.add(new Option(value, value));
+      field.value = value;
+    }
+  }
   modal.querySelector("#activationEditInviteInput").value = activationInviteTemplate(activation);
   modal.querySelector("#activationEditTermsInput").value = activation.terms || "";
   setFormMessage(modal.querySelector("#activationEditMessage"), "", "");
@@ -33784,6 +33823,9 @@ async function submitActivationEditModal(event) {
       terms: String(modal.querySelector("#activationEditTermsInput")?.value || "").trim() || null,
     };
     if (campaignId !== (activation.campaign_id || null)) payload.campaign_id = campaignId;
+    if (activation.activation_type === 'PRIVATE_INVITATION') {
+      payload.interaction_config = { ...activation.interaction_config, event: readInvitationEvent(modal, 'editInvitation') };
+    }
     if (acquisitionChannelId !== (activation.acquisition_channel_id || null)) payload.acquisition_channel_id = acquisitionChannelId;
     await patchInteractiveActivation(id, payload, "Configuración completa actualizada.");
     closeActivationEditModal();

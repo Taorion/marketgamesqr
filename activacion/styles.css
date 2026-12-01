@@ -2147,3 +2147,17 @@ body { width: 100%; max-width: 100%; overflow-x: clip; }
     text-align: left;
   }
 }
+/* Invitation confirmation and private event access */
+.invitation-details {padding:16px 20px;background:#f2f6fb;border-radius:16px;color:#334761;font-size:14px;line-height:1.6}
+.invitation-details p {margin:4px 0}
+.invitation-access {grid-column:1/-1;width:100%;box-sizing:border-box;padding:clamp(20px,5vw,36px);border:1px solid #c9dfdc;border-radius:24px;background:linear-gradient(135deg,#edf8f4,#f6f8fe);text-align:left;overflow-wrap:anywhere}
+.invitation-access-kicker {color:#196555;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.invitation-access h2 {font-size:clamp(24px,5vw,34px);line-height:1.15;margin:12px 0;color:#142e4d}
+.invitation-access h3 {margin:12px 0 8px;color:#254766}
+.invitation-access p {line-height:1.6;color:#465e73}
+.invitation-access-actions {display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 16px}
+.invitation-access-actions a {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:48px;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:700;max-width:100%;text-align:center}
+.invitation-access-actions .ghost-button {border:1px solid #b8cdca;color:#234d46;background:#fff}
+.invitation-access-actions a:focus-visible {outline:3px solid #168d7c;outline-offset:4px}
+.invitation-access-note {font-size:13px}
+@media (max-width:520px) {.invitation-access-actions {flex-direction:column}.invitation-access-actions a {width:100%}}
