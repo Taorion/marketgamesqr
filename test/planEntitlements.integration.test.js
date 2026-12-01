@@ -70,7 +70,7 @@ test('Paid signup, payment, complete module access matrix and plan transitions',
   assert.equal(published.data.free_plans.length, 4);
   for (const code of ['DESPEGA', 'STARTER', 'GROWTH', 'PRO']) {
     await t.test(code + ': pending signup and verified payment activate the purchased plan only', async () => {
-      const result = await api('/api/public/signup/portal', null, { company_name: 'Plan QA ' + uuid(), contact_name: 'Responsable QA', email: uuid() + '@example.test', phone: '3100000000', nit: uuid(), password: 'LocalPrueba!2026', password_confirm: 'LocalPrueba!2026', terms_accepted: true, privacy_accepted: true, plan_code: code });
+      const result = await api('/api/public/signup/portal', null, { company_name: 'Plan QA ' + uuid(), contact_name: 'Responsable QA', email: uuid() + '@example.test', phone: '3100000000', nit: uuid(), password: 'LocalPrueba!2026', password_confirm: 'LocalPrueba!2026', terms_accepted: true, privacy_accepted: true, payment_mode:'one_time', plan_code: code });
       assert.equal(result.status, 201, JSON.stringify(result));
       const id = result.data.business.id;
       const user = (await query('select * from app_users where business_id=$1', [id])).rows[0];

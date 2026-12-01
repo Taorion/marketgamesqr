@@ -6099,7 +6099,7 @@ function planMeetsTier(requiredCode = "STARTER", plan = currentPlan()) {
 }
 
 function requiredPlanForFeature(feature = "") {
-  if (!feature || feature === "admin_workspace") return null;
+  if (!feature || ["admin_workspace", "interactive_activations", "template_games"].includes(feature)) return null;
   const fallbackCode = featureRequiredPlanFallback[feature] || "STARTER";
   const publicPlans = (state.subscriptionPlans || []).filter((plan) => planTierOrder.includes(plan.code));
   const dynamicPlan = publicPlans
@@ -6123,13 +6123,8 @@ function featureForNavigationButton(button) {
   return viewFeatureMap[button.dataset.view] || null;
 }
 
-function requiredPlanForActivationType(type = "") {
-  const legacyType = String(type || "").toUpperCase();
-  const interactiveType = interactiveTypeForLegacyType(legacyType);
-  if (["TRIVIA", "TRIVIA_QUIZ", "OPEN_QUESTION"].includes(legacyType) || ["TRIVIA_QUIZ", "OPEN_QUESTION"].includes(interactiveType)) {
-    return "STARTER";
-  }
-  return interactiveCategoryForType(legacyType) === "premium" ? "PRO" : "GROWTH";
+function requiredPlanForActivationType() {
+  return null;
 }
 
 function applyFeatureTierBadge(element, requiredCode, options = {}) {
@@ -6204,7 +6199,7 @@ function renderSubscriptionBanner() {
     : plan.category === "growth_temporal"
       ? `Growth temporal activo${access.daysUntilGrowthExpiration !== null && access.daysUntilGrowthExpiration !== undefined ? `: ${access.daysUntilGrowthExpiration} días restantes` : ""}. Conservas tus tickets al volver a Base.`
       : plan.category === "prepaid"
-        ? "Acceso legacy: compra T200 para activar Portal Base con dashboard, validador interno y Sales Tracker."
+        ? "Acceso legacy: todos los juegos y activaciones del catálogo incluidos. Recarga tickets para emitir premios."
         : `${subscriptionAccessLabel(plan)}: upgrade mensual activo. Los tickets se compran desde Cuenta y se consumen como saldo operativo.`;
   if (subscriptionTiming) {
     subscriptionTiming.textContent = subscriptionTimingText(plan);
@@ -30390,7 +30385,6 @@ function allowedInteractiveActivationTypes() {
 }
 
 function isActivationTypeAllowedByPlan(type = "") {
-  if (planTierIndex(currentPlan().code) >= 0 && !planMeetsTier(requiredPlanForActivationType(type))) return false;
   const allowed = allowedInteractiveActivationTypes();
   if (!allowed) return true;
   return allowed.includes(interactiveTypeForLegacyType(type));

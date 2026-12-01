@@ -6,6 +6,7 @@ const programs=Object.freeze({
 });
 const isFreeProgram=code=>Object.hasOwn(programs,code);
 const publicationKind=code=>code==='PENSE_EN_TI'?'PRODUCT':programs[code]?.kind;
+const publicationAllowed=(code,kind)=>kind==='ACTIVITY'||kind===publicationKind(code);
 // Free programs use a default-deny boundary as well as feature checks. This
 // covers older endpoints that predate subscription guards and aliases.
 function allowedRequest(code,method,path,body={}){
@@ -28,16 +29,16 @@ function allowedRequest(code,method,path,body={}){
  if(read&&/^\/api\/businesses\/[^/]+\/validator-history$/.test(path))return true;
  if(read&&path==='/api/business/validator/customers/search')return true;
  if(code==='SELLOS_GRATIS'&&/^\/api\/business\/stamp-cards(\/|$)/.test(path))return true;
- if(code==='ACTIVACIONES_GRATIS'&&/^\/api\/business\/interactive-activations(\/|$)/.test(path))return true;
+ if(/^\/api\/business\/interactive-activations(\/|$)/.test(path))return true;
  if(code==='PENSE_EN_TI'&&/^\/api\/business\/customer\/(courtesies|product-gifts)(\/|$)/.test(path))return true;
  if(path==='/api/business/customer/directory'&&['GET','PUT'].includes(method))return true;
- if(/^\/api\/business\/customer\/publications(\/|$)/.test(path))return !write||body.kind===publicationKind(code);
+ if(/^\/api\/business\/customer\/publications(\/|$)/.test(path))return !write||publicationAllowed(code,body.kind);
  if(path==='/api/business/customer/program-requests'&&read)return true;
  if(code==='SELLOS_GRATIS'&&write&&/^\/api\/business\/customer\/program-requests\/[^/]+\/decision$/.test(path))return true;
  if(read&&/^\/api\/business\/customer\/(invitations|benefit-deliveries)\/[^/]+$/.test(path))return true;
- // Deliver only the benefit kind belonging to this program. No affiliations,
+ // Deliver the program benefit or invite to a game. No affiliations,
  // points programs or Gift Card issuance through Customer's shared endpoints.
- if(write&&['/api/business/customer/invitations','/api/business/customer/benefit-deliveries'].includes(path))return body.kind===programs[code].kind;
+ if(write&&['/api/business/customer/invitations','/api/business/customer/benefit-deliveries'].includes(path))return body.kind===programs[code].kind||(path.endsWith('/invitations')&&body.kind==='ACTIVITY');
  return false;
 }
 function enforceRequest(req){
@@ -47,4 +48,4 @@ function enforceRequest(req){
  if(req.user.role==='QORI_SELLER'&&(path.startsWith('/api/seller/')||path.startsWith('/api/admin/commercial/')))return;
  if(!allowedRequest(code,req.method,path,req.body))throw require('../utils/http').forbidden('Este módulo no está incluido en tu programa gratuito. Consulta los planes para habilitarlo.',{code:'FREE_PROGRAM_MODULE_NOT_INCLUDED',plan_code:code});
 }
-module.exports={programs,isFreeProgram,publicationKind,allowedRequest,enforceRequest};
+module.exports={programs,isFreeProgram,publicationKind,publicationAllowed,allowedRequest,enforceRequest};

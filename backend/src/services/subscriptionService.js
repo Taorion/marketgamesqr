@@ -121,7 +121,7 @@ const PLAN_CATALOG = {
       "Portal RMS Base sin mensualidad desde T200",
       "QR preventa, postventa y beneficios usando saldo de tickets",
       "1 campana activa como muestra comercial",
-      "Activaciones interactivas basicas con QR unico por beneficio",
+      "Activaciones interactivas con QR unico por beneficio",
       "Validador integrado para redimir en punto fisico",
       "Leads recientes visibles por 30 dias",
       "2 exportaciones de muestra al mes",
@@ -256,7 +256,7 @@ const PLAN_CATALOG = {
     billing_period: "prepaid",
     portal_value_cop: 0,
     best_for: "Clientes legacy que entraron antes del modelo Portal Base por tickets.",
-    access_summary: "Acceso heredado mantenido por compatibilidad. Compra T200 o superior para activar Portal Base sin mensualidad.",
+    access_summary: "Acceso heredado con todos los juegos y activaciones del catálogo, compra de tickets y validador QR.",
     pricing_note: "Plan legacy mantenido por compatibilidad. No se vende como producto separado.",
     included: [
       "Modulo de validacion QR para escanear y redimir beneficios",
@@ -982,6 +982,20 @@ for(const plan of Object.values(PLAN_CATALOG)) {
   plan.included=plan.included.map(x=>x.replace('tickets de bienvenida','tickets incluidos por periodo pagado'));
  }
 }
+// Catalog access is universal; account lifecycle, tickets and concurrent slots still apply.
+function withAllActivations(plan) {
+  return {...plan,
+    features: {...plan.features, portal_access: true, template_games: true, interactive_activations: true},
+    limits: {...plan.limits, allowed_interactive_activation_types: null, activation_types_month: null,
+      active_interactive_activations: plan.limits.active_interactive_activations === null
+        ? null : Math.max(Number(plan.limits.active_interactive_activations) || 0, isFreeProgram(plan.code) ? 2 : 1)},
+  };
+}
+for (const [code, plan] of Object.entries(PLAN_CATALOG)) {
+  PLAN_CATALOG[code] = withAllActivations(plan);
+  PLAN_CATALOG[code].included = ['Todos los juegos y activaciones del catálogo', ...(plan.included || [])];
+}
+
 function normalizePlanCode(value) {
   const code = String(value || "").trim().toUpperCase();
   if (code === "ENTERPRISE") return PLAN_CODES.GLOBAL;
@@ -1095,7 +1109,7 @@ function subscriptionLifecycle(row = {}, plan = PLAN_CATALOG[PLAN_CODES.PREPAID_
   }
 
   if (plan.category !== "subscription") {
-    const portalAccessAllowed = ["ticket_base", "growth_temporal"].includes(plan.category)
+    const portalAccessAllowed = ["ticket_base", "growth_temporal", "prepaid"].includes(plan.category)
       ? (row.portal_status || row.subscription_status || "ACTIVE") === "ACTIVE"
       : false;
     return {
@@ -1209,7 +1223,7 @@ function planFromBusiness(row = {}) {
     const limits=Object.fromEntries(Object.keys(plan.limits||{}).map(key=>[key,null]));
     plan={...plan,name:'Demo Qori · acceso completo',features,limits,monthly_price_cop:0,access_summary:'Empresa compartida de práctica con datos ficticios. Sin valor comercial.'};
   }
-  plan = require('./subscriptionAddons').applyAddons(plan, row);
+  plan = withAllActivations(require('./subscriptionAddons').applyAddons(plan, row));
   const lifecycle = subscriptionLifecycle(row, plan);
   const growthExpiresAt = row.growth_expires_at || row.settings?.access?.growth_expires_at || null;
   const growthStartedAt = row.growth_started_at || row.settings?.access?.growth_started_at || null;

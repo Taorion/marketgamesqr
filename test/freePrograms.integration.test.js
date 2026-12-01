@@ -19,7 +19,7 @@ test('Free programs: actual registration, API isolation, concurrent quotas and p
    const payload={free_program:p.code,company_name:'Programa QA '+uuid(),contact_name:'QA Responsable',email:uuid()+'@example.test',nit:uuid(),phone:'3100000000',city:'Bogotá',address:'Calle QA',password:'PruebaLocal!2026',password_confirm:'PruebaLocal!2026',terms_accepted:true,privacy_accepted:true};
    const r=await api('/api/pense-en-ti/signup',null,payload);assert.equal(r.status,200,JSON.stringify(r));
    const b=(await query('select * from businesses where id=$1',[r.data.business_id])).rows[0],u=(await query('select * from app_users where business_id=$1',[b.id])).rows[0];accounts[p.code]={b,u,payload};
-   const plan=planFromBusiness(b);assert.equal(plan.code,p.code);assert.equal(plan.free_program,true);assert.equal(plan.portal_access_allowed,true);assert.equal(plan.features.stamp_cards,p.code==='SELLOS_GRATIS');assert.equal(plan.features.interactive_activations,p.code==='ACTIVACIONES_GRATIS');assert.equal(plan.features.product_gifts,p.code==='PENSE_EN_TI');assert.equal(plan.features.gift_cards,p.code==='UN_REGALO_PERSONAL');assert.equal(plan.limits.gift_inventory_products,5);
+   const plan=planFromBusiness(b);assert.equal(plan.code,p.code);assert.equal(plan.free_program,true);assert.equal(plan.portal_access_allowed,true);assert.equal(plan.features.stamp_cards,p.code==='SELLOS_GRATIS');assert.equal(plan.features.interactive_activations,true);assert.equal(plan.features.product_gifts,p.code==='PENSE_EN_TI');assert.equal(plan.features.gift_cards,p.code==='UN_REGALO_PERSONAL');assert.equal(plan.limits.gift_inventory_products,5);
    assert.equal((await query('select qr_balance from business_qr_credit_accounts where business_id=$1',[b.id])).rows[0].qr_balance,p.tickets);assert.equal((await query('select * from qori_giftcard_credit_accounts where business_id=$1',[b.id])).rowCount,p.code==='UN_REGALO_PERSONAL'?1:0);
    assert.equal(r.data.portal_url,'/empresa/?view='+p.view);
   }
@@ -34,7 +34,7 @@ test('Free programs: actual registration, API isolation, concurrent quotas and p
     const r=await api(path,u);assert.equal(r.status,200,path+JSON.stringify(r));if(path.endsWith('/offers'))assert.ok(r.data.packages.every(p=>p.kind!=='GIFTCARDS'));
    }
    for(const path of ['/api/business/sales','/api/business/contacts/feed','/api/business/customer/relationships','/api/business/qr/batches','/api/business/quotes','/api/business/rms-machine'])assert.equal((await api(path,u)).status,403,path);
-   for(const [code,path] of [['SELLOS_GRATIS','/api/business/stamp-cards/context'],['ACTIVACIONES_GRATIS','/api/business/interactive-activations'],['PENSE_EN_TI','/api/business/customer/courtesies']])assert.equal((await api(path,u)).status,code===b.plan_code?200:403,path+' '+b.plan_code);
+   for(const [code,path] of [['SELLOS_GRATIS','/api/business/stamp-cards/context'],['ACTIVACIONES_GRATIS','/api/business/interactive-activations'],['PENSE_EN_TI','/api/business/customer/courtesies']])assert.equal((await api(path,u)).status,code==='ACTIVACIONES_GRATIS'||code===b.plan_code?200:403,path+' '+b.plan_code);
    assert.equal((await api('/api/business/reward-passes',u)).status,b.plan_code==='UN_REGALO_PERSONAL'?200:403);
    assert.equal((await api('/api/qr/generate',u,{})).status,403);
    assert.equal((await api('/api/business/customer/publications',u,{kind:'AFFILIATION'})).status,403);
@@ -56,7 +56,9 @@ test('Free programs: actual registration, API isolation, concurrent quotas and p
  await t.test('one stamp program; rewards fail without tickets and debit purchased balance exactly once',async()=>{
   const {b,u}=accounts.SELLOS_GRATIS;const results=await Promise.allSettled([stamps.saveProgram(b.id,u.id,rules),stamps.saveProgram(b.id,u.id,rules)]);assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
   const p=results.find(r=>r.status==='fulfilled').value;const {member}=await stamps.enroll(b.id,u.id,{program_id:p.id,name:'Cliente QA',document_id:uuid(),consent:true});
-  await stamps.manualStamp(b.id,u.id,member.id,{reference:uuid(),note:'Visita verificada'});await stamps.manualStamp(b.id,u.id,member.id,{reference:uuid(),note:'Visita verificada'});
+  const product=(await query("select id from business_inventory_products where business_id=$1 and status='ACTIVE' limit 1",[b.id])).rows[0];
+  const purchase={inventory_product_id:product.id,quantity:1,sale_amount:8000,payment_method:'CASH'};
+  await stamps.manualStamp(b.id,u.id,member.id,{reference:uuid(),note:'Visita verificada',purchase});await stamps.manualStamp(b.id,u.id,member.id,{reference:uuid(),note:'Visita verificada',purchase});
   const cycle=(await query('select * from stamp_cycles where member_id=$1',[member.id])).rows[0];await assert.rejects(()=>stamps.claim(member.public_token,cycle.id));
   await query('update business_qr_credit_accounts set qr_balance=2,qr_purchased_total=2 where business_id=$1',[b.id]);
   const claimed=await Promise.all([stamps.claim(member.public_token,cycle.id),stamps.claim(member.public_token,cycle.id)]);assert.equal(claimed[0].ticket_code,claimed[1].ticket_code);
@@ -74,7 +76,7 @@ test('Free programs: actual registration, API isolation, concurrent quotas and p
   assert.equal((await api(path+a.id,u,{status:'active'},'PATCH')).status,403);
   assert.equal((await query("select count(*)::int n from interactive_activations where company_id=$1 and status='active'",[b.id])).rows[0].n,2);
  });
- await t.test('activation reward requires purchased tickets, retries debit once, and wrong free plan cannot run it',async()=>{
+ await t.test('activation reward requires purchased tickets, retries debit once, and changing free program preserves participation',async()=>{
   const {b}=accounts.ACTIVACIONES_GRATIS;const a=(await query("select * from interactive_activations where company_id=$1 and status='active' limit 1",[b.id])).rows[0];
   const start=await activations.startInteractiveParticipant(a.public_slug,{}),body={participant_id:start.participant.id,game_session_token:start.game_session_token,answers:{}};
   await assert.rejects(()=>activations.completeInteractiveParticipant(a.public_slug,body),/tickets|saldo|credit|agotado/i);
@@ -82,7 +84,7 @@ test('Free programs: actual registration, API isolation, concurrent quotas and p
   const rewards=await Promise.allSettled([activations.completeInteractiveParticipant(a.public_slug,body),activations.completeInteractiveParticipant(a.public_slug,body)]);assert.equal(rewards.filter(r=>r.status==='fulfilled'&&r.value.rewarded).length,1);assert.match(rewards.find(r=>r.status==='rejected').reason.message,/ya fue cerrada/);
   assert.equal((await query('select qr_balance from business_qr_credit_accounts where business_id=$1',[b.id])).rows[0].qr_balance,1);
   await query("update businesses set plan_code='PENSE_EN_TI' where id=$1",[b.id]);
-  try{await assert.rejects(()=>activations.startInteractiveParticipant(a.public_slug,{}),/programa actual/);}finally{await query("update businesses set plan_code='ACTIVACIONES_GRATIS' where id=$1",[b.id]);}
+  try{assert.ok((await activations.startInteractiveParticipant(a.public_slug,{})).participant.id);}finally{await query("update businesses set plan_code='ACTIVACIONES_GRATIS' where id=$1",[b.id]);}
  });
  await t.test('each free program publishes only its own benefits to Customer',async()=>{
   for(const [code,{b,u}] of Object.entries(accounts)){
@@ -93,7 +95,7 @@ test('Free programs: actual registration, API isolation, concurrent quotas and p
    const resource=kind==='PRODUCT'?catalog.data.products[0]:kind==='STAMP'?catalog.data.stamps[0]:catalog.data.activities[0];assert.ok(resource);
    const body={kind,resource_id:resource.id,title:'Beneficio de QA',status:'PUBLISHED',...(kind==='PRODUCT'?{product_price:'8000',product_terms:'Un producto de regalo sin costo adicional.',payment_instructions:'Paga directamente en caja.',product_valid_days:30}:{})};
    const published=await api('/api/business/customer/publications',u,body);assert.equal(published.status,200,JSON.stringify(published));
-   assert.equal((await api('/api/business/customer/publications',u,{...body,kind:kind==='STAMP'?'ACTIVITY':'STAMP'})).status,403);
+   assert.equal((await api('/api/business/customer/publications',u,{...body,kind:'AFFILIATION'})).status,403);
   }
  });
  await t.test('Pensé en ti courtesy consumes initial tickets and preserves stock ownership',async()=>{

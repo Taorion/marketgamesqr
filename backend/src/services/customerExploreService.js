@@ -111,7 +111,7 @@ async function publish(user,data){
   const b=(await db.query('select * from businesses where id=$1 and is_active',[user.business_id])).rows[0];
   if(!b||!planFromBusiness(b).portal_access_allowed)throw forbidden('Activa tu cuenta Qori Empresa para publicar.');
   const plan=planFromBusiness(b);
-  if(plan.free_program&&data.kind!==require('./freeProgramPolicy').publicationKind(plan.code))throw forbidden('Publica únicamente beneficios de tu programa gratuito.');
+  if(plan.free_program&&!require('./freeProgramPolicy').publicationAllowed(plan.code,data.kind))throw forbidden('Publica únicamente beneficios de tu programa gratuito.');
   if(data.kind==='ACTIVITY'&&!(await db.query('select 1 from interactive_activations where id=$1 and company_id=$2',[data.resource_id,user.business_id])).rowCount)throw notFound('Actividad no encontrada.');
   if(data.kind==='STAMP'&&!(await db.query('select 1 from stamp_programs where id=$1 and business_id=$2',[data.resource_id,user.business_id])).rowCount)throw notFound('Programa no encontrado.');
   if(data.kind==='PRODUCT'&&!(await db.query("select 1 from business_inventory_products where id=$1 and business_id=$2 and status='ACTIVE' and currency='COP'",[data.resource_id,user.business_id])).rowCount)throw notFound('Producto no encontrado.');
@@ -157,7 +157,7 @@ async function decideRequest(user,id,data){
   if(!r)throw notFound();if(r.state==='INVITED'&&data.action==='INVITE')return {ok:true,existing:true};if(r.state!=='PENDING')throw badRequest('La solicitud ya fue atendida.');
   let invitation=null;
   if(data.action==='INVITE'){
-     if(user.free_program_code&&r.kind!==require('./freeProgramPolicy').publicationKind(user.free_program_code))throw forbidden('Esta solicitud no corresponde a tu programa gratuito.');
+     if(user.free_program_code&&!require('./freeProgramPolicy').publicationAllowed(user.free_program_code,r.kind))throw forbidden('Esta solicitud no corresponde a tu programa gratuito.');
    if(!data.identity_checked)throw badRequest('Verifica la identidad y el documento antes de vincular registros.');
    invitation=(await network.send(user,{request_id:r.id,public_id:r.public_id,kind:r.kind,resource_id:r.resource_id,document_id:r.document_id,identity_checked:true,message:data.message||'Confirmamos tu solicitud. Acepta la invitación para incorporar tu tarjeta.',terms:''},{client:db})).invitation;
   }

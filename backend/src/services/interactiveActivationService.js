@@ -1649,7 +1649,6 @@ async function lockActivationBySlug(client, slug) {
 }
 
 function assertActivationOpen(activation) {
-  if (!activation.business_is_demo && require('./freeProgramPolicy').isFreeProgram(activation.business_plan_code) && activation.business_plan_code !== 'ACTIVACIONES_GRATIS') throw badRequest('Esta activación no está disponible en el programa actual del negocio.');
   if (activation.status !== "active") throw badRequest("Esta activacion no esta activa.");
   const now = new Date();
   if (activation.starts_at && new Date(activation.starts_at) > now) throw badRequest("Esta activacion aun no ha iniciado.");
