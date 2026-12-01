@@ -1890,6 +1890,9 @@ async function getClaimDetails(tokenInput) {
     };
   }
 
+  if (qr.ticket_metadata?.activation_type === 'PRIVATE_INVITATION') {
+    return { status: qr.status, allowed: false, personal_invitation_url: require('./personalInvitationService').invitationUrl(qr.token) };
+  }
   if (qr.expires_at && new Date(qr.expires_at) <= new Date() && !["REDEEMED", "CANCELLED"].includes(qr.status)) {
     await query("update qr_codes set status = 'EXPIRED' where id = $1 and status not in ('REDEEMED', 'EXPIRED', 'CANCELLED')", [qr.id]);
     qr.status = "EXPIRED";

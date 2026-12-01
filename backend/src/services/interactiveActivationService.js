@@ -1,5 +1,6 @@
 const QRCode = require("qrcode");
 const invitationPolicy = require("./privateInvitationPolicy");
+const personalInvitation = require("./personalInvitationService");
 const { query, withTransaction } = require("../config/db");
 const { env } = require("../config/env");
 const { badRequest, notFound } = require("../utils/http");
@@ -235,6 +236,10 @@ function normalizeBenefitFulfillment(value = {}) {
 }
 
 async function buildInteractiveBrandedQrDataUrl({ validatorUrl, activation, reward }) {
+  if (activation.activation_type === 'PRIVATE_INVITATION') return personalInvitation.invitationQrImage({
+    url: personalInvitation.invitationUrl(new URL(validatorUrl).searchParams.get('token')),
+    settings: activation.business_settings || {}, businessName: activation.business_name, title: activation.title,
+  });
   const brand = brandStyle(activation.business_settings || {});
   const qrImage = await QRCode.toDataURL(validatorUrl, {
     type: "image/png",
@@ -1266,7 +1271,8 @@ async function communicationAttribution(client, activation, token, source = "soc
   return effort.rowCount ? { ...effort.rows[0], tracking_source: "acquisition" } : null;
 }
 
-function buildBenefitUrl(token) {
+function buildBenefitUrl(token, activation) {
+  if (activation?.activation_type === "PRIVATE_INVITATION") return personalInvitation.invitationUrl(token);
   return new URL(`/claim/${encodeURIComponent(token)}`, publicAppBaseUrl()).toString();
 }
 function communicationAttributionMetadata(attribution) {
@@ -1506,6 +1512,7 @@ async function completeInteractiveParticipant(slug, body, {client:transactionCli
         participant: { id: participant.id, status, score, result_profile: resultProfile || null },
         diagnostic_result: diagnosticResult,
         invitation_access: invitationAccess,
+        personal_invitation_url: await personalInvitation.ensureInvitationReceipt(client, activation, participant),
         rewarded: false,
         ...(scratchOutcome ? {
           scratch_result: {
@@ -1555,6 +1562,7 @@ async function completeInteractiveParticipant(slug, body, {client:transactionCli
       participant: { id: participant.id, status: "rewarded", score, result_profile: resultProfile || null },
       diagnostic_result: diagnosticResult,
       invitation_access: invitationAccess,
+      personal_invitation_url: invitationAccess ? (reward.benefit_url || await personalInvitation.ensureInvitationReceipt(client, activation, participant)) : undefined,
       rewarded: true,
       message: invitationAccess ? "Invitación confirmada. Tu QR y los accesos disponibles están listos." : fulfillment.mode === "ECOMMERCE_CODE"
         ? "Beneficio generado. Tu codigo ecommerce esta listo para usar en la tienda online."
@@ -1639,7 +1647,7 @@ async function existingRewardResponseForIdentity(client, activation, body, allow
     reward,
     qr_code: { id: reward.qr_code_id, token: reward.qr_token_value || reward.qr_token, status: reward.qr_status },
     validator_url: validatorUrl,
-    benefit_url: buildBenefitUrl(reward.qr_token_value || reward.qr_token),
+    benefit_url: buildBenefitUrl(reward.qr_token_value || reward.qr_token, activation),
     qr_image_data_url: await buildInteractiveBrandedQrDataUrl({ validatorUrl, activation, reward }),
     credit_account: null,
     digital_asset: digitalAsset,
@@ -3020,7 +3028,7 @@ async function generateInteractiveRewardQr(client, activation, participant, rewa
     qr_code: qr,
     credit_account: mapPublicCreditAccount(creditAccount),
     validator_url: validatorUrl,
-    benefit_url: buildBenefitUrl(token),
+    benefit_url: buildBenefitUrl(token, activation),
     qr_image_data_url: await buildInteractiveBrandedQrDataUrl({ validatorUrl, activation, reward }),
   };
 }

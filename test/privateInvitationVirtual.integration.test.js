@@ -25,6 +25,30 @@ test('virtual invitation registration protects links and issues guest QR',async 
  server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base='http://127.0.0.1:'+server.address().port;
  const meeting='https://meet.google.com/private-qa-secret',page='https://example.test/material-private';
  const path=await activation({modality:'VIRTUAL',meeting_url:meeting,page_url:page,time:'17:30'});
+ await t.test('personal page survives repeated opens, old benefit links and QR scans without issuing another ticket',async()=>{
+  const body=person(),done=await api(path+'/complete',body);assert.equal(done.status,201,JSON.stringify(done.data));
+  const url=new URL(done.data.personal_invitation_url),token=url.pathname.split('/').pop();assert.match(url.pathname,/^\/invitacion\/[A-Za-z0-9_-]{43}$/);assert.equal(done.data.benefit_url,done.data.personal_invitation_url);
+  const balance=(await query('select qr_balance from business_qr_credit_accounts where business_id=$1',[business.id])).rows[0].qr_balance;
+  for(let i=0;i<2;i++){const response=await fetch(base+'/api/public/invitations/'+token);assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/no-store/);const receipt=await response.json();assert.equal(receipt.attendee_name,body.name);assert.equal(receipt.event.meeting_url,meeting);assert.equal(receipt.event.date,'2026-12-15');assert.equal(receipt.personal_invitation_url,url.href);assert.ok(!JSON.stringify(receipt).includes(body.email));assert.ok(!JSON.stringify(receipt).includes(body.document));}
+  assert.equal((await query('select qr_balance from business_qr_credit_accounts where business_id=$1',[business.id])).rows[0].qr_balance,balance);
+  assert.equal((await api('/api/public/claim/'+token)).data.personal_invitation_url,url.href);
+  const image=Buffer.from(done.data.qr_image_data_url.split(',')[1],'base64'),{data,info}=await require('sharp')(image).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const decoded=require('jsqr')(new Uint8ClampedArray(data),info.width,info.height);assert.ok(decoded,'QR must decode');assert.equal(decoded.data,url.href);
+  assert.equal(require('../backend/src/utils/token').normalizeToken(decoded.data),token,'Validator still recognizes the canonical QR token');
+  const landing=await fetch(base+url.pathname);assert.equal(landing.status,200);assert.match(await landing.text(),/Tu invitación personal/);assert.equal(landing.headers.get('referrer-policy'),'no-referrer');
+  await query("update qr_codes set status='CANCELLED' where token=$1",[token]);const cancelled=(await api('/api/public/invitations/'+token)).data;assert.equal(cancelled.status,'UNAVAILABLE');assert.equal(cancelled.event.meeting_url,null);assert.equal(cancelled.qr_image_data_url,null);
+  await query("update qr_codes set status='ACTIVE',expires_at=now()-interval '1 minute' where token=$1",[token]);assert.equal((await api('/api/public/invitations/'+token)).data.status,'EXPIRED');
+ });
+ await t.test('unknown and unfinished receipt tokens never expose event access',async()=>{
+  assert.equal((await api('/api/public/invitations/'+crypto.randomBytes(32).toString('base64url'))).status,404);
+  assert.equal((await api('/api/public/invitations/'+uuid())).status,404);
+  const started=await api(path+'/participants',person());assert.equal(started.status,201);const receipt=await api('/api/public/invitations/'+started.data.game_session_token);assert.equal(receipt.status,404);assert.ok(!JSON.stringify(receipt.data).includes(meeting));
+ });
+ await t.test('confirmed invitations without an award also retain a private receipt',async()=>{
+  const p=await activation({modality:'VIRTUAL',meeting_url:meeting});await query("update interactive_activations set reward_mode='manual_approval' where public_slug=$1",[p.split('/').pop()]);
+  const done=await api(p+'/complete',person());assert.equal(done.status,201);assert.equal(done.data.rewarded,false);const token=new URL(done.data.personal_invitation_url).pathname.split('/').pop();
+  const receipt=await api('/api/public/invitations/'+token);assert.equal(receipt.status,200,JSON.stringify(receipt.data));assert.equal(receipt.data.event.meeting_url,meeting);assert.ok(receipt.data.qr_image_data_url);
+ });
  await t.test('public GET and participant start never expose event links',async()=>{
   const publicData=await api(path);assert.equal(publicData.status,200);assert.equal(publicData.data.activation.interaction_config.event.has_links,true);
   assert.ok(!JSON.stringify(publicData.data).includes(meeting));assert.ok(!JSON.stringify(publicData.data).includes(page));

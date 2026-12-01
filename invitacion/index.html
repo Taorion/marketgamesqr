@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+  <title>Tu invitación personal · Qori</title>
+  <link rel="icon" href="/img/qori-favicon.png">
+  <link rel="stylesheet" href="/invitacion/styles.css?v=personal-20261201">
+</head>
+<body>
+  <main id="invitation" aria-busy="true">
+    <header class="brand"><img id="logo" alt="" hidden><span id="business">Tu invitación personal</span><span class="private-label">Acceso personal</span></header>
+    <p id="status" role="status">Preparando tu invitación…</p>
+    <div id="content" hidden>
+      <div class="invitation-grid">
+        <section class="event-panel">
+          <span class="eyebrow" id="modality">Invitación confirmada</span>
+          <h1 id="title"></h1>
+          <p class="greeting">Preparada para <strong id="attendee"></strong></p>
+          <dl class="event-details"><div><dt>Fecha</dt><dd id="date"></dd></div><div id="timeRow" hidden><dt>Hora</dt><dd id="time"></dd></div><div id="placeRow" hidden><dt>Lugar</dt><dd id="place"></dd></div></dl>
+          <div class="event-actions" id="eventActions"><a id="meeting" class="button primary" target="_blank" rel="noopener noreferrer" hidden>Entrar a la reunión ↗</a><a id="page" class="button secondary" target="_blank" rel="noopener noreferrer" hidden>Ver página del evento ↗</a></div>
+          <p class="hint" id="eventHint">Los enlaces se abren en una pestaña nueva.</p>
+          <section class="save-panel" aria-labelledby="saveTitle"><span class="eyebrow">Tenla a mano</span><h2 id="saveTitle">Esta es tu página para volver al evento.</h2><p id="saveHint">Conserva el enlace o descarga tu invitación. No necesitas crear una cuenta.</p>
+            <div class="save-actions"><button id="copy" type="button" class="button primary">Copiar mi enlace</button><button id="share" type="button" class="button secondary">Compartir mi invitación</button><button id="calendar" type="button" class="text-button">Guardar en mi calendario</button></div>
+            <p id="actionStatus" role="status" aria-live="polite"></p><input id="copyFallback" aria-label="Tu enlace personal para copiar" readonly hidden>
+          </section>
+        </section>
+        <aside class="ticket-panel" aria-label="Tu invitación QR"><div class="ticket-image"><img id="qr" alt="Tu invitación personal con código QR" hidden></div><a id="download" class="button secondary" download="mi-invitacion-qori.png" hidden>Descargar invitación</a><p>Al escanear este QR vuelves a tu página personal.</p></aside>
+      </div>
+      <footer><p>Este enlace abre tu invitación personal. Compártelo únicamente con quien quieras dar acceso.</p><a id="another" href="#">Registrar a otra persona</a></footer>
+    </div>
+  </main>
+  <aside class="customer-suggestion"><strong>Qori Customer es opcional.</strong><p>Puedes organizar tus beneficios y finanzas en una cuenta gratuita. Tu invitación funciona sin registrarte en Customer.</p><a href="/customer/" target="_blank" rel="noopener noreferrer">Conocer Qori Customer</a></aside>
+  <script src="/invitacion/app.js?v=personal-20261201" defer></script>
+</body></html>

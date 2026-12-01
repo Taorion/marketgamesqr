@@ -47,6 +47,10 @@ router.post("/product-preferences/qr", publicActionLimit, createProductPreferenc
 router.post("/campaigns/:businessSlug/:campaignSlug/lead-qr", publicActionLimit, createPublicCampaignLeadQr);
 router.get("/trivias/:slug", publicReadLimit, publicReadCache, publicGetTrivia);
 router.post("/trivias/:slug/attempts", publicActionLimit, publicSubmitTrivia);
+router.get('/invitations/:token', publicReadLimit, async (req,res,next) => {
+  res.set({'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'});
+  try { res.json(await require('../services/personalInvitationService').getPersonalInvitation(req.params.token)); } catch(error) { next(error); }
+});
 router.get("/activations/:slug", publicReadLimit, publicReadCache, publicGetInteractiveActivation);
 router.post("/activations/:slug/participants", publicActionLimit, publicStartInteractiveActivation);
 router.post("/activations/:slug/complete", publicActionLimit, publicCompleteInteractiveActivation);

@@ -252,6 +252,10 @@ function renderStatus(data) {
 async function loadClaim() {
   try {
     const data = await api(`/api/public/claim/${encodeURIComponent(token)}`);
+    if (data.personal_invitation_url) {
+      const target = new URL(data.personal_invitation_url, location.origin);
+      if (target.origin === location.origin && /^\/invitacion\/[A-Za-z0-9_-]{43}$/.test(target.pathname)) { location.replace(target.href); return; }
+    }
     renderStatus(data);
   } catch (error) {
     claimMessage.textContent = error.message;
@@ -280,6 +284,10 @@ claimForm.addEventListener("submit", async (event) => {
         metadata: { contact_consent_confirmed: Boolean(contactConsentInput?.checked) },
       }),
     });
+    if (data.personal_invitation_url) {
+      const target = new URL(data.personal_invitation_url, location.origin);
+      if (target.origin === location.origin && /^\/invitacion\/[A-Za-z0-9_-]{43}$/.test(target.pathname)) { location.replace(target.href); return; }
+    }
     renderStatus(data);
   } catch (error) {
     resultBlock.classList.remove("hidden");

@@ -505,10 +505,24 @@ function syncCaptureRequirements(activation) {
   renderCustomFormFields(activation);
 }
 
+function personalInvitationPath(value) {
+  try { const url = new URL(value, location.origin); return url.origin === location.origin && /^\/invitacion\/[A-Za-z0-9_-]{43}$/.test(url.pathname) ? url.pathname : null; } catch { return null; }
+}
+function rememberPersonalInvitation(data) {
+  const target = personalInvitationPath(data.personal_invitation_url);
+  if (!target) return null;
+  try { localStorage.setItem('qori-personal-invitation:' + currentActivation.public_slug, target); } catch {}
+  return target;
+}
 async function loadActivation() {
   try {
     const slug = slugFromPath();
     if (!slug) throw new Error("Link de activacion incompleto.");
+    try {
+      const key='qori-personal-invitation:' + slug;
+      if (new URLSearchParams(location.search).get('nueva') === '1') localStorage.removeItem(key);
+      else { const saved = personalInvitationPath(localStorage.getItem(key)); if(saved){location.replace(saved);return;} }
+    } catch {}
     const data = await api(`/api/public/activations/${encodeURIComponent(slug)}`);
     renderActivation(data.activation);
     if (currentActivation.activation_type === 'QORI_SUMMIT' && activationCollectsParticipantData()) {
@@ -4234,7 +4248,9 @@ async function completeActivation(payload = {}, isCurrent = () => true) {
     if (!isCurrent()) return;
     experienceStage.classList.add("hidden");
     setStatus(data.message, data.rewarded ? "success" : "info");
+    const personalPath = rememberPersonalInvitation(data);
     await renderResult(data, isCurrent);
+    if (personalPath && isCurrent()) location.assign(personalPath);
   } catch (error) {
     if (!isCurrent()) return;
     setStatus(error.message, "error");
@@ -4249,7 +4265,7 @@ async function renderResult(data, isCurrent = () => true) {
   const fulfillment = benefitFulfillmentFromResult(data);
   const isEcommerceReward = fulfillment.mode === "ECOMMERCE_CODE";
   const isDigitalAssetReward = fulfillment.mode === "DIGITAL_ASSET";
-  const benefitUrl = !isDigitalAssetReward ? String(data.benefit_url || "") : "";
+  const benefitUrl = !isDigitalAssetReward ? String(data.personal_invitation_url || data.benefit_url || "") : "";
   const rewardQrDataUrl = data.rewarded && !isDigitalAssetReward ? await ticketImageDataUrlForBrowser(data.qr_image_data_url) : "";
   if (!isCurrent()) return;
   const diagnostic = data.diagnostic_result;
@@ -4291,7 +4307,7 @@ async function renderResult(data, isCurrent = () => true) {
     </div>
     <div class="ticket-actions">
       <button class="submit-button" type="button" id="copyEcommerceCodeButton">Copiar codigo</button>
-      ${benefitUrl ? '<button class="submit-button secondary" type="button" data-copy-benefit-link>Copiar link del beneficio</button>' : ""}
+      ${benefitUrl ? `<button class="submit-button secondary" type="button" data-copy-benefit-link>${data.invitation_access ? 'Copiar enlace de mi invitación' : 'Copiar link del beneficio'}</button>` : ""}
     </div>
   ` : data.rewarded ? `
     ${diagnosticMarkup}
@@ -4303,7 +4319,7 @@ async function renderResult(data, isCurrent = () => true) {
     <img src="${escapeHtml(rewardQrDataUrl)}" alt="Beneficio QR" id="rewardQrImage">
     <div class="ticket-actions">
       <button class="submit-button" type="button" id="downloadRewardQrButton">Descargar QR</button>
-      ${benefitUrl ? '<button class="submit-button secondary" type="button" data-copy-benefit-link>Copiar link del beneficio</button>' : ""}
+      ${benefitUrl ? `<button class="submit-button secondary" type="button" data-copy-benefit-link>${data.invitation_access ? 'Copiar enlace de mi invitación' : 'Copiar link del beneficio'}</button>` : ""}
     </div>
   ` : data.invitation_access ? `` : scratchResult ? `
     <div class="result-copy">
@@ -4329,6 +4345,7 @@ async function renderResult(data, isCurrent = () => true) {
       <p>${escapeHtml(formatPrivateInvitationDate(access.date))}${access.time ? ` · ${escapeHtml(access.time)} (${escapeHtml(access.timezone)})` : ''}</p>
       ${access.location ? `<p>${escapeHtml(access.location)}</p>` : ''}
       <div class="invitation-access-actions">
+        ${personalInvitationPath(data.personal_invitation_url) ? `<a class="submit-button" href="${escapeHtml(data.personal_invitation_url)}">Abrir mi invitación personal</a>` : ''}
         ${meeting ? `<a class="submit-button" href="${escapeHtml(meeting)}" target="_blank" rel="noopener noreferrer">Entrar a la reunión ↗</a>` : ''}
         ${page ? `<a class="ghost-button" href="${escapeHtml(page)}" target="_blank" rel="noopener noreferrer">${escapeHtml(access.page_label || 'Ver página del evento')} ↗</a>` : ''}
       </div><p class="invitation-access-note">${meeting || page ? 'Conserva estos enlaces para el día del evento. Se abrirán en una pestaña nueva.' : 'Conserva tu invitación y revisa las indicaciones del organizador.'}</p>

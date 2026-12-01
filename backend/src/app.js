@@ -349,6 +349,11 @@ app.get(['/jugar/guardias-y-rufianes','/jugar/guardias-y-rufianes/'],(_req,res)=
 app.use("/captura", express.static(path.join(__dirname, "../..", "captura")));
 app.use("/smart-catalog", express.static(path.join(__dirname, "../..", "smart-catalog")));
 app.use("/vendor/jsqr", express.static(path.dirname(require.resolve("jsqr"))));
+app.use('/invitacion', express.static(path.join(projectRoot, 'invitacion'), {setHeaders(res,file){setUtf8StaticHeaders(res,file);res.set('Cache-Control','no-cache');}}));
+app.get('/invitacion/:token', (_req,res) => {
+  res.set({'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'});
+  res.sendFile('index.html', {root:path.join(projectRoot,'invitacion')});
+});
 app.get("/claim/:token", (_req, res) => {
   res.sendFile('index.html', { root: path.join(projectRoot, 'claim') });
 });
