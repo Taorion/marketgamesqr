@@ -1,8 +1,11 @@
+const SUPPORT_SESSION_ID = new URLSearchParams(window.location.search).get('support');
+const SUPPORT_MODE = Boolean(SUPPORT_SESSION_ID);
+const PORTAL_SESSION_STORAGE = SUPPORT_MODE ? window.sessionStorage : window.localStorage;
 const SELLER_DEMO_MODE = new URLSearchParams(window.location.search).get('demo') === '1';
-const SESSION_KEY = SELLER_DEMO_MODE ? 'qori_demo_portal_session_v1' : "qr_business_portal_session_v1";
+const SESSION_KEY = SUPPORT_MODE ? 'qori_support_portal_session:' + SUPPORT_SESSION_ID : SELLER_DEMO_MODE ? 'qori_demo_portal_session_v1' : "qr_business_portal_session_v1";
 const PORTAL_ACCESS_COOKIE = SELLER_DEMO_MODE ? 'qori_demo_portal_access' : "qori_portal_access";
 const loginPanel = document.getElementById("loginPanel");
-const VALIDATOR_SESSION_KEY = SELLER_DEMO_MODE ? 'qori_demo_validator_session_v1' : "universal_qr_validator_session_v1";
+const VALIDATOR_SESSION_KEY = SUPPORT_MODE ? 'qori_support_validator_session:' + SUPPORT_SESSION_ID : SELLER_DEMO_MODE ? 'qori_demo_validator_session_v1' : "universal_qr_validator_session_v1";
 const APP_VERSION = "empresa-20260910-qori-public-links-v472";
 const PORTAL_ASSET_COMPATIBILITY_MARKERS = "validator-inventory-sale-v513-20260928 validator-customer-search-v512-20260928 empresa-20260822-activation-calculator-branches-premium-v325 attributed-sales-command-v368 sellers-qori-v386 sellers-qori-v387 gos-intelligence-reliable-v389-20260828 risk-none-initial-result-v396-20260829 rms-sale-multiproduct-history-v397-20260829 risk-none-explicit-selection-v398-20260829 risk-destination-handoff-v399-20260829 risk-benefit-handoff-v400-20260829 risk-product-benefit-scope-v401-20260829 recycling-premium-command-v402-20260829 risk-station-fast-v403-20260829 risk-products-fast-v404-20260829 risk-products-live-v405-20260829 risk-query-source-pruning-v407-20260829 risk-direct-state-read-v408-20260829 risk-responsive-feedback-v409-20260829 risk-isolated-binding-v410-20260829 risk-prepare-search-v411-20260829 risk-ticket-fast-v412-20260830 risk-ticket-without-qr-v413-20260830 risk-preparation-handoff-v414-20260830 risk-workbench-v415-20260830 risk-command-v419-20260830 risk-premium-v424-20260830 evaluation-premium-v425-20260830 evaluation-precision-v426-20260830 evaluation-startup-hotfix-v427-20260830 recycling-atomic-handoff-v428-20260830 rms-station-consistency-v429-20260902 rms-definitive-loading-v430-20260902 portal-live-refresh-v431-20260902 contact-promotion-v435-20260905 empresa-20260905-activation-layout-v436 activation-layout-v436-20260905 activation-full-editor-v437-20260907 spin-card-delivery-v453-20260909 rms-rich-station-summary-v470-20260910 pano-ingles-affiliate-card-v471-20260910 qori-public-links-v472-20260910 pano-ingles-affiliate-card-v473-20260910 empresa-20260909-activation-status-filters-v467 validator-beneficiary-v477-20260911";
 const APP_VERSION_KEY = "qr_business_portal_app_version";
@@ -3599,11 +3602,13 @@ function isSessionExpired(value, skewMs = 30_000) {
 }
 
 function clearPortalAccessCookie() {
+  if (SUPPORT_MODE) return;
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `${PORTAL_ACCESS_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
 }
 
 function syncPortalAccessCookie(value) {
+  if (SUPPORT_MODE) return;
   const token = String(value?.token || "");
   const expiresAt = sessionExpiresAt(value);
   if (!token || !expiresAt || expiresAt <= Date.now()) {
@@ -3652,6 +3657,7 @@ function removeSessionStorageByPredicate(predicate) {
 }
 
 function clearBusinessScopedStorage(businessId = "", options = {}) {
+  if (SUPPORT_MODE) return;
   const id = String(businessId || "").trim();
   const clearAll = options.all === true || !id;
   removeLocalStorageByPredicate((key) => {
@@ -3700,6 +3706,7 @@ function clearPortalCacheStorage() {
 }
 
 function clearPortalBrowserStorage(options = {}) {
+  if (SUPPORT_MODE) { PORTAL_SESSION_STORAGE.removeItem(SESSION_KEY); PORTAL_SESSION_STORAGE.removeItem(VALIDATOR_SESSION_KEY); return; }
   const preservePreferences = options.preservePreferences !== false;
   const preserved = new Set(preservePreferences ? [THEME_KEY, "marketgames_portal_light_mode"] : []);
   removeLocalStorageByPredicate((key) => isPortalStorageKey(key) && !preserved.has(key));
@@ -3725,7 +3732,7 @@ function normalizeSession(value) {
 
 function loadSession() {
   try {
-    const rawSession = localStorage.getItem(SESSION_KEY);
+    const rawSession = PORTAL_SESSION_STORAGE.getItem(SESSION_KEY);
     const storedVersion = localStorage.getItem(APP_VERSION_KEY);
     if (rawSession && storedVersion !== APP_VERSION) {
       localStorage.setItem(APP_UPDATE_NOTICE_KEY, "Actualizamos el portal. Mantuvimos tu sesión activa y cargamos la versión vigente.");
@@ -3735,8 +3742,8 @@ function loadSession() {
     const parsed = normalizeSession(JSON.parse(rawSession));
     if (parsed && isSessionExpired(parsed, 0)) {
       clearBusinessScopedStorage(parsed.user?.business_id || "", { all: false });
-      localStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(VALIDATOR_SESSION_KEY);
+      PORTAL_SESSION_STORAGE.removeItem(SESSION_KEY);
+      PORTAL_SESSION_STORAGE.removeItem(VALIDATOR_SESSION_KEY);
       localStorage.setItem(APP_UPDATE_NOTICE_KEY, "Tu sesión expiro. Inicia sesión de nuevo para continuar.");
       clearPortalAccessCookie();
       return null;
@@ -3744,7 +3751,7 @@ function loadSession() {
     syncPortalAccessCookie(parsed);
     return parsed;
   } catch {
-    localStorage.removeItem(SESSION_KEY);
+    PORTAL_SESSION_STORAGE.removeItem(SESSION_KEY);
     clearPortalAccessCookie();
     return null;
   }
@@ -3765,12 +3772,12 @@ function saveSession(value) {
   }
   session = nextSession;
   localStorage.setItem(APP_VERSION_KEY, APP_VERSION);
-  localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
+  PORTAL_SESSION_STORAGE.setItem(SESSION_KEY, JSON.stringify(nextSession));
   syncPortalAccessCookie(nextSession);
 }
 
 function saveValidatorSession(value) {
-  localStorage.setItem(VALIDATOR_SESSION_KEY, JSON.stringify(normalizeSession(value)));
+  PORTAL_SESSION_STORAGE.setItem(VALIDATOR_SESSION_KEY, JSON.stringify(normalizeSession(value)));
 }
 
 function clearSession(options = {}) {
@@ -8215,6 +8222,7 @@ function setPortalAuthenticationState(logged) {
 }
 
 function renderShell() {
+  window.QoriAdminSupport?.render(session?.user, endSupportSession);
   window.QoriSellerDemo?.render(session?.user);
   window.QoriAgendaPush?.refresh();
   const logged = Boolean(session?.token);
@@ -63239,7 +63247,16 @@ document.addEventListener("visibilitychange", () => {
   startActivityPolling();
   checkBusinessActivity();
 });
+async function endSupportSession() {
+  if (session?.token) {
+    const response = await fetch('/api/auth/support/end', {method:'POST',headers:authHeaders()});
+    if (!response.ok && response.status !== 401 && response.status !== 403) throw new Error('No se pudo cerrar la asistencia. Reintenta para finalizar el acceso.');
+  }
+  clearSession();
+  window.location.replace('/admin/');
+}
 logoutButton.addEventListener("click", async () => {
+  if (SUPPORT_MODE) { try { await endSupportSession(); } catch (error) { showFeedback(error.message, 'error'); } return; }
   await window.QoriAgendaPush?.deactivate().catch(() => {});
   stopValidatorScanner();
   resetQrBatchProgress();

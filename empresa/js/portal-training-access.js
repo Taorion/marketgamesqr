@@ -1,4 +1,6 @@
 (() => {
+  // Support uses a separate tab session; never replace or clear the client's cookie.
+  if (new URLSearchParams(window.location.search).has('support')) return;
   const SESSION_KEY = "qr_business_portal_session_v1";
   const COOKIE_NAME = "qori_portal_access";
   const TRAINING_PREFIXES = ["/academia-vendedores", "/cultivar-ventas"];

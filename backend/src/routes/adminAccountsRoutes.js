@@ -3,6 +3,7 @@ const {requireSuperadmin}=require('../services/commercialAuthorization');
 router.use((req,res,next)=>{try{requireSuperadmin(req.user);res.set('Cache-Control','private, no-store');next();}catch(e){next(e);}});
 const handle=fn=>async(req,res,next)=>{try{res.json(await fn(req));}catch(e){if(e.code==='23505'){e.status=409;e.message='Ya existe una cuenta con esos datos. Actualiza la lista antes de continuar.';}next(e);}};
 router.get('/bootstrap',handle(r=>service.bootstrap(r.user)));
+router.post('/businesses/:id/support',require('../middleware/rateLimit').rateLimit({keyPrefix:'admin-support',max:20,windowMs:15*60_000}),handle(r=>require('../services/adminSupportService').createSession(r.user,r.params.id,r.body)));
 router.post('/sellers',handle(r=>require('../services/sellerActivationService').create(r.user,r.body)));
 router.post('/sellers/:id/activation',handle(r=>require('../services/sellerActivationService').renew(r.user,r.params.id)));
 router.post('/sellers/:id/password-reset',handle(r=>require('../services/sellerPasswordRecoveryService').issue(r.user,r.params.id,r.body)));

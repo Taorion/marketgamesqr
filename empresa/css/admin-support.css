@@ -1,0 +1,3 @@
+.qori-support-banner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 20px;margin-bottom:16px;border:1px solid #d0aa52;border-radius:14px;background:#fff7df;color:#4b350b;font:14px/1.5 system-ui,sans-serif;min-width:0}
+.qori-support-banner>div{display:grid;gap:4px;flex:1 1 260px;min-width:0;overflow-wrap:anywhere}.qori-support-banner strong{font-size:18px}.qori-support-banner small{font-size:13px}.qori-support-banner button{max-width:100%;white-space:normal}.qori-support-banner p{flex-basis:100%;margin:0;color:#8c1825}.qori-support-banner p[hidden]{display:none}
+@media(max-width:600px){.qori-support-banner{padding:12px}.qori-support-banner button{width:100%}}

@@ -39,6 +39,10 @@ async function authenticatedUserFromToken(token, { allowCommercialAccess = false
     throw unauthorized("Tu contraseña cambió. Inicia sesión de nuevo en este dispositivo.");
   }
   require('../services/adminAccessPolicy').enforceAdministrativeIdentity(user);
+  if (payload.support_session_id) {
+    if (payload.demo_business_id) throw unauthorized('Sesión incompatible.');
+    return require('../services/adminSupportService').effectiveUser(user, payload.support_session_id);
+  }
   if(payload.demo_business_id){
     return require('../services/sellerDemoService').effectiveUser(user,payload.demo_business_id);
   }
@@ -74,6 +78,7 @@ async function authRequired(req, _res, next) {
     const selfService = (req.method === "GET" && requestPath === "/api/auth/me") || (req.method === "POST" && requestPath === "/api/auth/password/change");
     const user = await authenticatedUserFromToken(token, { allowCommercialAccess: adminRequest || sellerRequest || selfService });
     req.user = user;
+    require('../services/adminSupportService').enforceRequest(req);
     require('../services/sellerDemoService').enforceDemoRequest(req);
     if (["QORI_SUPERADMIN", "QORI_SELLER"].includes(user.platform_role) && (adminRequest || sellerRequest)) {
       req.user = { ...user, role: user.platform_role, business_role: user.role };
@@ -84,7 +89,9 @@ async function authRequired(req, _res, next) {
     if (req.user.role === "BUSINESS_SELLER" && !businessSellerSelfServiceAllowed(req)) {
       throw forbidden("Tu cuenta de vendedor solo puede acceder a Mi desempeno y a tu perfil personal.");
     }
-    require('../services/freeProgramPolicy').enforceRequest(req);
+    if (!(user.support_mode && req.method === 'POST' && requestPath.replace(/\/$/, '') === '/api/auth/support/end')) {
+      require('../services/freeProgramPolicy').enforceRequest(req);
+    }
     next();
   } catch (error) {
     next(error.status ? error : unauthorized("Invalid or expired token."));

@@ -49,6 +49,7 @@ function publicUser(row = {}) {
     can_redeem_cross_business: row.can_redeem_cross_business,
     branch_id: row.branch_id || null,
     ...(row.demo_mode?{demo_mode:true,auth_user_id:row.auth_user_id}:{}),
+    ...(row.support_mode ? { support_mode: true, auth_user_id: row.auth_user_id, support_session_id: row.support_session_id, support: row.support } : {}),
   };
 }
 
