@@ -431,11 +431,11 @@ function renderActivation(activation) {
   const logoUrl = String(business.logo_url || "").trim();
   businessName.textContent = businessLabel;
   if (activationBusinessLogo) {
-    activationBusinessLogo.src = logoUrl || "/img/Logotipo%20Qori%20VF.png";
+    activationBusinessLogo.src = logoUrl || "/img/qori-logo-vf.png";
     activationBusinessLogo.alt = logoUrl ? `Logo de ${businessLabel}` : "Logo Qori";
     activationBusinessLogo.onerror = () => {
       activationBusinessLogo.onerror = null;
-      activationBusinessLogo.src = "/img/Logotipo%20Qori%20VF.png";
+      activationBusinessLogo.src = "/img/qori-logo-vf.png";
       activationBusinessLogo.alt = "Logo Qori";
     };
   }
