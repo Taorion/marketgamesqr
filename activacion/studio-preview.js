@@ -1,7 +1,7 @@
 /* Same-origin, local-only preview. No participant, room or reward is created. */
 (() => {
-  let data, screen = 'welcome', cleanup;
-  const notify = () => parent.postMessage({ source: 'qori-studio-preview-screen', screen }, location.origin);
+  let data, screen = 'welcome', cleanup, designer = {}, revision;
+  const notify = () => parent.postMessage({ source: 'qori-studio-preview-screen', screen, revision }, location.origin);
   const safe = value => String(value || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function reset() {
     cleanup?.(); cleanup = null;
@@ -81,7 +81,10 @@
       ticketResult.innerHTML = `<div class="studio-result"><span>${invitation ? 'Invitación confirmada' : 'Beneficio desbloqueado'}</span><h2>${safe(reward.reward_label || (invitation ? data.title : 'Tu beneficio especial'))}</h2>${mode === 'ECOMMERCE_CODE' ? '<div class="ecommerce-reward-card"><span>Código de ejemplo</span><strong>QORI-DEMO</strong></div>' : mode === 'DIGITAL_ASSET' ? '<div class="ecommerce-reward-card"><strong>Tu archivo estará listo para descargar</strong></div>' : '<div class="studio-result-stamp" role="img" aria-label="Muestra ilustrativa de la entrega del QR, sin validez"><span>MUESTRA</span></div>'}<p>${safe(fulfillment.instructions || 'Presenta tu QR para recibir el beneficio en el punto autorizado.')}</p><p>${safe(reward.reward_value?.conditions || '')}</p><p class="studio-sample-note">Ejemplo de entrega. El QR real se genera al cumplir las condiciones de la activación. Esta muestra no es redimible.</p><button type="button" class="submit-button">Volver al inicio</button></div>`;
       ticketResult.querySelector('button').onclick = () => show('welcome');
     }
-    if (screen === 'game') experienceStage.scrollIntoView({ block: 'start' });
+    window.QoriActivationDesign?.screen(screen);
+    window.QoriActivationDesign?.editor(designer);
+    if (designer.editing && data.visual_config?.design?.enabled) document.getElementById('activationDesignSurface')?.scrollIntoView({block:'start'});
+    else if (screen === 'game') experienceStage.scrollIntoView({ block: 'start' });
     else if (screen === 'capture') (activationCollectsParticipantData() ? participantForm : experienceStage).scrollIntoView({ block: 'start' });
     else if (screen === 'result') ticketResult.scrollIntoView({ block: 'start' });
     else window.scrollTo(0, 0);
@@ -98,6 +101,8 @@
         if (event.data?.source === 'qori-activation-studio-pause') { reset(); return; }
         if (event.data?.source !== 'qori-activation-studio' || !event.data.activation || typeof event.data.activation !== 'object') return;
         data = event.data.activation;
+        revision = event.data.revision;
+        designer = event.data.designer || {};
         show(event.data.screen || 'welcome');
       });
       parent.postMessage({ source: 'qori-studio-preview-ready' }, location.origin);

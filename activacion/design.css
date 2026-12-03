@@ -1,0 +1,19 @@
+body.has-activation-design .activation-card > .activation-head { display:none !important; }
+body.has-activation-design .activation-card:has(.chase.is-playing) > .activation-design-surface { display:none; }
+.has-activation-design :is(.studio-welcome-icon,.studio-welcome h2,.activation-welcome h2) { display:none; }
+.activation-design-surface { position:relative; width:100%; overflow:hidden; container-type:inline-size; isolation:isolate; }
+.activation-design-surface .qori-design-layer { position:absolute; margin:0; padding:0; min-width:0; max-width:100%; border:0; line-height:1.25; overflow-wrap:anywhere; white-space:pre-wrap; box-sizing:border-box; }
+.activation-design-surface .qori-design-layer img { display:block; width:100%; height:100%; border-radius:inherit; }
+.activation-design-surface[data-editable=true] .qori-design-layer { cursor:move; touch-action:none; user-select:none; }
+.activation-design-surface[data-editable=true] .qori-design-layer:hover { outline:1px dashed #577cf4; }
+.activation-design-surface[data-editable=true] .qori-design-layer.is-selected { outline:2px solid #6648ff; outline-offset:2px; }
+.activation-design-surface[data-editable=true] .qori-design-layer.is-locked { cursor:not-allowed; }
+.activation-design-surface .design-resize-handle { position:absolute; right:-5px; bottom:-5px; width:16px; height:16px; min-height:0; padding:0; border:2px solid #6648ff; background:white; border-radius:4px; cursor:nwse-resize; }
+.has-activation-design { font-family:var(--design-body-font); }
+.has-activation-design :is(input,textarea,select,button,.answer-text) { font-family:var(--design-body-font); }
+.has-activation-design :is(.section-head h2,.question-title strong,.trivia-question h3,.result-copy strong,.activation-welcome h2,.studio-welcome h2) { font-family:var(--design-heading-font); }
+.has-activation-design :is(.question-card,.answer-option,.participant-grid input,.participant-grid select,.ticket-result) { border-radius:var(--design-radius); }
+.has-activation-design :is(.answer-text,.activation-welcome p,.studio-welcome p) { font-size:var(--design-body-size); }
+.has-activation-design .submit-button { border-radius:var(--design-button-radius); background:var(--activation-primary); color:var(--activation-on-primary); }
+.has-activation-design .activation-card { border-radius:var(--design-radius); }
+.has-activation-design .activation-welcome { padding:24px; }

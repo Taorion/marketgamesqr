@@ -443,6 +443,8 @@ function renderActivation(activation) {
   }
   activationTitle.textContent = activation.title;
   const collectsParticipantData = activationCollectsParticipantData(activation);
+  window.QoriActivationDesign?.apply(activation);
+  window.QoriActivationDesign?.screen(document.body.classList.contains('has-activation-welcome') ? 'welcome' : collectsParticipantData ? 'capture' : 'game');
   activationDescription.textContent = activation.activation_type === "SCRATCH_WIN" && collectsParticipantData
     ? "Registra tus datos, responde el formulario y raspa la superficie para descubrir el premio."
     : activation.description || (collectsParticipantData
@@ -700,6 +702,7 @@ async function startGameSession({ resume = true } = {}) {
 }
 
 function renderExperience() {
+  window.QoriActivationDesign?.screen('game');
   experienceStage.classList.remove("hidden");
   const diagnostic = ["QUICK_DIAGNOSTIC", "PREMIUM_NEED_DIAGNOSTIC"].includes(currentActivation.activation_type);
   experienceTitle.textContent = diagnostic ? "Completa tu diagnóstico" : (currentActivation.activation_label || "Completa la experiencia");
@@ -1429,6 +1432,7 @@ function renderThermometer() {
 }
 
 function renderMinigame() {
+  window.QoriActivationDesign?.screen('game');
   if (currentActivation.activation_type === 'QORI_CHASE') {
     cleanupGameState(); experienceStage.classList.remove('hidden');
     const recovery = document.getElementById('chaseSessionControls'); if (recovery) recovery.hidden = true;
@@ -4318,6 +4322,7 @@ async function renderResult(data, isCurrent = () => true) {
   const benefitUrl = !isDigitalAssetReward ? String(data.personal_invitation_url || data.benefit_url || "") : "";
   const rewardQrDataUrl = data.rewarded && !isDigitalAssetReward ? await ticketImageDataUrlForBrowser(data.qr_image_data_url) : "";
   if (!isCurrent()) return;
+  window.QoriActivationDesign?.screen('result');
   const diagnostic = data.diagnostic_result;
   const scratchResult = data.scratch_result;
   const diagnosticMarkup = diagnostic ? `

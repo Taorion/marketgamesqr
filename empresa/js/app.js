@@ -20541,6 +20541,7 @@ function ensureGamingActivationBuilderModal(view = document.querySelector('.view
 }
 
 function resetGamingActivationBuilderForNewActivation() {
+  window.QoriDesignEditor?.reset();
   if (activationFormBuilder && activationFormBuilderInitialMarkup) {
     activationFormBuilder.innerHTML = activationFormBuilderInitialMarkup;
   }
@@ -33913,6 +33914,7 @@ function gamingActivationDraftSnapshot() {
   return {
     version: 1,
     type: currentActivationType(),
+    design: window.QoriDesignEditor?.get(),
     fields: elements.map((field, index) => ({
       index,
       id: field.id || null,
@@ -33928,6 +33930,7 @@ function gamingActivationDraftSnapshot() {
 
 function restoreGamingActivationDraft(snapshot = {}) {
   if (!snapshot || typeof snapshot !== "object") return false;
+  window.QoriDesignEditor?.restore(snapshot.design);
   const type = snapshot.type || "TRIVIA";
   setActivationType(type);
   if (activationFormBuilder && Array.isArray(snapshot.custom_fields) && snapshot.custom_fields.length) {

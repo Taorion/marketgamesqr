@@ -1,5 +1,5 @@
 (() => {
-  const fonts = { Inter: 'Inter, Arial, sans-serif', Arial: 'Arial, sans-serif', Georgia: 'Georgia, serif', Verdana: 'Verdana, sans-serif' };
+  const fonts = window.QoriDesignModel?.fonts || { Inter: 'Inter, Arial, sans-serif', Arial: 'Arial, sans-serif', Georgia: 'Georgia, serif', Verdana: 'Verdana, sans-serif' };
   window.QoriActivationAppearance = {
     apply(config = {}) {
       const appearance = config?.appearance || {};
@@ -11,6 +11,7 @@
       document.documentElement.style.setProperty('--activation-on-primary', light ? '#12223d' : '#ffffff');
       document.documentElement.style.setProperty('--activation-background', color(appearance.background, '#eef4fb'));
       document.documentElement.style.setProperty('--activation-font', fonts[appearance.font] || fonts.Inter);
+      window.QoriActivationDesign?.loadFonts([appearance.font]);
       document.body.classList.toggle('activation-custom-appearance', Boolean(config?.appearance));
       const existing = document.getElementById('activationWelcome');
       existing?.remove();
@@ -25,6 +26,7 @@
       const button = document.createElement('button'); button.type = 'button'; button.className = 'submit-button'; button.textContent = appearance.button_label || 'Comenzar';
       button.addEventListener('click', () => {
         document.body.classList.remove('has-activation-welcome'); section.remove();
+        window.QoriActivationDesign?.screen(activationCollectsParticipantData() ? 'capture' : 'game');
         if (!activationCollectsParticipantData()) {
           if (minigameTypes.has(currentActivation.activation_type)) startGameSession();
           else renderExperience();

@@ -1,12 +1,12 @@
 /* Visual workspace around the canonical activation form and publishing pipeline. */
 (() => {
-  let modal, frame, screen = 'welcome', timer, returnFocus, lastType;
+  let modal, frame, screen = 'welcome', timer, returnFocus, lastType, previewRevision = 0;
   const storageKey = 'qori:activation-studio:design:v1';
   const $ = id => document.getElementById(id);
   const pages = [['welcome', 'Bienvenida'], ['capture', 'Datos'], ['game', 'Juego'], ['result', 'Entrega']];
   const isDemo = () => new URLSearchParams(location.search).get('studio') === 'demo';
   function visualConfig() {
-    return { appearance: { primary: $('studioPrimary')?.value || '#0759d6', background: $('studioBackground')?.value || '#eef4fb', font: $('studioFont')?.value || 'Inter', button_label: $('studioButtonLabel')?.value.trim() || 'Comenzar', welcome_message: $('studioWelcome')?.value.trim() || '' } };
+    return { design: window.QoriDesignEditor?.get(), appearance: { primary: $('studioPrimary')?.value || '#0759d6', background: $('studioBackground')?.value || '#eef4fb', font: $('studioFont')?.value || 'Inter', button_label: $('studioButtonLabel')?.value.trim() || 'Comenzar', welcome_message: $('studioWelcome')?.value.trim() || '' } };
   }
   function payload() {
     const type = currentActivationType();
@@ -14,15 +14,16 @@
     const result = buildInteractiveActivationPayload(type, input);
     // An unfinished question still has a readable preview, without changing the form.
     result.questions = result.questions?.map((question, index) => ({ ...question, question_text: question.question_text || `Tu pregunta ${index + 1}`, options: question.options?.map((option, i) => typeof option === 'object' ? { ...option, label: option.label || `Opción ${i + 1}` } : option) }));
-    return { ...result, active: true, public_slug: 'studio-preview', title: result.title || 'Una experiencia para tus clientes', activation_label: activationTypeLabel(type), business: { name: isDemo() ? 'Tu negocio' : activationBusinessName() } };
+    return { ...result, active: true, public_slug: 'studio-preview', title: result.title || 'Una experiencia para tus clientes', activation_label: activationTypeLabel(type), business: { name: isDemo() ? 'Tu negocio' : activationBusinessName(), logo_url: state.businessProfile?.logo_data_url || state.businessProfile?.settings?.logo_data_url || '' } };
   }
   function refresh() {
     if (!frame || modal?.classList.contains('hidden')) return;
+    const revision = ++previewRevision;
     clearTimeout(timer);
     timer = setTimeout(() => {
       try {
         const activation = payload();
-        frame.contentWindow?.postMessage({ source: 'qori-activation-studio', activation, screen }, location.origin);
+        frame.contentWindow?.postMessage({ source: 'qori-activation-studio', activation, screen, revision, designer: window.QoriDesignEditor?.options() }, location.origin);
         $('studioPreviewStatus').textContent = 'Vista previa actualizada';
         const type = currentActivationType();
         if (type !== lastType) {
@@ -38,6 +39,7 @@
   }
   function showScreen(next) {
     screen = pages.some(([key]) => key === next) ? next : 'welcome';
+    window.QoriDesignEditor?.screen(screen);
     modal?.querySelectorAll('[data-studio-screen]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.studioScreen === screen)));
     refresh();
   }
@@ -60,9 +62,9 @@
     root.classList.add('visual-studio');
     root.dataset.studioPanel = 'canvas';
     const heading = root.querySelector('.gaming-activation-builder-modal-head');
-    heading.innerHTML = `<a class="studio-brand" href="/" aria-label="Qori, inicio"><img src="/img/qori-logo-vf.png" alt="Qori"></a><div class="studio-heading"><h3 id="gamingActivationBuilderTitle">Estudio de activaciones</h3><p>${isDemo() ? 'Prueba gratis · sin cuenta · sin tarjeta' : 'Diseña la experiencia que vivirán tus clientes'}</p></div><span class="studio-mode">${isDemo() ? 'EXPLORA Y CREA' : 'EDITOR VISUAL'}</span>${isDemo() ? '<button class="studio-primary" type="button" data-studio-use>Usar en mi negocio ↗</button>' : ''}<button class="studio-close" type="button" data-close-gaming-activation-builder aria-label="Cerrar editor">✕</button>`;
+    heading.innerHTML = `<a class="studio-brand" href="/" aria-label="Qori, inicio"><img src="/img/qori-logo.png" alt="Qori"></a><div class="studio-heading"><h3 id="gamingActivationBuilderTitle">Estudio de activaciones</h3><p>${isDemo() ? 'Prueba gratis · sin cuenta · sin tarjeta' : 'Diseña la experiencia que vivirán tus clientes'}</p></div><span class="studio-mode">${isDemo() ? 'EXPLORA Y CREA' : 'EDITOR VISUAL'}</span>${isDemo() ? '<button class="studio-primary" type="button" data-studio-use>Usar en mi negocio ↗</button>' : ''}<button class="studio-close" type="button" data-close-gaming-activation-builder aria-label="Cerrar editor">✕</button>`;
     const body = root.querySelector('[data-gaming-activation-builder-body]');
-    body.insertAdjacentHTML('afterbegin', `<nav class="studio-mobile-nav" aria-label="Paneles del editor"><button type="button" data-studio-panel="catalog">Estrategias</button><button type="button" data-studio-panel="canvas" aria-pressed="true">Lienzo</button><button type="button" data-studio-panel="settings">Configurar</button></nav><aside class="studio-catalog" aria-label="Biblioteca de estrategias"><div class="studio-panel-title"><span>01 / EXPLORA</span><h4>Elige tu estrategia</h4><p>Arrástrala al lienzo o tócala para probar.</p></div><label class="studio-search"><span>Buscar una dinámica</span><input type="search" id="studioSearch" placeholder="Topo, naval, cumbre…"></label><div id="studioCatalog"></div><p class="studio-empty" hidden>No encontramos esa dinámica. Prueba otro nombre.</p><div class="studio-catalog-note">Todas las dinámicas, en todos los planes.<br>Explorar y diseñar aquí es gratis.</div></aside><section class="studio-canvas" aria-label="Lienzo de la activación"><div class="studio-canvas-toolbar"><div><span>02 / VISUALIZA</span><strong id="studioSelectedName">Tu activación</strong></div><div class="studio-devices" aria-label="Tamaño de vista previa"><button type="button" data-studio-device="mobile" aria-pressed="true">Móvil</button><button type="button" data-studio-device="desktop">Escritorio</button></div></div><nav class="studio-pages" aria-label="Pantallas de la landing">${pages.map(([key, label], i) => `<button type="button" data-studio-screen="${key}" aria-pressed="${key === screen}"><small>0${i + 1}</small>${label}</button>`).join('')}</nav><div class="studio-dropzone" id="studioDropzone"><div class="studio-device" data-device="mobile"><div class="studio-device-bar"><i></i><span>Tu experiencia Qori</span><i></i></div><iframe id="studioFrame" title="Vista previa interactiva de tu activación" src="/activacion/index.html?studio=preview" sandbox="allow-scripts allow-same-origin" referrerpolicy="same-origin"></iframe></div><span class="studio-drop-hint">Suelta aquí tu estrategia</span></div><footer class="studio-canvas-footer"><span id="studioPreviewStatus" role="status">Preparando vista previa…</span><button type="button" data-studio-next-screen>Siguiente pantalla →</button></footer><p class="studio-preview-note">Vista previa interactiva · los resultados son de ejemplo y no generan premios.</p></section>`);
+    body.insertAdjacentHTML('afterbegin', `<nav class="studio-mobile-nav" aria-label="Paneles del editor"><button type="button" data-studio-panel="catalog">Biblioteca</button><button type="button" data-studio-panel="canvas" aria-pressed="true">Lienzo</button><button type="button" data-studio-panel="settings">Propiedades</button></nav><aside class="studio-catalog" aria-label="Biblioteca de estrategias"><div class="studio-panel-title"><span>01 / EXPLORA</span><h4>Elige tu estrategia</h4><p>Arrástrala al lienzo o tócala para probar.</p></div><label class="studio-search"><span>Buscar una dinámica</span><input type="search" id="studioSearch" placeholder="Topo, naval, cumbre…"></label><div id="studioCatalog"></div><p class="studio-empty" hidden>No encontramos esa dinámica. Prueba otro nombre.</p><div class="studio-catalog-note">Todas las dinámicas, en todos los planes.<br>Explorar y diseñar aquí es gratis.</div></aside><section class="studio-canvas" aria-label="Lienzo de la activación"><div class="studio-canvas-toolbar"><div><span>02 / VISUALIZA</span><strong id="studioSelectedName">Tu activación</strong></div><div class="studio-devices" aria-label="Tamaño de vista previa"><button type="button" data-studio-device="mobile" aria-pressed="true">Móvil</button><button type="button" data-studio-device="desktop">Escritorio</button></div></div><nav class="studio-pages" aria-label="Pantallas de la landing">${pages.map(([key, label], i) => `<button type="button" data-studio-screen="${key}" aria-pressed="${key === screen}"><small>0${i + 1}</small>${label}</button>`).join('')}</nav><div class="studio-dropzone" id="studioDropzone"><div class="studio-device" data-device="mobile"><div class="studio-device-bar"><i></i><span>Tu experiencia Qori</span><i></i></div><iframe id="studioFrame" title="Vista previa interactiva de tu activación" src="/activacion/index.html?studio=preview" sandbox="allow-scripts allow-same-origin" referrerpolicy="same-origin"></iframe></div><span class="studio-drop-hint">Suelta aquí tu estrategia</span></div><footer class="studio-canvas-footer"><span id="studioPreviewStatus" role="status">Preparando vista previa…</span><button type="button" data-studio-next-screen>Siguiente pantalla →</button></footer><p class="studio-preview-note">Vista previa interactiva · los resultados son de ejemplo y no generan premios.</p></section>`);
     builder.classList.add('studio-settings');
     builder.insertAdjacentHTML('afterbegin', '<div class="studio-panel-title"><span>03 / PERSONALIZA</span><h4>Hazla tuya</h4><p>Los cambios se ven en el lienzo.</p></div>');
     builder.querySelector('.activation-builder-design').insertAdjacentHTML('afterbegin', `<div class="studio-appearance"><label><span>Color principal</span><input id="studioPrimary" type="color" value="#0759d6"></label><label><span>Fondo de la landing</span><input id="studioBackground" type="color" value="#eef4fb"></label><label class="full"><span>Tipografía</span><select id="studioFont"><option>Inter</option><option>Arial</option><option>Georgia</option><option>Verdana</option></select></label><label class="full"><span>Texto del botón de bienvenida</span><input id="studioButtonLabel" maxlength="60" value="Comenzar"></label><label class="full"><span>Mensaje de bienvenida</span><textarea id="studioWelcome" rows="2" maxlength="500" placeholder="Juega, diviértete y descubre lo que tenemos para ti."></textarea></label></div>`);
@@ -87,7 +89,9 @@
       if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
       if (event.data?.source === 'qori-studio-preview-ready') refresh();
       if (event.data?.source === 'qori-studio-preview-screen') {
+        if (event.data.revision !== previewRevision) return;
         screen = event.data.screen;
+        window.QoriDesignEditor?.screen(screen);
         modal.querySelectorAll('[data-studio-screen]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.studioScreen === screen)));
       }
     });
@@ -137,6 +141,7 @@
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     });
+    window.QoriDesignEditor?.mount(root);
   }
   function opened() {
     returnFocus = document.activeElement;
@@ -181,5 +186,5 @@
   function useDesign() {
     if (saveDemo()) location.assign('/empresa/?studio_import=1');
   }
-  window.QoriActivationStudio = { mount, opened, closed, visualConfig, refresh, syncStep, saveDemo, restoreDemo, useDesign };
+  window.QoriActivationStudio = { mount, opened, closed, visualConfig, refresh, cancelRefresh: () => clearTimeout(timer), syncStep, saveDemo, restoreDemo, useDesign };
 })();
