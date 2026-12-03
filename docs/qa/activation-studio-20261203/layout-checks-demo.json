@@ -1,0 +1,3433 @@
+{
+  "checks": [
+    {
+      "width": 1440,
+      "type": "QORI_CHASE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Policías y Ladrones · Barrio del Farol\nSalas de 2 a 8 personas. Policías con gorra; ladrones con antifaz. Cada persona conserva su color.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Policías y Ladrones · Barrio del Farol",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Salas de 2 a 8 personas. Policías con gorra; ladrones con antifaz. Cada persona conserva su color.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "QORI_SUMMIT",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Cumbre Qori · premio fijo en la cima\nAscenso retro individual o carrera familiar de 2 a 8 personas desde el mismo QR. El premio del bloque Beneficio aparece en la cima.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Cumbre Qori · premio fijo en la cima",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Ascenso retro individual o carrera familiar de 2 a 8 personas desde el mismo QR. El premio del bloque Beneficio aparece en la cima.",
+              "width": 357,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "TRIVIA",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Trivia con respuesta correcta\nEl participante solo recibe QR si contesta todas correctamente.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Trivia con respuesta correcta",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "El participante solo recibe QR si contesta todas correctamente.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "OPEN_QUESTION",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Pregunta abierta\nNo tiene respuesta correcta. El usuario deja sus datos, responde libremente y recibe un QR único al completar.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Pregunta abierta",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "No tiene respuesta correcta. El usuario deja sus datos, responde libremente y recibe un QR único al completar.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "SPIN_DISCOVER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Gira y descubre\nConfigura por card si entrega ticket QR, un activo digital o solo muestra un resultado sin premio.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Gira y descubre",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Configura por card si entrega ticket QR, un activo digital o solo muestra un resultado sin premio.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "THERMOMETER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Termómetro de descuento\nEl mayor descuento queda en el centro. El usuario toca/detiene y gana el valor más cercano.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Termómetro de descuento",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "El mayor descuento queda en el centro. El usuario toca/detiene y gana el valor más cercano.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "PRODUCT_VOTE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Votación de producto\nEl cliente vota por coleccion, sabor, color, producto o lanzamiento y recibe QR único.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Votación de producto",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "El cliente vota por coleccion, sabor, color, producto o lanzamiento y recibe QR único.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "SEALED_LETTER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Carta sellada digital\nEl cliente abre un sobre formal y descubre dentro el beneficio configurado: una bienvenida, un detalle de cumpleaños u otra atención especial.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Carta sellada digital",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "El cliente abre un sobre formal y descubre dentro el beneficio configurado: una bienvenida, un detalle de cumpleaños u otra atención especial.",
+              "width": 357,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "PRIVATE_INVITATION",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Invitación privada\nInvita a un evento presencial, virtual o mixto. Elige una fecha fija o permite que el invitado reserve su fecha.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Invitación privada",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Invita a un evento presencial, virtual o mixto. Elige una fecha fija o permite que el invitado reserve su fecha.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "SCRATCH_DIGITAL",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Raspa digital\nDefine cuales casillas entregan premio y cuales muestran un resultado no ganador. Puedes marcar una o varias ganadoras.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Raspa digital",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cuales casillas entregan premio y cuales muestran un resultado no ganador. Puedes marcar una o varias ganadoras.",
+              "width": 357,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "SPACE_SHOOTER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Marcianitos\nDinámica: moverse lateralmente, disparar automaticamente y sobrevivir a enemigos que bajan y disparan.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Marcianitos",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: moverse lateralmente, disparar automaticamente y sobrevivir a enemigos que bajan y disparan.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "BREAKOUT",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Breakout\nDinámica: mover la barra, sostener la bola y romper bloques para acumular puntos.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Breakout",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: mover la barra, sostener la bola y romper bloques para acumular puntos.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "SNAKE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Culebrita\nDinámica: dirigir la serpiente, comer premios y evitar paredes o el propio cuerpo.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Culebrita",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: dirigir la serpiente, comer premios y evitar paredes o el propio cuerpo.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "MEMORY_PAIRS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Memoria de pares\nDinámica: encontrar pares ocultos. Los errores quitan vidas y los aciertos suman score.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Memoria de pares",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: encontrar pares ocultos. Los errores quitan vidas y los aciertos suman score.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "WHACK_A_MOLE",
+      "step": 0,
+      "heads": [],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "WHACK_A_MOLE",
+      "step": 1,
+      "heads": [
+        {
+          "text": "Producto de interés GOS\nDefine si esta activación promociona un producto puntual o si el lead debe elegirlo antes de jugar.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Producto de interés GOS",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define si esta activación promociona un producto puntual o si el lead debe elegirlo antes de jugar.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Entrega del beneficio\nEl ganador puede recibir QR para tienda física o un código para usar en ecommerce.",
+          "width": 319,
+          "columns": "319px",
+          "parts": [
+            {
+              "text": "Entrega del beneficio",
+              "width": 319,
+              "height": 22
+            },
+            {
+              "text": "El ganador puede recibir QR para tienda física o un código para usar en ecommerce.",
+              "width": 319,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Control de participación\nAplica a todas las activaciones: trivias, encuestas, tactiles, premium y minijuegos.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Control de participación",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Aplica a todas las activaciones: trivias, encuestas, tactiles, premium y minijuegos.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "WHACK_A_MOLE",
+      "step": 2,
+      "heads": [
+        {
+          "text": "Formulario GOS antes del juego\nDefine las preguntas que el lead responde antes de jugar o desbloquear el beneficio.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Formulario GOS antes del juego",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define las preguntas que el lead responde antes de jugar o desbloquear el beneficio.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "WHACK_A_MOLE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Golpea el topo\nUn reto táctil con topos, rachas, premios dorados, trampas visibles y ritmo progresivo.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Golpea el topo",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Un reto táctil con topos, rachas, premios dorados, trampas visibles y ritmo progresivo.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "WHACK_A_MOLE",
+      "step": 4,
+      "heads": [],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "DODGE_RUNNER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Runner · Canasta de frutas\nLa canasta se mueve solamente de lado a lado: las frutas frescas suman y las dañadas quitan vidas si son recogidas.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Runner · Canasta de frutas",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "La canasta se mueve solamente de lado a lado: las frutas frescas suman y las dañadas quitan vidas si son recogidas.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "ROULETTE_SPIN",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Ruleta de beneficios\nEl participante gira una vez. Configura qué ocurre en cada segmento: ticket QR, activo digital o ningún premio.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Ruleta de beneficios",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "El participante gira una vez. Configura qué ocurre en cada segmento: ticket QR, activo digital o ningún premio.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "ORDER_OPTIONS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Orden correcto\nDefine el reto y organiza visualmente los pasos en el orden que el participante debe descubrir.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Orden correcto",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define el reto y organiza visualmente los pasos en el orden que el participante debe descubrir.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "CONNECTORS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Conectores\nDefine qué elemento de la izquierda se conecta correctamente con cuál elemento de la derecha.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Conectores",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define qué elemento de la izquierda se conecta correctamente con cuál elemento de la derecha.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1440,
+      "type": "BATTLESHIP_COORDS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Batalla naval\nDinámica: elegir coordenadas, encontrar barcos contiguos y hundir toda la flota.",
+          "width": 357,
+          "columns": "357px",
+          "parts": [
+            {
+              "text": "Batalla naval",
+              "width": 357,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: elegir coordenadas, encontrar barcos contiguos y hundir toda la flota.",
+              "width": 357,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 389,
+      "clientWidth": 389
+    },
+    {
+      "width": 1024,
+      "type": "QORI_CHASE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Policías y Ladrones · Barrio del Farol\nSalas de 2 a 8 personas. Policías con gorra; ladrones con antifaz. Cada persona conserva su color.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Policías y Ladrones · Barrio del Farol",
+              "width": 277,
+              "height": 45
+            },
+            {
+              "text": "Salas de 2 a 8 personas. Policías con gorra; ladrones con antifaz. Cada persona conserva su color.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "QORI_SUMMIT",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Cumbre Qori · premio fijo en la cima\nAscenso retro individual o carrera familiar de 2 a 8 personas desde el mismo QR. El premio del bloque Beneficio aparece en la cima.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Cumbre Qori · premio fijo en la cima",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Ascenso retro individual o carrera familiar de 2 a 8 personas desde el mismo QR. El premio del bloque Beneficio aparece en la cima.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "TRIVIA",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Trivia con respuesta correcta\nEl participante solo recibe QR si contesta todas correctamente.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Trivia con respuesta correcta",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "El participante solo recibe QR si contesta todas correctamente.",
+              "width": 277,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "OPEN_QUESTION",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Pregunta abierta\nNo tiene respuesta correcta. El usuario deja sus datos, responde libremente y recibe un QR único al completar.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Pregunta abierta",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "No tiene respuesta correcta. El usuario deja sus datos, responde libremente y recibe un QR único al completar.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "SPIN_DISCOVER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Gira y descubre\nConfigura por card si entrega ticket QR, un activo digital o solo muestra un resultado sin premio.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Gira y descubre",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Configura por card si entrega ticket QR, un activo digital o solo muestra un resultado sin premio.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "THERMOMETER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Termómetro de descuento\nEl mayor descuento queda en el centro. El usuario toca/detiene y gana el valor más cercano.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Termómetro de descuento",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "El mayor descuento queda en el centro. El usuario toca/detiene y gana el valor más cercano.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "PRODUCT_VOTE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Votación de producto\nEl cliente vota por coleccion, sabor, color, producto o lanzamiento y recibe QR único.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Votación de producto",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "El cliente vota por coleccion, sabor, color, producto o lanzamiento y recibe QR único.",
+              "width": 277,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "SEALED_LETTER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Carta sellada digital\nEl cliente abre un sobre formal y descubre dentro el beneficio configurado: una bienvenida, un detalle de cumpleaños u otra atención especial.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Carta sellada digital",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "El cliente abre un sobre formal y descubre dentro el beneficio configurado: una bienvenida, un detalle de cumpleaños u otra atención especial.",
+              "width": 277,
+              "height": 86
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "PRIVATE_INVITATION",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Invitación privada\nInvita a un evento presencial, virtual o mixto. Elige una fecha fija o permite que el invitado reserve su fecha.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Invitación privada",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Invita a un evento presencial, virtual o mixto. Elige una fecha fija o permite que el invitado reserve su fecha.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "SCRATCH_DIGITAL",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Raspa digital\nDefine cuales casillas entregan premio y cuales muestran un resultado no ganador. Puedes marcar una o varias ganadoras.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Raspa digital",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cuales casillas entregan premio y cuales muestran un resultado no ganador. Puedes marcar una o varias ganadoras.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "SPACE_SHOOTER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Marcianitos\nDinámica: moverse lateralmente, disparar automaticamente y sobrevivir a enemigos que bajan y disparan.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Marcianitos",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: moverse lateralmente, disparar automaticamente y sobrevivir a enemigos que bajan y disparan.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "BREAKOUT",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Breakout\nDinámica: mover la barra, sostener la bola y romper bloques para acumular puntos.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Breakout",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: mover la barra, sostener la bola y romper bloques para acumular puntos.",
+              "width": 277,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "SNAKE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Culebrita\nDinámica: dirigir la serpiente, comer premios y evitar paredes o el propio cuerpo.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Culebrita",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: dirigir la serpiente, comer premios y evitar paredes o el propio cuerpo.",
+              "width": 277,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "MEMORY_PAIRS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Memoria de pares\nDinámica: encontrar pares ocultos. Los errores quitan vidas y los aciertos suman score.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Memoria de pares",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: encontrar pares ocultos. Los errores quitan vidas y los aciertos suman score.",
+              "width": 277,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "WHACK_A_MOLE",
+      "step": 0,
+      "heads": [],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "WHACK_A_MOLE",
+      "step": 1,
+      "heads": [
+        {
+          "text": "Producto de interés GOS\nDefine si esta activación promociona un producto puntual o si el lead debe elegirlo antes de jugar.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Producto de interés GOS",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define si esta activación promociona un producto puntual o si el lead debe elegirlo antes de jugar.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Entrega del beneficio\nEl ganador puede recibir QR para tienda física o un código para usar en ecommerce.",
+          "width": 239,
+          "columns": "239px",
+          "parts": [
+            {
+              "text": "Entrega del beneficio",
+              "width": 239,
+              "height": 22
+            },
+            {
+              "text": "El ganador puede recibir QR para tienda física o un código para usar en ecommerce.",
+              "width": 239,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Control de participación\nAplica a todas las activaciones: trivias, encuestas, tactiles, premium y minijuegos.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Control de participación",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Aplica a todas las activaciones: trivias, encuestas, tactiles, premium y minijuegos.",
+              "width": 277,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "WHACK_A_MOLE",
+      "step": 2,
+      "heads": [
+        {
+          "text": "Formulario GOS antes del juego\nDefine las preguntas que el lead responde antes de jugar o desbloquear el beneficio.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Formulario GOS antes del juego",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define las preguntas que el lead responde antes de jugar o desbloquear el beneficio.",
+              "width": 277,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "WHACK_A_MOLE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Golpea el topo\nUn reto táctil con topos, rachas, premios dorados, trampas visibles y ritmo progresivo.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Golpea el topo",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Un reto táctil con topos, rachas, premios dorados, trampas visibles y ritmo progresivo.",
+              "width": 277,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "WHACK_A_MOLE",
+      "step": 4,
+      "heads": [],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "DODGE_RUNNER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Runner · Canasta de frutas\nLa canasta se mueve solamente de lado a lado: las frutas frescas suman y las dañadas quitan vidas si son recogidas.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Runner · Canasta de frutas",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "La canasta se mueve solamente de lado a lado: las frutas frescas suman y las dañadas quitan vidas si son recogidas.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "ROULETTE_SPIN",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Ruleta de beneficios\nEl participante gira una vez. Configura qué ocurre en cada segmento: ticket QR, activo digital o ningún premio.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Ruleta de beneficios",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "El participante gira una vez. Configura qué ocurre en cada segmento: ticket QR, activo digital o ningún premio.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "ORDER_OPTIONS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Orden correcto\nDefine el reto y organiza visualmente los pasos en el orden que el participante debe descubrir.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Orden correcto",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define el reto y organiza visualmente los pasos en el orden que el participante debe descubrir.",
+              "width": 277,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "CONNECTORS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Conectores\nDefine qué elemento de la izquierda se conecta correctamente con cuál elemento de la derecha.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Conectores",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define qué elemento de la izquierda se conecta correctamente con cuál elemento de la derecha.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 1024,
+      "type": "BATTLESHIP_COORDS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 277,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Batalla naval\nDinámica: elegir coordenadas, encontrar barcos contiguos y hundir toda la flota.",
+          "width": 277,
+          "columns": "277px",
+          "parts": [
+            {
+              "text": "Batalla naval",
+              "width": 277,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: elegir coordenadas, encontrar barcos contiguos y hundir toda la flota.",
+              "width": 277,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    {
+      "width": 390,
+      "type": "QORI_CHASE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Policías y Ladrones · Barrio del Farol\nSalas de 2 a 8 personas. Policías con gorra; ladrones con antifaz. Cada persona conserva su color.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Policías y Ladrones · Barrio del Farol",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Salas de 2 a 8 personas. Policías con gorra; ladrones con antifaz. Cada persona conserva su color.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "QORI_SUMMIT",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Cumbre Qori · premio fijo en la cima\nAscenso retro individual o carrera familiar de 2 a 8 personas desde el mismo QR. El premio del bloque Beneficio aparece en la cima.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Cumbre Qori · premio fijo en la cima",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Ascenso retro individual o carrera familiar de 2 a 8 personas desde el mismo QR. El premio del bloque Beneficio aparece en la cima.",
+              "width": 342,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "TRIVIA",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Trivia con respuesta correcta\nEl participante solo recibe QR si contesta todas correctamente.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Trivia con respuesta correcta",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "El participante solo recibe QR si contesta todas correctamente.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "OPEN_QUESTION",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Pregunta abierta\nNo tiene respuesta correcta. El usuario deja sus datos, responde libremente y recibe un QR único al completar.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Pregunta abierta",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "No tiene respuesta correcta. El usuario deja sus datos, responde libremente y recibe un QR único al completar.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "SPIN_DISCOVER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Gira y descubre\nConfigura por card si entrega ticket QR, un activo digital o solo muestra un resultado sin premio.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Gira y descubre",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Configura por card si entrega ticket QR, un activo digital o solo muestra un resultado sin premio.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "THERMOMETER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Termómetro de descuento\nEl mayor descuento queda en el centro. El usuario toca/detiene y gana el valor más cercano.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Termómetro de descuento",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "El mayor descuento queda en el centro. El usuario toca/detiene y gana el valor más cercano.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "PRODUCT_VOTE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Votación de producto\nEl cliente vota por coleccion, sabor, color, producto o lanzamiento y recibe QR único.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Votación de producto",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "El cliente vota por coleccion, sabor, color, producto o lanzamiento y recibe QR único.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "SEALED_LETTER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Carta sellada digital\nEl cliente abre un sobre formal y descubre dentro el beneficio configurado: una bienvenida, un detalle de cumpleaños u otra atención especial.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Carta sellada digital",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "El cliente abre un sobre formal y descubre dentro el beneficio configurado: una bienvenida, un detalle de cumpleaños u otra atención especial.",
+              "width": 342,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "PRIVATE_INVITATION",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Invitación privada\nInvita a un evento presencial, virtual o mixto. Elige una fecha fija o permite que el invitado reserve su fecha.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Invitación privada",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Invita a un evento presencial, virtual o mixto. Elige una fecha fija o permite que el invitado reserve su fecha.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "SCRATCH_DIGITAL",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Raspa digital\nDefine cuales casillas entregan premio y cuales muestran un resultado no ganador. Puedes marcar una o varias ganadoras.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Raspa digital",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cuales casillas entregan premio y cuales muestran un resultado no ganador. Puedes marcar una o varias ganadoras.",
+              "width": 342,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "SPACE_SHOOTER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Marcianitos\nDinámica: moverse lateralmente, disparar automaticamente y sobrevivir a enemigos que bajan y disparan.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Marcianitos",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: moverse lateralmente, disparar automaticamente y sobrevivir a enemigos que bajan y disparan.",
+              "width": 342,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "BREAKOUT",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Breakout\nDinámica: mover la barra, sostener la bola y romper bloques para acumular puntos.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Breakout",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: mover la barra, sostener la bola y romper bloques para acumular puntos.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "SNAKE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Culebrita\nDinámica: dirigir la serpiente, comer premios y evitar paredes o el propio cuerpo.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Culebrita",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: dirigir la serpiente, comer premios y evitar paredes o el propio cuerpo.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "MEMORY_PAIRS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Memoria de pares\nDinámica: encontrar pares ocultos. Los errores quitan vidas y los aciertos suman score.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Memoria de pares",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: encontrar pares ocultos. Los errores quitan vidas y los aciertos suman score.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "WHACK_A_MOLE",
+      "step": 0,
+      "heads": [],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "WHACK_A_MOLE",
+      "step": 1,
+      "heads": [
+        {
+          "text": "Producto de interés GOS\nDefine si esta activación promociona un producto puntual o si el lead debe elegirlo antes de jugar.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Producto de interés GOS",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define si esta activación promociona un producto puntual o si el lead debe elegirlo antes de jugar.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Entrega del beneficio\nEl ganador puede recibir QR para tienda física o un código para usar en ecommerce.",
+          "width": 304,
+          "columns": "304px",
+          "parts": [
+            {
+              "text": "Entrega del beneficio",
+              "width": 304,
+              "height": 22
+            },
+            {
+              "text": "El ganador puede recibir QR para tienda física o un código para usar en ecommerce.",
+              "width": 304,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Control de participación\nAplica a todas las activaciones: trivias, encuestas, tactiles, premium y minijuegos.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Control de participación",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Aplica a todas las activaciones: trivias, encuestas, tactiles, premium y minijuegos.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "WHACK_A_MOLE",
+      "step": 2,
+      "heads": [
+        {
+          "text": "Formulario GOS antes del juego\nDefine las preguntas que el lead responde antes de jugar o desbloquear el beneficio.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Formulario GOS antes del juego",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define las preguntas que el lead responde antes de jugar o desbloquear el beneficio.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "WHACK_A_MOLE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Golpea el topo\nUn reto táctil con topos, rachas, premios dorados, trampas visibles y ritmo progresivo.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Golpea el topo",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Un reto táctil con topos, rachas, premios dorados, trampas visibles y ritmo progresivo.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "WHACK_A_MOLE",
+      "step": 4,
+      "heads": [],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "DODGE_RUNNER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Runner · Canasta de frutas\nLa canasta se mueve solamente de lado a lado: las frutas frescas suman y las dañadas quitan vidas si son recogidas.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Runner · Canasta de frutas",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "La canasta se mueve solamente de lado a lado: las frutas frescas suman y las dañadas quitan vidas si son recogidas.",
+              "width": 342,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "ROULETTE_SPIN",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Ruleta de beneficios\nEl participante gira una vez. Configura qué ocurre en cada segmento: ticket QR, activo digital o ningún premio.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Ruleta de beneficios",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "El participante gira una vez. Configura qué ocurre en cada segmento: ticket QR, activo digital o ningún premio.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "ORDER_OPTIONS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Orden correcto\nDefine el reto y organiza visualmente los pasos en el orden que el participante debe descubrir.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Orden correcto",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define el reto y organiza visualmente los pasos en el orden que el participante debe descubrir.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "CONNECTORS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Conectores\nDefine qué elemento de la izquierda se conecta correctamente con cuál elemento de la derecha.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Conectores",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define qué elemento de la izquierda se conecta correctamente con cuál elemento de la derecha.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 390,
+      "type": "BATTLESHIP_COORDS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        },
+        {
+          "text": "Batalla naval\nDinámica: elegir coordenadas, encontrar barcos contiguos y hundir toda la flota.",
+          "width": 342,
+          "columns": "342px",
+          "parts": [
+            {
+              "text": "Batalla naval",
+              "width": 342,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: elegir coordenadas, encontrar barcos contiguos y hundir toda la flota.",
+              "width": 342,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 374,
+      "clientWidth": 374
+    },
+    {
+      "width": 320,
+      "type": "QORI_CHASE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Policías y Ladrones · Barrio del Farol\nSalas de 2 a 8 personas. Policías con gorra; ladrones con antifaz. Cada persona conserva su color.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Policías y Ladrones · Barrio del Farol",
+              "width": 272,
+              "height": 45
+            },
+            {
+              "text": "Salas de 2 a 8 personas. Policías con gorra; ladrones con antifaz. Cada persona conserva su color.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "QORI_SUMMIT",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Cumbre Qori · premio fijo en la cima\nAscenso retro individual o carrera familiar de 2 a 8 personas desde el mismo QR. El premio del bloque Beneficio aparece en la cima.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Cumbre Qori · premio fijo en la cima",
+              "width": 272,
+              "height": 45
+            },
+            {
+              "text": "Ascenso retro individual o carrera familiar de 2 a 8 personas desde el mismo QR. El premio del bloque Beneficio aparece en la cima.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "TRIVIA",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Trivia con respuesta correcta\nEl participante solo recibe QR si contesta todas correctamente.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Trivia con respuesta correcta",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "El participante solo recibe QR si contesta todas correctamente.",
+              "width": 272,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "OPEN_QUESTION",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Pregunta abierta\nNo tiene respuesta correcta. El usuario deja sus datos, responde libremente y recibe un QR único al completar.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Pregunta abierta",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "No tiene respuesta correcta. El usuario deja sus datos, responde libremente y recibe un QR único al completar.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "SPIN_DISCOVER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Gira y descubre\nConfigura por card si entrega ticket QR, un activo digital o solo muestra un resultado sin premio.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Gira y descubre",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Configura por card si entrega ticket QR, un activo digital o solo muestra un resultado sin premio.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "THERMOMETER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Termómetro de descuento\nEl mayor descuento queda en el centro. El usuario toca/detiene y gana el valor más cercano.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Termómetro de descuento",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "El mayor descuento queda en el centro. El usuario toca/detiene y gana el valor más cercano.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "PRODUCT_VOTE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Votación de producto\nEl cliente vota por coleccion, sabor, color, producto o lanzamiento y recibe QR único.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Votación de producto",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "El cliente vota por coleccion, sabor, color, producto o lanzamiento y recibe QR único.",
+              "width": 272,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "SEALED_LETTER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Carta sellada digital\nEl cliente abre un sobre formal y descubre dentro el beneficio configurado: una bienvenida, un detalle de cumpleaños u otra atención especial.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Carta sellada digital",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "El cliente abre un sobre formal y descubre dentro el beneficio configurado: una bienvenida, un detalle de cumpleaños u otra atención especial.",
+              "width": 272,
+              "height": 86
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "PRIVATE_INVITATION",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Invitación privada\nInvita a un evento presencial, virtual o mixto. Elige una fecha fija o permite que el invitado reserve su fecha.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Invitación privada",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Invita a un evento presencial, virtual o mixto. Elige una fecha fija o permite que el invitado reserve su fecha.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "SCRATCH_DIGITAL",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Raspa digital\nDefine cuales casillas entregan premio y cuales muestran un resultado no ganador. Puedes marcar una o varias ganadoras.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Raspa digital",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cuales casillas entregan premio y cuales muestran un resultado no ganador. Puedes marcar una o varias ganadoras.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "SPACE_SHOOTER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Marcianitos\nDinámica: moverse lateralmente, disparar automaticamente y sobrevivir a enemigos que bajan y disparan.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Marcianitos",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: moverse lateralmente, disparar automaticamente y sobrevivir a enemigos que bajan y disparan.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "BREAKOUT",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Breakout\nDinámica: mover la barra, sostener la bola y romper bloques para acumular puntos.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Breakout",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: mover la barra, sostener la bola y romper bloques para acumular puntos.",
+              "width": 272,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "SNAKE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Culebrita\nDinámica: dirigir la serpiente, comer premios y evitar paredes o el propio cuerpo.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Culebrita",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: dirigir la serpiente, comer premios y evitar paredes o el propio cuerpo.",
+              "width": 272,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "MEMORY_PAIRS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Memoria de pares\nDinámica: encontrar pares ocultos. Los errores quitan vidas y los aciertos suman score.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Memoria de pares",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: encontrar pares ocultos. Los errores quitan vidas y los aciertos suman score.",
+              "width": 272,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "WHACK_A_MOLE",
+      "step": 0,
+      "heads": [],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "WHACK_A_MOLE",
+      "step": 1,
+      "heads": [
+        {
+          "text": "Producto de interés GOS\nDefine si esta activación promociona un producto puntual o si el lead debe elegirlo antes de jugar.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Producto de interés GOS",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define si esta activación promociona un producto puntual o si el lead debe elegirlo antes de jugar.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Entrega del beneficio\nEl ganador puede recibir QR para tienda física o un código para usar en ecommerce.",
+          "width": 234,
+          "columns": "234px",
+          "parts": [
+            {
+              "text": "Entrega del beneficio",
+              "width": 234,
+              "height": 22
+            },
+            {
+              "text": "El ganador puede recibir QR para tienda física o un código para usar en ecommerce.",
+              "width": 234,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Control de participación\nAplica a todas las activaciones: trivias, encuestas, tactiles, premium y minijuegos.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Control de participación",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Aplica a todas las activaciones: trivias, encuestas, tactiles, premium y minijuegos.",
+              "width": 272,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "WHACK_A_MOLE",
+      "step": 2,
+      "heads": [
+        {
+          "text": "Formulario GOS antes del juego\nDefine las preguntas que el lead responde antes de jugar o desbloquear el beneficio.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Formulario GOS antes del juego",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define las preguntas que el lead responde antes de jugar o desbloquear el beneficio.",
+              "width": 272,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "WHACK_A_MOLE",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Golpea el topo\nUn reto táctil con topos, rachas, premios dorados, trampas visibles y ritmo progresivo.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Golpea el topo",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Un reto táctil con topos, rachas, premios dorados, trampas visibles y ritmo progresivo.",
+              "width": 272,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "WHACK_A_MOLE",
+      "step": 4,
+      "heads": [],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "DODGE_RUNNER",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Runner · Canasta de frutas\nLa canasta se mueve solamente de lado a lado: las frutas frescas suman y las dañadas quitan vidas si son recogidas.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Runner · Canasta de frutas",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "La canasta se mueve solamente de lado a lado: las frutas frescas suman y las dañadas quitan vidas si son recogidas.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "ROULETTE_SPIN",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Ruleta de beneficios\nEl participante gira una vez. Configura qué ocurre en cada segmento: ticket QR, activo digital o ningún premio.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Ruleta de beneficios",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "El participante gira una vez. Configura qué ocurre en cada segmento: ticket QR, activo digital o ningún premio.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "ORDER_OPTIONS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Orden correcto\nDefine el reto y organiza visualmente los pasos en el orden que el participante debe descubrir.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Orden correcto",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define el reto y organiza visualmente los pasos en el orden que el participante debe descubrir.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "CONNECTORS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Conectores\nDefine qué elemento de la izquierda se conecta correctamente con cuál elemento de la derecha.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Conectores",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define qué elemento de la izquierda se conecta correctamente con cuál elemento de la derecha.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    },
+    {
+      "width": 320,
+      "type": "BATTLESHIP_COORDS",
+      "step": 3,
+      "heads": [
+        {
+          "text": "Reglas de la partida\nDefine cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Reglas de la partida",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.",
+              "width": 272,
+              "height": 64
+            }
+          ]
+        },
+        {
+          "text": "Batalla naval\nDinámica: elegir coordenadas, encontrar barcos contiguos y hundir toda la flota.",
+          "width": 272,
+          "columns": "272px",
+          "parts": [
+            {
+              "text": "Batalla naval",
+              "width": 272,
+              "height": 22
+            },
+            {
+              "text": "Dinámica: elegir coordenadas, encontrar barcos contiguos y hundir toda la flota.",
+              "width": 272,
+              "height": 43
+            }
+          ]
+        }
+      ],
+      "overflow": [],
+      "incorrectlyVisible": [],
+      "scrollWidth": 304,
+      "clientWidth": 304
+    }
+  ],
+  "errors": []
+}

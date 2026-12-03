@@ -91,7 +91,7 @@
 <link rel="stylesheet" href="css/courtesies.css?v=courtesy-dispatch-20261109"><link rel="stylesheet" href="css/seller-demo.css?v=20261111"><script defer src="js/seller-demo.js?v=20261111"></script><link rel="stylesheet" href="/smart-catalog/points.css?v=points-design-20261118">
 <link rel="stylesheet" href="css/admin-support.css?v=20261201"><script defer src="js/admin-support.js?v=20261201"></script>
 <link rel="stylesheet" href="css/portal-session-controls.css?v=20261201">
-  <link rel="stylesheet" href="css/activation-visual-studio.css?v=20261203-1">
+  <link rel="stylesheet" href="css/activation-visual-studio.css?v=20261203-3">
   <script src="js/activation-visual-studio.js?v=20261203-2" defer></script>
 </head>
 <body data-current-view="rms-machine" data-auth-state="guest">
@@ -3372,7 +3372,7 @@
                         <span>05</span>
                         <div>
                           <strong>Configuración del juego</strong>
-                          <small>Ajusta preguntas, opciones, score y parámetros de la dinámica seleccionada.</small>
+                          <small>Personaliza las reglas y el contenido de la dinámica que elegiste.</small>
                         </div>
                       </div>
                     <label data-activation-config="TRIVIA">
@@ -3757,17 +3757,17 @@
                     </div>
                     <div class="full activation-config-panel hidden" data-activation-config="QORI_CHASE QORI_SUMMIT SPACE_SHOOTER BREAKOUT SNAKE CATCH_PRIZE MEMORY_PAIRS FAST_TAP MINI_MAZE WHACK_A_MOLE DODGE_RUNNER BALLOON_POP TOUCH_CATCH TRUE_FALSE ORDER_OPTIONS CONNECTORS BATTLESHIP_COORDS">
                       <div class="activation-config-head">
-                        <strong>Minijuego con score</strong>
-                        <span>El participante juega una partida en navegador. El backend valida sesión, duración y score antes de emitir QR.</span>
+                        <strong>Reglas de la partida</strong>
+                        <span>Define cómo se juega y qué debe lograr la persona para recibir su beneficio. Revisa el resultado en la vista previa.</span>
                       </div>
                       <div class="survey-builder-grid">
                         <label><span>Duración (segundos)</span><input id="minigameDurationInput" type="number" min="10" max="180" value="30"></label>
-                        <label><span>Score mínimo para QR</span><input id="minigameMinScoreInput" type="number" min="1" max="100000" value="100"></label>
-                        <label><span>Score máximo antiabuso</span><input id="minigameMaxScoreInput" type="number" min="100" max="100000" value="2500"></label>
+                        <label><span>Puntos mínimos para ganar</span><input id="minigameMinScoreInput" type="number" min="1" max="100000" value="100"></label>
+                        <label><span>Puntuación máxima permitida</span><input id="minigameMaxScoreInput" type="number" min="100" max="100000" value="2500"><small>Las puntuaciones que superen este límite no entregan beneficio.</small></label>
                         <label><span>Puntos por objetivo</span><input id="minigamePointsInput" type="number" min="1" max="1000" value="50"></label>
                         <label><span>Penalizacion</span><input id="minigamePenaltyInput" type="number" min="0" max="1000" value="10"></label>
                         <label><span>Vidas del juego</span><input id="minigameLivesInput" type="number" min="1" max="10" value="3"></label>
-                        <label><span>Cadencia disparo ms</span><input id="minigameFireIntervalInput" type="number" min="250" max="1200" value="480"></label>
+                        <label><span>Intervalo entre disparos (milisegundos)</span><input id="minigameFireIntervalInput" type="number" min="250" max="1200" value="480"></label>
                       </div>
                       <div class="activation-config-head">
                         <strong id="minigameSpecificTitle">Dinámica del juego</strong>
@@ -3775,7 +3775,7 @@
                       </div>
                       <div class="survey-builder-grid" id="minigameSpecificConfigPanel"></div>
                       <small class="activation-help" id="minigameSpecificHelp">Estos campos se guardan en la activación y controlan la lógica del juego público.</small>
-                      <small class="activation-help">Los minijuegos agregan validación de sesión, duración y score. El control de intentos se configura arriba y aplica igual que en las demas activaciones.</small>
+                      <small class="activation-help">Qori comprueba que la partida cumpla las reglas antes de entregar el beneficio. Puedes ajustar las oportunidades de participación en las condiciones de acceso.</small>
                     </div>
                     </section>
                     <button class="solid-button activation-launch-submit" type="submit">Lanzar activación</button>

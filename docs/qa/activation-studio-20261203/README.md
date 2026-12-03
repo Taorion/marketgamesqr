@@ -20,3 +20,9 @@ La demo no necesita cuenta, bloquea las llamadas API, no crea participantes, sal
 Reproducción: Node 22 y Playwright Core; `PLAYWRIGHT_CORE_PATH` permite indicar la instalación de Playwright y `CHROME_PATH` el ejecutable. Ejecutar `node scripts/verify-activation-studio.cjs`; `--thumbnails` regenera las miniaturas desde las experiencias.
 
 La prueba de publicación en producción requiere comprobar el SHA exacto en `/api/version`, `/api/health`, las rutas y assets nuevos y la demo pública. Los resultados locales no afirman una transacción real.
+
+## Corrección de legibilidad del inspector
+
+Los encabezados heredaban columnas del formulario ancho y algunos bloques restaban 72 píxeles al espacio disponible. El inspector ahora utiliza todo su ancho, encabezados apilados, campos de una columna y tipografía de 12–16 píxeles. Trivia, conectores, orden de pasos y preguntas de captura conservan sus controles dentro del panel. Las clases de ocultación vuelven a prevalecer sobre las reglas de presentación: por ejemplo, el contador de preguntas de Trivia no aparece en Golpea el topo.
+
+`node scripts/audit-activation-studio-layout.cjs` comprueba las 20 dinámicas y las cinco pestañas compartidas en anchos 1440, 1024, 390 y 320 (96 combinaciones). `--portal` añade el contexto CSS `strategic-qr` del portal. Verifica ancho completo de encabezados, ausencia de desbordamientos internos y respeto de campos ocultos; no equivale a una sesión autenticada de producción. El recorrido funcional original también pasa después del ajuste, incluida creación/edición con API simulada, borradores y navegación móvil.
