@@ -1,0 +1,65 @@
+/* Trivia: readable answers and a consistent journey, including legacy links. */
+.trivia-page { color: #172c48; }
+.trivia-page :is(.activation-shell,.trivia-shell) { padding: clamp(12px,3vw,40px); }
+.trivia-page :is(.activation-card,.trivia-card) { width: min(100%,860px); border-radius: 24px; }
+.trivia-page :is(.activation-head,.trivia-head) { gap: 20px; padding: clamp(24px,4vw,40px); align-items: flex-start; }
+.trivia-page :is(.activation-head,.trivia-head) img { flex: 0 0 56px; padding: 6px; border-radius: 14px; }
+.trivia-page :is(.activation-head,.trivia-head) h1 { font-size: clamp(26px,4vw,38px); line-height: 1.18; letter-spacing: -.025em; }
+.trivia-page :is(.activation-head,.trivia-head) #businessName { color: #e2edff; font-size: 12px; font-weight: 600; letter-spacing: .06em; }
+.trivia-page.activation-custom-appearance .activation-head #businessName { color: inherit; }
+.trivia-page :is(.activation-head,.trivia-head) p { font-size: 15px; line-height: 1.65; }
+.trivia-page :is(.section-head p,.status-panel,.trivia-submit-note) { font-size: 14px; line-height: 1.65; font-weight: 400; }
+.trivia-page .status-panel { border-radius: 14px; }
+.trivia-page :is(.participant-form,.experience-stage) { gap: 24px; margin: 28px; }
+.trivia-page :is(.participant-grid,.activation-custom-form) label { font-size: 14px; font-weight: 600; }
+.trivia-page :is(.participant-grid,.activation-custom-form) :is(input,select,textarea) { border-radius: 10px; font-size: 16px; }
+.trivia-page :is(.progress-panel,.trivia-progress) { border-radius: 14px; padding: 16px 18px; background: #f1f6ff; border-color: #d5e2f6; }
+.trivia-page #progressLabel { color: #344d6d; font-size: 14px; font-weight: 600; }
+.trivia-page #progressPercent { flex: 0 0 auto; white-space: nowrap; }
+.trivia-page .progress-track { height: 8px; margin-top: 10px; }
+.trivia-page :is(.experience-form,.question-list) { display: grid; gap: 20px; overflow: visible; }
+.trivia-page .trivia-question { display: grid; gap: 0; padding: clamp(18px,3vw,28px); border: 1px solid #dbe4f0; border-radius: 18px; background: #fff; color: #172c48; box-shadow: 0 4px 18px #17385d05; overflow: visible; }
+.trivia-page .trivia-question.is-complete { border-color: #a9c2eb; box-shadow: 0 4px 18px #17385d05; }
+.trivia-page .trivia-question-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; color: #526987; font-size: 12px; font-weight: 600; }
+.trivia-page .trivia-answer-state { padding: 5px 9px; border-radius: 6px; background: #f0f3f8; font-size: 11px; font-weight: 500; }
+.trivia-page .is-complete .trivia-answer-state { background: #e8f1ff; color: #124b9c; }
+.trivia-page .trivia-question h3 { margin: 0; font-size: clamp(18px,2.5vw,22px); font-weight: 700; line-height: 1.45; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.trivia-page .trivia-question-hint { margin: 8px 0 20px; color: #526987; font-size: 13px; line-height: 1.5; }
+.trivia-page .answer-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+.trivia-page .answer-option { position: relative; display: grid; grid-template-columns: 34px minmax(0,1fr) 20px; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 14px 16px; border: 1px solid #ccd8e8; border-radius: 12px; background: #fff; color: #243b58; cursor: pointer; transform: none; box-shadow: none; transition: background-color .15s,border-color .15s; }
+/* Never let the global text-input width squeeze answer labels. */
+.trivia-page .answer-option input { grid-column: 3; grid-row: 1; width: 20px; height: 20px; min-height: 0; padding: 0; margin: 0; flex: 0 0 20px; accent-color: #0759d6; box-shadow: none; }
+.trivia-page .answer-key { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #eff3f9; color: #536985; font-size: 13px; font-weight: 700; }
+.trivia-page .answer-text { grid-column: 2; grid-row: 1; min-width: 0; text-align: left; font-family: inherit; font-size: 16px; font-weight: 500; line-height: 1.55; letter-spacing: normal; text-transform: none; white-space: normal; word-break: normal; overflow-wrap: anywhere; }
+.trivia-page .answer-option:hover { background: #f6f9ff; border-color: #97b3db; transform: none; box-shadow: none; }
+.trivia-page .answer-option.is-selected { border-color: #0759d6; background: #edf4ff; box-shadow: inset 0 0 0 1px #0759d6; transform: none; }
+.trivia-page .answer-option.is-selected .answer-key { background: #0759d6; color: #fff; }
+.trivia-page .answer-option:focus-within { outline: 3px solid #668fcc; outline-offset: 3px; }
+.trivia-page .trivia-submit-note { margin: 0; padding: 4px 0; color: #526987; }
+.trivia-page .submit-button { min-height: 54px; border-radius: 12px; font-size: 16px; font-weight: 700; line-height: 1.4; white-space: normal; }
+.trivia-page .submit-button:disabled { cursor: wait; opacity: .65; }
+.trivia-page .ticket-result { padding: clamp(20px,4vw,32px); border-radius: 18px; font-weight: 500; gap: 20px; }
+.trivia-page .result-copy p { font-size: 15px; font-weight: 400; line-height: 1.65; }
+.trivia-page .trivia-result-summary { grid-column: 1 / -1; display: grid; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid #cbd8e8; }
+.trivia-page .trivia-result-summary > span { font-size: 13px; font-weight: 600; }
+.trivia-page .trivia-result-summary > strong { font-size: 32px; line-height: 1.2; }
+.trivia-page .trivia-result-summary p { margin: 0; font-size: 14px; line-height: 1.6; }
+.trivia-page .ticket-result a { min-height: 48px; border-radius: 12px; }
+.trivia-page .activation-welcome { padding: 36px 28px; }
+.trivia-page .activation-welcome p { line-height: 1.65; }
+.trivia-page .is-premium .trivia-submit-note { color: #dfd8c8; }
+@media (max-width: 520px) {
+  .trivia-page :is(.activation-shell,.trivia-shell) { padding: 12px 8px; }
+  .trivia-page :is(.activation-card,.trivia-card) { border-radius: 18px; }
+  .trivia-page :is(.activation-head,.trivia-head) { padding: 24px 18px; gap: 14px; }
+  .trivia-page :is(.participant-form,.experience-stage) { margin: 22px 16px; }
+  .trivia-page :is(.status-panel,.progress-panel,.ticket-result) { margin: 16px; }
+  .trivia-page .trivia-form { padding: 16px; }
+  .trivia-page .trivia-question { padding: 18px 14px; }
+  .trivia-page .answer-option { grid-template-columns: 28px minmax(0,1fr) 18px; gap: 10px; padding: 12px; }
+  .trivia-page .answer-key { width: 28px; height: 30px; border-radius: 7px; }
+  .trivia-page .answer-option input { width: 18px; height: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trivia-page :is(.answer-option,.progress-track span) { transition: none; }
+}

@@ -18,7 +18,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/trivia/styles.css?v=qori-blue-public-20260724-v150">
-<script src="/customer/benefit-entry.js?v=optional-benefits-20261109"></script></head>
+<script src="/customer/benefit-entry.js?v=optional-benefits-20261109"></script>  <link rel="stylesheet" href="/activacion/trivia-experience.css?v=20261203-1">
+</head>
 <body>
   <main class="trivia-shell">
     <section class="trivia-card">
@@ -31,7 +32,7 @@
         </div>
       </header>
 
-      <div class="status-panel" id="statusPanel">Cargando landing...</div>
+      <div class="status-panel" id="statusPanel" role="status" aria-live="polite">Cargando landing...</div>
 
       <form class="trivia-form hidden" id="triviaForm">
         <section class="trivia-progress" aria-label="Progreso de respuestas">
@@ -83,6 +84,6 @@
       <section class="ticket-result hidden" id="ticketResult"></section>
     </section>
   </main>
-  <script src="/trivia/trivia.js?v=qori-blue-public-20260724-v150" defer></script>
+  <script src="/trivia/trivia.js?v=trivia-experience-20261203-1" defer></script>
 </body>
 </html>

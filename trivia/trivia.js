@@ -87,17 +87,16 @@ function config() {
 
 function renderTriviaQuestions() {
   questionList.innerHTML = currentTrivia.questions.map((question, index) => `
-    <article class="question-card" data-question-card="${escapeHtml(question.id)}">
-      <div class="question-title">
-        <span>${index + 1}</span>
-        <strong>${escapeHtml(question.question)}</strong>
-      </div>
+    <article class="question-card trivia-question" data-question-card="${escapeHtml(question.id)}" role="group" aria-labelledby="trivia-question-${index}">
+      <div class="trivia-question-meta"><span>Pregunta ${index + 1} de ${currentTrivia.questions.length}</span><span class="trivia-answer-state">Sin responder</span></div>
+      <h3 id="trivia-question-${index}">${escapeHtml(question.question)}</h3>
+      <p class="trivia-question-hint">Elige una respuesta.</p>
       <div class="answer-grid">
         ${["A", "B", "C", "D"].map((key) => `
           <label class="answer-option">
             <input type="radio" name="${escapeHtml(question.id)}" value="${key}" required>
-            <span class="answer-key">${key}</span>
-            <span>${escapeHtml(question.options?.[key] || "")}</span>
+            <span class="answer-key" aria-hidden="true">${key}</span>
+            <span class="answer-text">${escapeHtml(question.options?.[key] || "")}</span>
           </label>
         `).join("")}
       </div>
@@ -232,6 +231,7 @@ function startThermometer(discounts) {
 
 function renderActivation(trivia) {
   currentTrivia = trivia;
+  document.body.classList.toggle('trivia-page', activationType() === 'TRIVIA');
   selectedReveal = null;
   selectedThermometer = null;
   businessName.textContent = trivia.business?.name || "Qori RMS";
@@ -259,10 +259,11 @@ function renderActivation(trivia) {
   setProgress(0, type === "TRIVIA" ? trivia.questions.length : Math.max(1, (config().survey_questions || []).length));
   activationStepTitle.textContent = activationLabel(type);
   activationStepCopy.textContent = type === "TRIVIA"
-    ? "Debes responder todas las preguntas antes de enviar."
+    ? "Lee cada pregunta y elige una respuesta. Puedes cambiarla antes de enviar."
     : "Completa la dinamica para desbloquear el ticket QR.";
   setStatus("Primero completa tus datos. Luego juega para desbloquear tu ticket.", "success");
   triviaForm.classList.remove("hidden");
+  if (type === 'TRIVIA') triviaForm.querySelector('button[type="submit"]').textContent = 'Enviar respuestas y ver resultado';
 }
 
 async function loadTrivia() {
@@ -313,9 +314,12 @@ function updateAnswerState() {
     const answers = collectAnswers();
     const total = currentTrivia?.questions?.length || 0;
     setProgress(Object.keys(answers).length, total);
+    progressLabel.textContent = `${Object.keys(answers).length} de ${total} preguntas respondidas`;
     questionList.querySelectorAll(".question-card").forEach((card) => {
       const selected = card.querySelector("input[type='radio']:checked");
       card.classList.toggle("is-complete", Boolean(selected));
+      const state = card.querySelector('.trivia-answer-state');
+      if (state) state.textContent = selected ? 'Respondida' : 'Sin responder';
       card.querySelectorAll(".answer-option").forEach((option) => {
         option.classList.toggle("is-selected", Boolean(option.querySelector("input:checked")));
       });
@@ -401,8 +405,9 @@ async function submitTrivia(event) {
     return;
   }
   const button = triviaForm.querySelector("button[type='submit']");
+  if (button.disabled) return;
   button.disabled = true;
-  button.textContent = "Generando...";
+  button.textContent = activationType() === 'TRIVIA' ? 'Revisando tus respuestas…' : 'Generando...';
   ticketResult.classList.add("hidden");
   try {
     const data = await api(`/api/public/trivias/${encodeURIComponent(currentTrivia.public_slug)}/attempts`, {
@@ -441,7 +446,7 @@ async function submitTrivia(event) {
     setStatus(error.message, "error");
   } finally {
     button.disabled = false;
-    button.textContent = "Generar mi ticket QR";
+    button.textContent = activationType() === 'TRIVIA' ? 'Enviar respuestas y ver resultado' : 'Generar mi ticket QR';
   }
 }
 

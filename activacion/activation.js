@@ -421,6 +421,7 @@ function isPremium(activation) {
 
 function renderActivation(activation) {
   currentActivation = activation;
+  document.body.classList.toggle("trivia-page", isTriviaExperience());
   window.QoriActivationAppearance?.apply(activation.visual_config);
   document.body.classList.toggle("chase-page", activation.activation_type === "QORI_CHASE");
   document.getElementById('summitSessionControls').hidden = activation.activation_type !== 'QORI_SUMMIT' || !activation.active;
@@ -429,13 +430,14 @@ function renderActivation(activation) {
   const business = activation.business || {};
   const businessLabel = business.name || "Qori RMS";
   const logoUrl = String(business.logo_url || "").trim();
+  const fallbackLogo = isTriviaExperience() ? "/img/qori-logo.png" : "/img/qori-logo-vf.png";
   businessName.textContent = businessLabel;
   if (activationBusinessLogo) {
-    activationBusinessLogo.src = logoUrl || "/img/qori-logo-vf.png";
+    activationBusinessLogo.src = logoUrl || fallbackLogo;
     activationBusinessLogo.alt = logoUrl ? `Logo de ${businessLabel}` : "Logo Qori";
     activationBusinessLogo.onerror = () => {
       activationBusinessLogo.onerror = null;
-      activationBusinessLogo.src = "/img/qori-logo-vf.png";
+      activationBusinessLogo.src = fallbackLogo;
       activationBusinessLogo.alt = "Logo Qori";
     };
   }
@@ -458,7 +460,7 @@ function renderActivation(activation) {
   if (!collectsParticipantData) {
     participantForm.classList.add("hidden");
     if (experienceStepLabel) experienceStepLabel.textContent = "Paso 1";
-    setStatus("Acceso directo: no solicitaremos datos personales. El ticket que obtengas será transferible y se validará únicamente por su beneficio, vigencia y estado.", "success");
+    setStatus(isTriviaExperience() ? "¡Vamos a jugar! No necesitas registrarte. Si obtienes un beneficio, recibirás un QR transferible para usarlo según sus condiciones." : "Acceso directo: no solicitaremos datos personales. El ticket que obtengas será transferible y se validará únicamente por su beneficio, vigencia y estado.", "success");
     setProgress(0, 1);
     if (activationStudioPreview || document.body.classList.contains('has-activation-welcome')) return;
     window.setTimeout(() => {
@@ -709,6 +711,8 @@ function renderExperience() {
     ? "No hay respuesta correcta. Escribe tu opinion o necesidad y el sistema generara el QR configurado."
     : currentActivation.category === "premium"
     ? "Esta experiencia esta disenada como atencion personalizada. Al completar se generara el pase configurado."
+    : isTriviaExperience()
+    ? "Lee cada pregunta y elige tu respuesta. Puedes cambiarla antes de enviar. Al finalizar conocerás tu resultado."
     : "Al completar, el sistema validara el beneficio y generara el QR unico.";
   if (currentActivation.reward_mode === "by_position" || currentActivation.activation_type === "DISCOUNT_THERMOMETER") {
     renderThermometer();
@@ -912,13 +916,36 @@ function renderPrivateInvitationExperience() {
   });
 }
 
+function isTriviaExperience() {
+  return ["TRIVIA", "TRIVIA_QUIZ"].includes(currentActivation?.activation_type);
+}
+
+function renderTriviaQuestion(question, index) {
+  const options = Array.isArray(question.options) ? question.options : Object.entries(question.options || {}).map(([value, label]) => ({ value, label }));
+  const multiple = ["MULTIPLE_CHOICE", "PRODUCT_CATEGORY"].includes(String(question.question_type).toUpperCase());
+  if (!options.length) return null;
+  const id = escapeHtml(question.id);
+  return `<article class="question-card trivia-question" data-question="${id}" role="group" aria-labelledby="trivia-question-${index}">
+    <div class="trivia-question-meta"><span>Pregunta ${index + 1} de ${currentActivation.questions.length}</span><span class="trivia-answer-state">Sin responder</span></div>
+    <h3 id="trivia-question-${index}">${escapeHtml(question.question_text)}</h3>
+    <p class="trivia-question-hint">${multiple ? "Puedes elegir varias respuestas." : "Elige una respuesta."}${question.required ? "" : " Opcional."}</p>
+    <div class="answer-grid">
+      ${options.map((option, optionIndex) => `<label class="answer-option">
+        <input type="${multiple ? "checkbox" : "radio"}" name="${id}" value="${escapeHtml(option?.value ?? option?.label ?? option)}" ${question.required && !multiple ? "required" : ""}>
+        <span class="answer-key" aria-hidden="true">${String.fromCharCode(65 + optionIndex)}</span>
+        <span class="answer-text">${escapeHtml(option?.label ?? option?.value ?? option)}</span>
+      </label>`).join("")}
+    </div>
+  </article>`;
+}
+
 function renderQuestionExperience() {
   const questions = currentActivation.questions || [];
   const submitLabel = ["QUICK_DIAGNOSTIC", "PREMIUM_NEED_DIAGNOSTIC"].includes(currentActivation.activation_type)
     ? "Ver mi diagnóstico y beneficio"
     : currentActivation.activation_type === "OPEN_QUESTION"
     ? "Enviar respuesta y obtener QR"
-    : "Generar mi QR";
+    : isTriviaExperience() ? "Enviar respuestas y ver resultado" : "Generar mi QR";
   if (!questions.length) {
     experienceBody.innerHTML = `
       <article class="question-card">
@@ -932,6 +959,7 @@ function renderQuestionExperience() {
   experienceBody.innerHTML = `
     <form id="answerForm" class="experience-form">
       ${questions.map((question, index) => renderQuestion(question, index)).join("")}
+      ${isTriviaExperience() ? '<p class="trivia-submit-note" id="triviaSubmitNote" role="status">Revisa tus respuestas antes de enviarlas.</p>' : ''}
       <button class="submit-button" type="submit">${escapeHtml(submitLabel)}</button>
     </form>
   `;
@@ -947,6 +975,10 @@ function renderQuestionExperience() {
 }
 
 function renderQuestion(question, index) {
+  if (isTriviaExperience()) {
+    const triviaQuestion = renderTriviaQuestion(question, index);
+    if (triviaQuestion) return triviaQuestion;
+  }
   const type = String(question.question_type || "open").toUpperCase();
   const options = Array.isArray(question.options) ? question.options : Object.values(question.options || {});
   if (["SINGLE_CHOICE", "OPTION", "YES_NO", "STARS", "NPS", "SCALE_1_5", "SCALE_1_10"].includes(type)) {
@@ -1014,6 +1046,16 @@ function updateQuestionProgress() {
   const answers = collectAnswers();
   const done = Object.values(answers).filter((value) => Array.isArray(value) ? value.length : Boolean(value)).length;
   setProgress(done, total);
+  if (isTriviaExperience()) {
+    progressLabel.textContent = `${done} de ${total} preguntas respondidas`;
+    experienceBody.querySelectorAll('.trivia-question').forEach((question) => {
+      const answered = Boolean(question.querySelector('input:checked'));
+      question.classList.toggle('is-complete', answered);
+      question.querySelector('.trivia-answer-state').textContent = answered ? 'Respondida' : 'Sin responder';
+    });
+    const note = document.getElementById('triviaSubmitNote');
+    if (note) note.textContent = done === total ? '¡Todo listo! Revisa tus respuestas y envíalas para conocer tu resultado.' : 'Puedes cambiar tus respuestas antes de enviarlas.';
+  }
   experienceBody.querySelectorAll(".answer-option").forEach((option) => {
     option.classList.toggle("is-selected", Boolean(option.querySelector("input:checked")));
   });
@@ -4231,9 +4273,11 @@ function finishGame(score, durationMs, completionPayload = {}) {
 async function completeActivation(payload = {}, isCurrent = () => true) {
   if (activationStudioPreview) { window.QoriStudioPreview?.show("result"); return; }
   const button = experienceBody.querySelector(".submit-button");
+  if (isTriviaExperience() && button?.disabled) return;
+  const originalButtonLabel = button?.textContent;
   if (button) {
     button.disabled = true;
-    button.textContent = "Generando...";
+    button.textContent = isTriviaExperience() ? "Revisando tus respuestas…" : "Generando...";
   }
   try {
     const basePayload = participantPayload();
@@ -4262,7 +4306,7 @@ async function completeActivation(payload = {}, isCurrent = () => true) {
     setStatus(error.message, "error");
     if (button) {
       button.disabled = false;
-      button.textContent = currentActivation.activation_type === "PRIVATE_INVITATION" ? privateInvitationClaimLabel() : "Generar mi QR";
+      button.textContent = originalButtonLabel || "Generar mi QR";
     }
   }
 }
@@ -4285,6 +4329,7 @@ async function renderResult(data, isCurrent = () => true) {
     </section>
   ` : "";
   ticketResult.dataset.tone = data.rewarded || data.invitation_access ? "success" : scratchResult ? "neutral" : "error";
+  if (isTriviaExperience() && !data.rewarded) ticketResult.dataset.tone = "neutral";
   ticketResult.innerHTML = data.rewarded && isDigitalAssetReward ? `
     ${diagnosticMarkup}
     <div class="result-copy">
@@ -4337,10 +4382,14 @@ async function renderResult(data, isCurrent = () => true) {
     ${diagnosticMarkup}
     <div class="result-copy">
       <span>Participacion registrada</span>
-      <strong>${escapeHtml(data.participant?.score ?? "")}</strong>
+      <strong>${isTriviaExperience() ? "Gracias por participar" : escapeHtml(data.participant?.score ?? "")}</strong>
       <p>${escapeHtml(data.message || "No se genero beneficio para esta participacion.")}</p>
     </div>
   `;
+  if (isTriviaExperience() && data.participant?.score != null && Number.isFinite(Number(data.participant.score))) {
+    const score = Number(data.participant.score);
+    ticketResult.insertAdjacentHTML('afterbegin', `<div class="trivia-result-summary"><span>Trivia completada</span><strong>${escapeHtml(score)} ${score === 1 ? 'punto' : 'puntos'}</strong><p>Esta es tu puntuación final.</p></div>`);
+  }
   if (data.invitation_access) {
     const access = data.invitation_access;
     const safeUrl = value => { try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) ? url.href : ''; } catch { return ''; } };
@@ -4385,6 +4434,7 @@ async function renderResult(data, isCurrent = () => true) {
     });
   }
   setProgress(2, 2);
+  if (isTriviaExperience()) progressLabel.textContent = 'Trivia completada';
   ticketResult.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
