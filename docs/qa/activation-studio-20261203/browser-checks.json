@@ -1,0 +1,129 @@
+{
+  "catalog": [
+    {
+      "type": "QORI_CHASE",
+      "text": "Escenario de muestra\nBurgo del Farol\nCaldera del Dragón\nBosque de las Luciérnagas\nPuerto de Escarcha\nCastillo de la Corona\nCalle de la Bruma\nMuelles d",
+      "screen": "true"
+    },
+    {
+      "type": "QORI_SUMMIT",
+      "text": "EL PREMIO EN LA CIMA\nUn café de regalo\nAlcanza el cofre para desbloquearlo.\nPISO 0/12\n90 s\n♥ ♥ ♥\nUNA CIMA. TU RECOMPENSA.\nCUMBRE\nQORI\n\nSalta entre pis",
+      "screen": "true"
+    },
+    {
+      "type": "TRIVIA",
+      "text": "1\nTu pregunta 1\nOpción 1\nOpción 2\nOpción 3\nOpción 4\nGenerar mi QR",
+      "screen": "true"
+    },
+    {
+      "type": "OPEN_QUESTION",
+      "text": "1\nPregunta abierta\nEnviar respuesta y obtener QR",
+      "screen": "true"
+    },
+    {
+      "type": "SPIN_DISCOVER",
+      "text": "?\nElige una carta. Cuando la gires, las demás quedarán bloqueadas.\nQ\nCARTA 01\nGira para descubrir\nQ\nCARTA 02\nGira para descubrir\nQ\nCARTA 03\nGira para ",
+      "screen": "true"
+    },
+    {
+      "type": "THERMOMETER",
+      "text": "%\nDeten el indicador cerca del mejor beneficio configurado.\n5%\n10%\n25%\n40%\n25%\n10%\n5%\nDetener\n\nVelocidad normal. El mayor beneficio puede estar en cua",
+      "screen": "true"
+    },
+    {
+      "type": "PRODUCT_VOTE",
+      "text": "?\nElige una opcion para desbloquear tu beneficio.\nBeneficio A\nBeneficio B\nBeneficio C\nBeneficio D\nGenerar mi QR",
+      "screen": "true"
+    },
+    {
+      "type": "SEALED_LETTER",
+      "text": "CORRESPONDENCIA PRIVADA\ncliente especial\nT\nROMPER EL SELLO Y ABRIR",
+      "screen": "true"
+    },
+    {
+      "type": "PRIVATE_INVITATION",
+      "text": "INVITACIÓN EXCLUSIVA\nTU NEGOCIO\nExperiencia privada\n\nTenemos el gusto de invitarte a una experiencia privada preparada especialmente para ti.\n\n¿CUÁNDO",
+      "screen": "true"
+    },
+    {
+      "type": "SCRATCH_DIGITAL",
+      "text": "?\nElige una casilla y raspa solo una superficie.\nCASILLA 1\n10% de descuento\nCASILLA 2\nNo ganaste esta vez\nCASILLA 3\nSigue participando\nCASILLA 4\nNo ga",
+      "screen": "true"
+    },
+    {
+      "type": "SPACE_SHOOTER",
+      "text": "SCORE: 0\nTIEMPO: 30\nVIDAS: 3\nDERRIBA NAVES\nARRIBA\nIZQ\nACCION\nDER\nABAJO\nPARTIDA EN CURSO\nTouch directo en pantalla. En celular tambien puedes usar los ",
+      "screen": "true"
+    },
+    {
+      "type": "BREAKOUT",
+      "text": "SCORE: 0\nTIEMPO: 30\nVIDAS: 3\nROMPE BLOQUES\nARRIBA\nIZQ\nACCION\nDER\nABAJO\nPARTIDA EN CURSO\nTouch directo en pantalla. En celular tambien puedes usar los ",
+      "screen": "true"
+    },
+    {
+      "type": "SNAKE",
+      "text": "SCORE: 0\nTIEMPO: 30\nVIDAS: 3\nCOME PREMIOS\nARRIBA\nIZQ\nACCION\nDER\nABAJO\nPARTIDA EN CURSO\nTouch directo en pantalla. En celular tambien puedes usar los c",
+      "screen": "true"
+    },
+    {
+      "type": "MEMORY_PAIRS",
+      "text": "SCORE: 0\nTIEMPO: 30\nVIDAS: 3\nENCUENTRA PARES\nARRIBA\nIZQ\nACCION\nDER\nABAJO\nPARTIDA EN CURSO\nTouch directo en pantalla. En celular tambien puedes usar lo",
+      "screen": "true"
+    },
+    {
+      "type": "WHACK_A_MOLE",
+      "text": "PUNTOS: 0\nTIEMPO: 30\nVIDAS: 3\nENCADENA TOPOS\n●\nToca el topo\n★\nTopo dorado: puntos extra\n!\nEvita la trampa\nComenzar el reto\nToca directamente el tabler",
+      "screen": "true"
+    },
+    {
+      "type": "DODGE_RUNNER",
+      "text": "PUNTOS: 0\nTIEMPO: 30\nVIDAS: 3\nATRAPA FRUTAS BUENAS\n●\nAtrapa las frutas frescas\n×\nLa fruta dañada quita una vida\n← IZQUIERDA\nDERECHA →\nComenzar la cose",
+      "screen": "true"
+    },
+    {
+      "type": "ROULETTE_SPIN",
+      "text": "SCORE: 0\nDETEN LA RULETA\nARRIBA\nIZQ\nACCION\nDER\nABAJO\nPARTIDA EN CURSO\nToca la ruleta o el boton de accion para detenerla. El segmento final define el ",
+      "screen": "true"
+    },
+    {
+      "type": "ORDER_OPTIONS",
+      "text": "SCORE: 0\nTIEMPO: 30\nVIDAS: 3\nORDENA CORRECTAMENTE LA EXPERIENCIA\nARRIBA\nIZQ\nACCION\nDER\nABAJO\nPARTIDA EN CURSO\nTouch directo en pantalla. En celular ta",
+      "screen": "true"
+    },
+    {
+      "type": "CONNECTORS",
+      "text": "SCORE: 0\nTIEMPO: 30\nVIDAS: 3\nUNE PARES\nARRIBA\nIZQ\nACCION\nDER\nABAJO\nPARTIDA EN CURSO\nTouch directo en pantalla. En celular tambien puedes usar los cont",
+      "screen": "true"
+    },
+    {
+      "type": "BATTLESHIP_COORDS",
+      "text": "SCORE: 0\nTIEMPO: 30\nVIDAS: 3\nACIERTA COORDENADAS\nARRIBA\nIZQ\nACCION\nDER\nABAJO\nPARTIDA EN CURSO\nTouch directo en pantalla. En celular tambien puedes usa",
+      "screen": "true"
+    }
+  ],
+  "layouts": [
+    {
+      "width": 390,
+      "overflow": false,
+      "internal": true,
+      "buttonBottom": 832,
+      "height": 844
+    },
+    {
+      "width": 320,
+      "overflow": false,
+      "internal": true,
+      "buttonBottom": 831.875,
+      "height": 844
+    }
+  ],
+  "errors": [],
+  "requests": [],
+  "draftRestored": true,
+  "dragAndDrop": true,
+  "appearanceUpdated": true,
+  "captureUpdated": true,
+  "publishingContract": true,
+  "editingPreservesStatus": true,
+  "publicLandingAppearance": true
+}

@@ -50,6 +50,6 @@ test("la invitación tiene presentación premium, móvil y assets versionados", 
   assert.match(styles, /\.private-invitation-date input\[type="date"\]/);
   assert.match(styles, /@media \(max-width: 520px\)/);
   assert.match(publicHtml, /private-invitation=v457-20260909/);
-  assert.match(portalHtml, /invitation-virtual-20261201/);
+  assert.match(portalHtml, /activation-visual-studio-20261203-1/);
   assert.match(portalApp, /function invitationEventFields/);
 });

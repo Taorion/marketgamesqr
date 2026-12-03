@@ -1,3 +1,4 @@
+const activationStudioPreview = location.pathname === "/activacion/index.html" && new URLSearchParams(location.search).get("studio") === "preview";
 const card = document.getElementById("activationCard");
 const statusPanel = document.getElementById("statusPanel");
 const progressPanel = document.getElementById("progressPanel");
@@ -125,6 +126,7 @@ function slugFromPath() {
 }
 
 async function api(path, options = {}) {
+  if (activationStudioPreview) throw new Error("Vista previa: no se crean participaciones ni premios reales.");
   const customerParams=new URLSearchParams(location.search),invitation=customerParams.get('customer_invitation'),publication=customerParams.get('customer_publication'),customerContext=invitation||publication;
   const guestInvitation = currentActivation?.activation_type === 'PRIVATE_INVITATION';
   if(!guestInvitation&&(await window.QoriCustomerContextReady)&&customerContext&&/^[a-f0-9-]{36}$/i.test(customerContext)&&options.method==='POST'&&/\/api\/public\/activations\/[^/]+\/(participants|complete)$/.test(path)){
@@ -419,6 +421,7 @@ function isPremium(activation) {
 
 function renderActivation(activation) {
   currentActivation = activation;
+  window.QoriActivationAppearance?.apply(activation.visual_config);
   document.body.classList.toggle("chase-page", activation.activation_type === "QORI_CHASE");
   document.getElementById('summitSessionControls').hidden = activation.activation_type !== 'QORI_SUMMIT' || !activation.active;
   document.getElementById('chaseSessionControls').hidden = activation.activation_type !== 'QORI_CHASE' || !activation.active;
@@ -457,6 +460,7 @@ function renderActivation(activation) {
     if (experienceStepLabel) experienceStepLabel.textContent = "Paso 1";
     setStatus("Acceso directo: no solicitaremos datos personales. El ticket que obtengas será transferible y se validará únicamente por su beneficio, vigencia y estado.", "success");
     setProgress(0, 1);
+    if (activationStudioPreview || document.body.classList.contains('has-activation-welcome')) return;
     window.setTimeout(() => {
       if (minigameTypes.has(activation.activation_type)) startGameSession();
       else renderExperience();
@@ -640,6 +644,7 @@ async function resumeChaseSession() {
 }
 
 async function startGameSession({ resume = true } = {}) {
+  if (activationStudioPreview) { window.QoriStudioPreview?.show("game"); return true; }
   const summit = currentActivation.activation_type === 'QORI_SUMMIT', version = summitSessionVersion;
   const chaseRetry = currentActivation.activation_type === 'QORI_CHASE' ? document.getElementById('chaseRetrySession') : null;
   if (chaseRetry?.disabled) return;
@@ -4224,6 +4229,7 @@ function finishGame(score, durationMs, completionPayload = {}) {
 }
 
 async function completeActivation(payload = {}, isCurrent = () => true) {
+  if (activationStudioPreview) { window.QoriStudioPreview?.show("result"); return; }
   const button = experienceBody.querySelector(".submit-button");
   if (button) {
     button.disabled = true;
@@ -4439,4 +4445,5 @@ document.getElementById('chaseRetrySession').addEventListener('click', () => {
   if (activationCollectsParticipantData()) resumeChaseSession().catch(error => setStatus(error.message, 'error'));
   else startGameSession();
 });
-loadActivation();
+if (!activationStudioPreview) loadActivation();
+else window.QoriStudioPreview?.ready();

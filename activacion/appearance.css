@@ -1,0 +1,28 @@
+.activation-custom-appearance { font-family: var(--activation-font); background: var(--activation-background); }
+.activation-custom-appearance .activation-shell { background: var(--activation-background); }
+.activation-custom-appearance :is(input,select,textarea,button) { font-family: inherit; }
+.activation-custom-appearance .submit-button { background: var(--activation-primary); color: var(--activation-on-primary); border-color: var(--activation-primary); }
+.activation-custom-appearance .progress-track > span { background: var(--activation-primary); }
+.activation-custom-appearance .activation-head { border-top: 5px solid var(--activation-primary); background: var(--activation-primary); color: var(--activation-on-primary); }
+.activation-custom-appearance .activation-head :is(h1,p,span) { color: inherit; }
+.activation-welcome { padding: 20px 24px; }
+.has-activation-welcome :is(#participantForm,#experienceStage,#progressPanel,#statusPanel) { display: none !important; }
+.activation-welcome { text-align: center; padding: 40px 24px; }
+.activation-welcome h2 { font-size: 27px; }
+body.studio-preview { min-height: 100%; }
+.studio-preview [hidden] { display: none !important; }
+.studio-preview .activation-shell { min-height: 100vh; padding: 12px; display: block; }
+.studio-preview .activation-card { width: 100%; box-shadow: none; border-radius: 18px; }
+.studio-preview .activation-head { padding: 22px 18px; }
+.studio-preview .activation-head h1 { font-size: clamp(22px, 5vw, 32px); overflow-wrap: anywhere; }
+.studio-preview .activation-head img { max-width: 68px; }
+.studio-preview :is(.participant-form,.experience-stage,.ticket-result) { padding: 18px; }
+.studio-preview .studio-welcome { padding: 24px; text-align: center; }
+.studio-preview .studio-welcome h2 { font-size: 27px; line-height: 1.15; }
+.studio-preview .studio-welcome-icon { font-size: 54px; display: block; margin: 16px; }
+.studio-preview .studio-result-stamp { display: grid; place-items: center; width: 150px; height: 150px; margin: 24px auto; border: 9px double #18334f; background: repeating-conic-gradient(#18334f 0% 25%,white 0% 50%) 50% / 24px 24px; }
+.studio-preview .studio-result-stamp span { background: white; padding: 12px; font: 900 16px Arial; color: #18334f; transform: rotate(-12deg); }
+.studio-preview .studio-sample-note { font-size: 12px; color: #475569; text-align: center; padding: 10px; background: #edf4fb; border-radius: 8px; }
+.studio-preview .studio-result { text-align: center; }
+.studio-preview .studio-result h2 { font-size: 26px; }
+.studio-preview .studio-result p { overflow-wrap: anywhere; }

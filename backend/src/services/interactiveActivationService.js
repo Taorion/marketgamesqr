@@ -577,6 +577,7 @@ function enforceParticipantCaptureMode(activation, body = {}) {
 
 function publicActivation(row, questions = [], scoreRules = [], touchZones = []) {
   const mapped = mapActivation(row);
+  const { builder_draft: privateBuilderDraft, ...publicVisualConfig } = mapped.visual_config;
   if (row.activation_type === "PRIVATE_INVITATION" && (row.interaction_config?.event?.meeting_url || row.interaction_config?.event?.page_url)) {
     mapped.capture_config = normalizeCaptureConfig({ ...row.capture_config, collect_participant_data: true });
   }
@@ -584,6 +585,7 @@ function publicActivation(row, questions = [], scoreRules = [], touchZones = [])
   const brand = brandStyle(row.business_settings || {});
   return {
     ...mapped,
+    visual_config: publicVisualConfig,
     interaction_config: invitationPolicy.publicInteraction(row.activation_type, mapped.interaction_config),
     ...(scratchWin ? {
       description: mapped.capture_config.collect_participant_data

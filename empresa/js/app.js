@@ -2895,7 +2895,8 @@ const lightTestMode = routeLightMode || (() => {
   }
 })();
 
-let session = loadSession();
+const activationStudioDemo = new URLSearchParams(location.search).get("studio") === "demo";
+let session = activationStudioDemo ? null : loadSession();
 let state = {
   currentView: PORTAL_DEFAULT_VIEW,
   accountScreen: "profile",
@@ -4712,6 +4713,7 @@ function apiCacheKey(path) {
 }
 
 async function api(path, options = {}) {
+  if (activationStudioDemo) throw new Error("Estás probando el editor. Inicia sesión para usar los datos de tu negocio.");
   const { planGate = true, noClientCache = false, ...fetchOptions } = options;
   const cacheOptions = { ...fetchOptions, noClientCache };
   const cacheable = isCacheableApiRequest(path, cacheOptions);
@@ -8217,6 +8219,21 @@ function setPortalAuthenticationState(logged) {
 }
 
 function renderShell() {
+  if (!activationStudioDemo && new URLSearchParams(location.search).get("studio_import") === "1" && !session?.token && !document.getElementById("studioImportNotice")) {
+    const notice = document.createElement("div"); notice.id = "studioImportNotice";
+    notice.className = "status-panel";
+    notice.innerHTML = '<strong>Tu diseño está guardado en este navegador.</strong><p>Inicia sesión para continuar con tu negocio, o <a href="/pense-en-ti/">crea tu cuenta gratuita</a>. Después puedes volver al editor y recuperar tu diseño.</p>';
+    loginPanel.prepend(notice);
+  }
+  if (activationStudioDemo) {
+    loginPanel.classList.add("hidden");
+    workspace.classList.add("hidden");
+    document.body.classList.add("activation-studio-demo");
+    ensureGamingCenterUx();
+    openGamingActivationBuilderModal();
+    window.QoriActivationStudio?.restoreDemo();
+    return;
+  }
   window.QoriAdminSupport?.render(session?.user, endSupportSession);
   window.QoriSellerDemo?.render(session?.user);
   window.QoriAgendaPush?.refresh();
@@ -8266,6 +8283,12 @@ function renderShell() {
 }
 
 function applyInitialRouteParams() {
+  if (new URLSearchParams(location.search).get("studio_import") === "1") {
+    ensureGamingCenterUx();
+    openGamingActivationBuilderModal();
+    window.QoriActivationStudio?.restoreDemo();
+    return;
+  }
   const urlParams = new URLSearchParams(window.location.search);
   if (needsSubscriptionPayment() && !urlParams.has("payment")) {
     openAccountSection("billing");
@@ -20512,7 +20535,8 @@ function ensureGamingActivationBuilderModal(view = document.querySelector('.view
     modal.setAttribute("aria-hidden", "true");
   }
   const body = modal.querySelector("[data-gaming-activation-builder-body]");
-  if (body && builderCard.parentElement !== body) body.appendChild(builderCard);
+  if (body && !body.contains(builderCard)) body.appendChild(builderCard);
+  window.QoriActivationStudio?.mount(modal, builderCard);
   return modal;
 }
 
@@ -20523,6 +20547,7 @@ function resetGamingActivationBuilderForNewActivation() {
   triviaLauncherForm?.reset();
   state.gamingActivationWizardStep = 0;
   state.gamingActivationDraftId = null;
+  state.gamingActivationEditingStatus = null;
   triviaLauncherResult?.classList.add("hidden");
   if (triviaLauncherResult) triviaLauncherResult.innerHTML = "";
   setInlineMessage(triviaLauncherMessage, "", "info");
@@ -20558,13 +20583,13 @@ function syncThermometerFulfillmentRestriction(type = currentActivationType()) {
 }
 
 function openGamingActivationBuilderModal(options = {}) {
-  setTicketCenterTab("trivia");
+  if (!activationStudioDemo) setTicketCenterTab("trivia");
   const modal = ensureGamingActivationBuilderModal();
   if (!modal) return;
-  const branchLoad = loadBusinessBranches({ force: true });
+  const branchLoad = activationStudioDemo ? Promise.resolve() : loadBusinessBranches({ force: true });
   renderInteractiveActivationBranchOptions();
   renderInteractiveActivationSellerOptions();
-  loadAcquisitionChannels().then(renderInteractiveActivationAcquisitionOptions).catch(() => renderInteractiveActivationAcquisitionOptions());
+  if (!activationStudioDemo) loadAcquisitionChannels().then(renderInteractiveActivationAcquisitionOptions).catch(() => renderInteractiveActivationAcquisitionOptions());
   branchLoad.then(() => {
     renderInteractiveActivationBranchOptions();
   }).catch((error) => {
@@ -20581,7 +20606,8 @@ function openGamingActivationBuilderModal(options = {}) {
   if (body) body.scrollTop = 0;
   updateGamingActivationWizard();
   updateGamingBuilderProgress();
-  const loadAssets = state.digitalAssetsLoaded ? Promise.resolve() : loadDigitalAssets({ quiet: true });
+  window.QoriActivationStudio?.opened();
+  const loadAssets = activationStudioDemo || state.digitalAssetsLoaded ? Promise.resolve() : loadDigitalAssets({ quiet: true });
   loadAssets.then(() => {
     syncActivationDigitalAssetOptions();
     syncBenefitFulfillmentFields();
@@ -20592,6 +20618,8 @@ function openGamingActivationBuilderModal(options = {}) {
 }
 
 function closeGamingActivationBuilderModal() {
+  window.QoriActivationStudio?.closed();
+  if (activationStudioDemo) { location.assign("/"); return; }
   const modal = document.getElementById("gamingActivationBuilderModal");
   modal?.classList.add("hidden");
   modal?.setAttribute("hidden", "");
@@ -20904,7 +20932,7 @@ function gamingActivationCategoryForType(type = "") {
 }
 
 function updateGamingActivationCatalog() {
-  const root = triviaLauncherForm;
+  const root = document.getElementById("gamingActivationBuilderModal") || triviaLauncherForm;
   if (!activationTypePicker || !root) return;
   const query = String(state.gamingActivationSearch || "").trim().toLowerCase();
   const category = state.gamingActivationCategory || "recommended";
@@ -21079,9 +21107,11 @@ function updateGamingActivationWizard() {
   builderRoot.querySelector(".gaming-activation-recipes")?.classList.toggle("hidden", step !== 0);
   if (step === sections.length - 1) renderGamingActivationReview();
   updateGamingBuilderProgress();
+  window.QoriActivationStudio?.syncStep(step);
 }
 
 function goToGamingActivationWizardStep(nextStep = 0, options = {}) {
+  if (document.getElementById("gamingActivationBuilderModal")?.classList.contains("visual-studio")) options = { ...options, validate: false };
   const sections = gamingActivationWizardSections();
   const currentStep = Number(state.gamingActivationWizardStep || 0);
   const targetStep = Math.min(Math.max(Number(nextStep || 0), 0), Math.max(0, sections.length - 1));
@@ -21104,6 +21134,7 @@ function continueOrLaunchGamingActivation() {
 }
 
 function launchGamingActivationFromWizard() {
+  if (activationStudioDemo) { window.QoriActivationStudio?.useDesign(); return; }
   if (!triviaLauncherForm || state.gamingActivationLaunchInFlight) return;
   if (!validateGamingActivationWizard()) return;
   // Los paneles de otros tipos de activación permanecen en el formulario, pero
@@ -21318,7 +21349,7 @@ function ensureGamingCenterUx() {
   // El constructor se traslada al modal al abrirse. La comprobación debe vivir
   // junto al formulario, no en la vista de fondo; de otro modo cada refresco
   // volvía a insertar buscadores, categorías y el resumen de la dinámica.
-  const activationBuilderRoot = triviaLauncherForm || activationTypePicker?.closest("form");
+  const activationBuilderRoot = document.getElementById("gamingActivationBuilderModal") || triviaLauncherForm || activationTypePicker?.closest("form");
   Array.from(document.querySelectorAll(".gaming-activation-catalog-tools"))
     .filter((element) => !activationBuilderRoot?.contains(element))
     .forEach((element) => element.remove());
@@ -31827,6 +31858,8 @@ function buildInteractiveActivationPayload(type, activationPayload) {
       rms_entry_phase: collectsParticipantData ? "recoleccion" : null,
     },
     visual_config: {
+      ...window.QoriActivationStudio?.visualConfig(),
+      builder_draft: gamingActivationDraftSnapshot(),
       source: "ticket_center_activation_builder",
       branch_scope: interactiveActivationBranchScope(),
       invite_message_template: inviteMessageTemplate,
@@ -33531,6 +33564,20 @@ function closeActivationEditModal() {
 async function editInteractiveActivation(id) {
   const activation = activationById(id);
   if (!activation) return;
+  if (activation.visual_config?.builder_draft?.version === 1 && activation.visual_config?.appearance) {
+    await Promise.all([
+      loadAcquisitionChannels().catch(() => []),
+      state.businessBranchesLoaded ? Promise.resolve() : loadBusinessBranches({ quiet: true }).catch(() => []),
+      state.digitalAssetsLoaded ? Promise.resolve() : loadDigitalAssets({ quiet: true }).catch(() => []),
+    ]);
+    ensureGamingCenterUx();
+    openGamingActivationBuilderModal();
+    restoreGamingActivationDraft(activation.visual_config.builder_draft);
+    state.gamingActivationDraftId = activation.id;
+    state.gamingActivationEditingStatus = activation.status;
+    window.QoriActivationStudio?.refresh();
+    return;
+  }
   await Promise.all([
     loadAcquisitionChannels().catch(() => []),
     state.businessBranchesLoaded ? Promise.resolve() : loadBusinessBranches({ quiet: true }).catch(() => []),
@@ -33862,12 +33909,15 @@ function gamingActivationDraftSnapshot() {
   const form = triviaLauncherForm;
   const elements = Array.from(form?.querySelectorAll("input, select, textarea") || [])
     .filter((field) => !["submit", "button", "file"].includes(field.type));
+  const fieldKeys = elements.map(field => JSON.stringify(Object.entries(field.dataset).filter(([key]) => key !== "imageDataUrl").sort()));
   return {
     version: 1,
     type: currentActivationType(),
     fields: elements.map((field, index) => ({
       index,
       id: field.id || null,
+      data_key: fieldKeys[index],
+      data_index: fieldKeys.slice(0, index).filter(key => key === fieldKeys[index]).length,
       value: field.type === "checkbox" ? null : field.value,
       checked: field.type === "checkbox" ? Boolean(field.checked) : null,
     })),
@@ -33887,13 +33937,14 @@ function restoreGamingActivationDraft(snapshot = {}) {
     .filter((field) => !["submit", "button", "file"].includes(field.type));
   const byId = new Map(elements.filter((field) => field.id).map((field) => [field.id, field]));
   (snapshot.fields || []).forEach((saved) => {
-    const field = (saved.id && byId.get(saved.id)) || elements[saved.index];
+    const matching = saved.data_key && elements.filter(field => JSON.stringify(Object.entries(field.dataset).filter(([key]) => key !== "imageDataUrl").sort()) === saved.data_key);
+    const field = (saved.id && byId.get(saved.id)) || (matching ? matching[saved.data_index || 0] : elements[saved.index]);
     if (!field) return;
     if (field.type === "checkbox") field.checked = Boolean(saved.checked);
     else if (saved.value !== undefined && saved.value !== null) field.value = saved.value;
   });
 
-  setActivationType(type);
+  // The first setActivationType creates the dynamic controls; do not recreate them after restoring values.
   updateTriviaQuestionVisibility();
   updateActivationQuestionCountControls();
   syncActivationFormBuilder();
@@ -33904,11 +33955,17 @@ function restoreGamingActivationDraft(snapshot = {}) {
 }
 
 async function saveGamingActivationDraft() {
+  if (activationStudioDemo) { window.QoriActivationStudio?.saveDemo(); return; }
+  if (state.gamingActivationEditingStatus && state.gamingActivationEditingStatus !== "draft") {
+    goToGamingActivationWizardStep(4, { validate: false });
+    setInlineMessage(triviaLauncherMessage, "Revisa la activación y pulsa Guardar cambios para actualizarla.", "info");
+    return;
+  }
   const type = currentActivationType();
   const snapshot = gamingActivationDraftSnapshot();
   const draftTitle = triviaTitleInput?.value.trim() || `Borrador ${activationTypeLabel(type)}`;
   const payload = {
-    status: "draft",
+    status: state.gamingActivationEditingStatus || "draft",
     activation_type: interactiveTypeForLegacyType(type),
     category: interactiveCategoryForType(type),
     title: draftTitle.length >= 4 ? draftTitle : "Borrador de activacion",
@@ -33927,6 +33984,7 @@ async function saveGamingActivationDraft() {
       custom_fields: snapshot.custom_fields,
     },
     visual_config: {
+      ...window.QoriActivationStudio?.visualConfig(),
       source: "ticket_center_activation_builder",
       branch_scope: interactiveActivationBranchScope(),
       invite_message_template: triviaInviteMessageInput?.value.trim() || "",
@@ -33977,6 +34035,7 @@ function continueGamingActivationDraft(id) {
 
 async function submitTriviaLauncher(event) {
   event.preventDefault();
+  if (activationStudioDemo) { window.QoriActivationStudio?.useDesign(); return; }
   if (state.gamingActivationLaunchInFlight) return;
   if (!validateGamingActivationWizard()) return;
   const activationPayload = validateTriviaLauncherForm();
@@ -33992,7 +34051,7 @@ async function submitTriviaLauncher(event) {
   if (triviaLauncherResult) triviaLauncherResult.innerHTML = "";
   setInlineMessage(triviaLauncherMessage, `Creando activación ${activationTypeLabel(type).toLowerCase()} y generando link público.`, "info");
   try {
-    const payload = { ...buildInteractiveActivationPayload(type, activationPayload), status: "active" };
+    const payload = { ...buildInteractiveActivationPayload(type, activationPayload), status: state.gamingActivationEditingStatus && state.gamingActivationEditingStatus !== "draft" ? state.gamingActivationEditingStatus : "active" };
     const data = draftId
       ? await api(`/api/business/interactive-activations/${encodeURIComponent(draftId)}`, {
         method: "PATCH",
