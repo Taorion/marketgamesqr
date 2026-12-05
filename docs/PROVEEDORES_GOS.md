@@ -16,6 +16,8 @@ Acceso: Empresa → GOS → Proveedores. Disponible para propietarios y gestores
 
 ## Datos y permisos
 
+La inscripción pública admite un **portafolio PDF opcional de hasta 5 MB, sin contraseña**. La solicitud y el archivo se guardan en una sola transacción. Se valida el contenido del PDF en el servidor; los reintentos no duplican el adjunto y una nueva inscripción con un documento ya registrado no añade archivos al expediente existente. La tarjeta de la solicitud indica si tiene archivos adjuntos; el portafolio se descarga desde Archivo privado. No requiere cambios de esquema ni una cuenta para el proveedor.
+
 Migración `20261205130825_gos_suppliers.sql` compartida por `database/migrations` (runner de producción) y `supabase/migrations`. Tablas `business_suppliers`, `supplier_intake`, `supplier_offers`, `supplier_prices`, `supplier_records`, `supplier_payments`, `supplier_documents`, `supplier_events`.
 
 Todas las tablas tienen RLS habilitado, sin concesiones a `public`, `anon` o `authenticated`; se operan mediante el backend. Consultas por empresa, claves foráneas compuestas y transacciones con bloqueos protegen las relaciones y saldos. El formulario público solamente devuelve nombre de empresa y mensaje de invitación. Los archivos se descargan autenticados como adjuntos y sin caché. No se usa almacenamiento local del navegador para expedientes. El cierre/cambio de sesión limpia la vista.

@@ -26,7 +26,7 @@ async function status(bid,uid,id,status,reason){return withTransaction(async db=
 async function list(bid,{search='',status='',offset=0}={}){
   const args=[bid,`%${search}%`,status,offset];
   const where=`s.business_id=$1 and (s.name ilike $2 or s.profile->>'tax_id' ilike $2 or s.profile->>'category' ilike $2) and ($3='' or s.status=$3)`;
-  const rows=(await query(`select s.*,coalesce(p.spent,0) spent,coalesce(p.purchases,0) purchases,coalesce(p.balance,0) balance from business_suppliers s
+  const rows=(await query(`select s.*,exists(select 1 from supplier_documents d where d.business_id=s.business_id and d.supplier_id=s.id) has_documents,coalesce(p.spent,0) spent,coalesce(p.purchases,0) purchases,coalesce(p.balance,0) balance from business_suppliers s
     left join lateral(select sum(r.total) filter(where r.status='RECEIVED') spent,count(*) filter(where r.status='RECEIVED') purchases,
     sum(r.total-coalesce((select sum(amount) from supplier_payments p where p.record_id=r.id and p.business_id=r.business_id),0)) filter(where r.status in('ORDERED','RECEIVED')) balance
     from supplier_records r where r.business_id=s.business_id and r.supplier_id=s.id and r.kind='PURCHASE') p on true
@@ -128,11 +128,23 @@ async function publicContext(token,db={query}){
   if(!r)throw notFound('La convocatoria no está disponible. Contacta a la empresa.');return r;
 }
 async function apply(token,data){return withTransaction(async db=>{
-  const ctx=await publicContext(token,db);const profile={...data};delete profile.consent;delete profile.request_id;delete profile.website_trap;
+  const ctx=await publicContext(token,db);const profile={...data};delete profile.consent;delete profile.request_id;delete profile.website_trap;delete profile.portfolio;
+  let content;
+  if(data.portfolio){
+    content=validateFile(data.portfolio);
+    try{const pdf=await require('pdf-lib').PDFDocument.load(content,{updateMetadata:false});if(pdf.getPageCount()<1)throw new Error('PDF sin páginas.');}
+    catch{throw badRequest('No pudimos abrir el portafolio. Adjunta un PDF válido, sin contraseña, de máximo 5 MB.');}
+  }
   // Do not reveal whether a NIT already exists; never overwrite an approved supplier from a public form.
   const row=(await db.query(`insert into business_suppliers(business_id,name,tax_key,profile,status,source,consent_at,request_id)
     values($1,$2,$3,$4,'PENDING','PUBLIC',now(),$5) on conflict do nothing returning id`,[ctx.business_id,data.name,taxKey(data.tax_id),profile,data.request_id])).rows[0];
-  if(row)await audit(db,ctx.business_id,row.id,null,'APPLICATION_RECEIVED',{consent_version:'supplier-intake-v1'});
+  if(row){
+    await audit(db,ctx.business_id,row.id,null,'APPLICATION_RECEIVED',{consent_version:'supplier-intake-v1'});
+    if(content){
+      const file=(await db.query('insert into supplier_documents(business_id,supplier_id,name,mime,content) values($1,$2,$3,$4,$5) returning id',[ctx.business_id,row.id,data.portfolio.name,'application/pdf',content])).rows[0];
+      await audit(db,ctx.business_id,row.id,null,'FILE_UPLOADED',{name:data.portfolio.name,id:file.id,source:'PUBLIC_APPLICATION',kind:'PORTFOLIO'});
+    }
+  }
   return {ok:true,message:'Recibimos tu información. La empresa revisará tu inscripción; si ya estabas registrado, conservará tu expediente existente.'};
 });}
 function validateFile(data){

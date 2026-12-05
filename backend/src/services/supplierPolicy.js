@@ -15,7 +15,12 @@ const profileSchema = z.object({
 });
 const applicationSchema = profileSchema.omit({notes:true,rating:true,owner:true,next_review:true}).extend({
   consent:z.literal(true,{error:'Debes autorizar el uso de tus datos para gestionar esta solicitud.'}),
-  request_id:uuid, website_trap:z.string().max(0).optional()
+  request_id:uuid, website_trap:z.string().max(0).optional(),
+  portfolio:z.object({
+    name:text(180).min(1).regex(/\.pdf$/i,'El portafolio debe ser un archivo PDF.'),
+    mime:z.literal('application/pdf'),
+    base64:z.string().min(4).max(6990508,'El portafolio debe pesar máximo 5 MB.').refine(v=>v.length<=6990508&&v.length%4===0&&Buffer.from(v,'base64').toString('base64')===v,'No pudimos leer el PDF. Vuelve a seleccionarlo.')
+  }).optional()
 });
 const offerSchema = z.object({name:text().min(2),sku:optional(80),unit:text(40).min(1),unit_price:z.number().finite().min(0).max(1e12),
   tax_percent:z.number().min(0).max(100).default(0),min_quantity:z.number().min(0.001).max(1e6).default(1),

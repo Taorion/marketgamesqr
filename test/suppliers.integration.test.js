@@ -96,6 +96,24 @@ test('suppliers: persistence, public enrollment, ledger, tenant boundaries and H
   await assert.rejects(()=>svc.library(other.id,supplier.id,'records','',0),/no encontrado/);
   const r=await fetch(base+'/api/business/suppliers/'+supplier.id+'/library?type=documents',{headers:{Authorization:'Bearer '+token}});assert.equal(r.status,200);assert.equal((await r.json()).total,1);
  });
+ await t.test('public portfolio is atomic, private, idempotent and never changes an existing supplier',async()=>{
+  const {PDFDocument}=require('pdf-lib');const pdf=await PDFDocument.create();pdf.addPage();const bytes=Buffer.from(await pdf.save());
+  const portfolio={name:'portafolio-servicios.pdf',mime:'application/pdf',base64:bytes.toString('base64')};
+  const data=p.applicationSchema.parse({...profile({tax_id:'PORTFOLIO-'+id().slice(0,8)}),request_id:id(),consent:true,portfolio});
+  const send=body=>fetch(base+'/api/public/suppliers/'+link.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  for(const response of await Promise.all([send(data),send(data)]))assert.equal(response.status,200,await response.text());
+  const row=(await query('select * from business_suppliers where business_id=$1 and request_id=$2',[business.id,data.request_id])).rows[0];assert.equal(row.status,'PENDING');assert.equal(row.profile.portfolio,undefined);
+  const files=(await svc.detail(business.id,row.id)).documents;assert.equal(files.length,1);assert.equal(files[0].name,portfolio.name);assert.deepEqual((await svc.download(business.id,files[0].id)).content,bytes);
+  assert.equal((await svc.list(business.id,{status:'PENDING'})).rows.find(s=>s.id===row.id).has_documents,true);
+  assert.equal((await fetch(base+'/api/business/suppliers/documents/'+files[0].id)).status,401);await assert.rejects(()=>svc.download(other.id,files[0].id),/no encontrado/);
+  const protectedDownload=await fetch(base+'/api/business/suppliers/documents/'+files[0].id,{headers:{Authorization:'Bearer '+token}});assert.equal(protectedDownload.status,200);assert.match(protectedDownload.headers.get('content-disposition'),/attachment/);assert.deepEqual(Buffer.from(await protectedDownload.arrayBuffer()),bytes);
+  const before=(await svc.detail(business.id,supplier.id)).documents.length;
+  assert.equal((await send({...data,...profile(),request_id:id()})).status,200);assert.equal((await svc.detail(business.id,supplier.id)).documents.length,before);
+  const invalid={...data,tax_id:'BAD-PDF-'+id().slice(0,8),request_id:id(),portfolio:{...portfolio,base64:Buffer.from('%PDF-1.7\nnot a real PDF').toString('base64')}};
+  assert.equal((await send(invalid)).status,400);assert.equal((await query('select 1 from business_suppliers where business_id=$1 and request_id=$2',[business.id,invalid.request_id])).rowCount,0);
+  assert.equal(p.applicationSchema.safeParse({...data,portfolio:{...portfolio,mime:'image/png'}}).success,false);
+  assert.equal(p.applicationSchema.safeParse({...data,portfolio:{...portfolio,base64:'A'.repeat(6990512)}}).success,false);
+ });
  await t.test('write isolated browser fixture',async()=>{const dir=path.join(__dirname,'../tmp/suppliers-qa');fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'fixture.json'),JSON.stringify({business_id:business.id,user_id:user.id,email:user.email,password:'Suppliers-local-2026!',token,supplier_id:supplier.id,public_url:link.url,purchase_id:purchase.id},null,2));});
 });
 after(async()=>{if(server)await new Promise(r=>server.close(r));await pool.end();});
