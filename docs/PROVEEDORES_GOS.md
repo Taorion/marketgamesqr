@@ -16,6 +16,16 @@ Acceso: Empresa → GOS → Proveedores. Disponible para propietarios y gestores
 
 ## Datos y permisos
 
+### Catálogo individual y comparación
+
+La inscripción pública permite agregar, quitar y revisar hasta **100 fichas individuales** de productos y servicios. Cada ficha conserva nombre, referencia, descripción, presentación, precio base COP o «Requiere cotización», impuesto adicional, pedido mínimo, plazo, vigencia y condiciones. Se guarda junto con la solicitud y el PDF en una misma transacción; un reintento no duplica fichas ni precios. Los datos del catálogo no se mezclan con el perfil del proveedor. Se pueden editar desde su expediente.
+
+En **Productos y precios**, la búsqueda por palabras ignora mayúsculas y tildes y consulta nombre, referencia, descripción y nombre común. Incluye filtros por producto/servicio, unidad y proveedores aprobados, pendientes o ambos; por defecto usa aprobados. Se excluyen ofertas inactivas, vencidas y proveedores rechazados, archivados o en pausa. Hay paginación y orden por precio equivalente, plazo o proveedor.
+
+La comparación muestra base, impuesto, total por presentación y precio equivalente. Opcionalmente se indican un nombre común, unidad común y contenido: una bolsa de 500 g con precio base 20.000 y 19% de impuesto equivale a 47.600 COP/kg cuando su contenido es 0,5 kg. El mínimo y la diferencia se calculan sobre todos los resultados del grupo (mismo tipo, nombre común y unidad), independientemente de la página. No se presume equivalencia de calidad, marcas o alcance. «Requiere cotización» no se interpreta como precio cero, no participa en mínimos y no se importa automáticamente a una compra.
+
+Validación adicional: inscripción de varias fichas desde móvil junto con PDF, aprobación y edición del catálogo, comparación entre dos proveedores con presentaciones diferentes, búsqueda de servicios sin precio y paginación de 45 ofertas. Se verifica rechazo de precios fijos omitidos, cantidades de comparación inválidas, catálogos mayores de 100 fichas y accesos de otra empresa.
+
 La inscripción pública admite un **portafolio PDF opcional de hasta 5 MB, sin contraseña**. La solicitud y el archivo se guardan en una sola transacción. Se valida el contenido del PDF en el servidor; los reintentos no duplican el adjunto y una nueva inscripción con un documento ya registrado no añade archivos al expediente existente. La tarjeta de la solicitud indica si tiene archivos adjuntos; el portafolio se descarga desde Archivo privado. No requiere cambios de esquema ni una cuenta para el proveedor.
 
 Migración `20261205130825_gos_suppliers.sql` compartida por `database/migrations` (runner de producción) y `supabase/migrations`. Tablas `business_suppliers`, `supplier_intake`, `supplier_offers`, `supplier_prices`, `supplier_records`, `supplier_payments`, `supplier_documents`, `supplier_events`.

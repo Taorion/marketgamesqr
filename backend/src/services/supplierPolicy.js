@@ -3,6 +3,16 @@ const text = (max=180) => z.string().trim().max(max);
 const optional = (max=180) => text(max).default('');
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa una fecha válida.').refine(v => !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v, 'Revisa la fecha.');
 const uuid = z.string().uuid();
+const offerSchema = z.object({
+  kind:z.enum(['PRODUCT','SERVICE']).default('PRODUCT'),name:text().min(2,'Escribe el nombre del producto o servicio.'),
+  sku:optional(80),description:optional(1000),unit:text(40).min(1,'Indica la presentación o unidad de venta.'),
+  price_mode:z.enum(['FIXED','ON_REQUEST']).default('FIXED'),unit_price:z.number().finite().min(0).max(1e12).optional(),
+  tax_percent:z.number().min(0).max(100).default(0),min_quantity:z.number().min(0.001).max(1e6).default(1),
+  lead_days:z.number().int().min(0).max(3650).default(0),valid_until:date.nullable().default(null),notes:optional(2000),active:z.boolean().default(true),
+  comparison_name:optional(180),comparison_unit:optional(40),comparison_quantity:z.number().finite().min(0.000001).max(1e9).default(1)
+}).refine(v=>Boolean(v.comparison_unit)||v.comparison_quantity===1,'Elige una unidad de comparación si indicas un contenido diferente de 1.')
+  .refine(v=>v.price_mode==='ON_REQUEST'||v.unit_price!==undefined,'Indica el precio o selecciona «Requiere cotización».')
+  .transform(v=>({...v,unit_price:v.price_mode==='ON_REQUEST'?0:v.unit_price}));
 const profileSchema = z.object({
   name:text().min(2,'Escribe la razón social o el nombre del proveedor.'),
   tax_id:text(40).min(3,'Escribe el NIT o documento.').refine(v=>v.replace(/[^A-Za-z0-9]/g,'').length>=3,'Escribe un NIT o documento válido.'), document_type:z.enum(['NIT','CC','CE','OTHER']).default('NIT'),
@@ -16,15 +26,13 @@ const profileSchema = z.object({
 const applicationSchema = profileSchema.omit({notes:true,rating:true,owner:true,next_review:true}).extend({
   consent:z.literal(true,{error:'Debes autorizar el uso de tus datos para gestionar esta solicitud.'}),
   request_id:uuid, website_trap:z.string().max(0).optional(),
+  offers:z.array(offerSchema).max(100,'Puedes registrar hasta 100 productos o servicios por inscripción.').default([]),
   portfolio:z.object({
     name:text(180).min(1).regex(/\.pdf$/i,'El portafolio debe ser un archivo PDF.'),
     mime:z.literal('application/pdf'),
     base64:z.string().min(4).max(6990508,'El portafolio debe pesar máximo 5 MB.').refine(v=>v.length<=6990508&&v.length%4===0&&Buffer.from(v,'base64').toString('base64')===v,'No pudimos leer el PDF. Vuelve a seleccionarlo.')
   }).optional()
 });
-const offerSchema = z.object({name:text().min(2),sku:optional(80),unit:text(40).min(1),unit_price:z.number().finite().min(0).max(1e12),
-  tax_percent:z.number().min(0).max(100).default(0),min_quantity:z.number().min(0.001).max(1e6).default(1),
-  lead_days:z.number().int().min(0).max(3650).default(0),valid_until:date.nullable().default(null),notes:optional(2000),active:z.boolean().default(true)});
 const itemSchema = z.object({name:text().min(2),sku:optional(80),unit:text(40).default('unidad'),quantity:z.number().finite().min(0.001).max(1e6),
   unit_price:z.number().finite().min(0).max(1e12),discount_percent:z.number().min(0).max(100).default(0),tax_percent:z.number().min(0).max(100).default(0)});
 const recordSchema = z.object({request_id:uuid,kind:z.enum(['PURCHASE','QUOTE','PROPOSAL','CONTRACT']),title:text().min(2),reference:optional(100),

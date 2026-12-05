@@ -26,7 +26,7 @@ async function status(bid,uid,id,status,reason){return withTransaction(async db=
 async function list(bid,{search='',status='',offset=0}={}){
   const args=[bid,`%${search}%`,status,offset];
   const where=`s.business_id=$1 and (s.name ilike $2 or s.profile->>'tax_id' ilike $2 or s.profile->>'category' ilike $2) and ($3='' or s.status=$3)`;
-  const rows=(await query(`select s.*,exists(select 1 from supplier_documents d where d.business_id=s.business_id and d.supplier_id=s.id) has_documents,coalesce(p.spent,0) spent,coalesce(p.purchases,0) purchases,coalesce(p.balance,0) balance from business_suppliers s
+  const rows=(await query(`select s.*,exists(select 1 from supplier_documents d where d.business_id=s.business_id and d.supplier_id=s.id) has_documents,(select count(*)::int from supplier_offers o where o.business_id=s.business_id and o.supplier_id=s.id) offer_count,coalesce(p.spent,0) spent,coalesce(p.purchases,0) purchases,coalesce(p.balance,0) balance from business_suppliers s
     left join lateral(select sum(r.total) filter(where r.status='RECEIVED') spent,count(*) filter(where r.status='RECEIVED') purchases,
     sum(r.total-coalesce((select sum(amount) from supplier_payments p where p.record_id=r.id and p.business_id=r.business_id),0)) filter(where r.status in('ORDERED','RECEIVED')) balance
     from supplier_records r where r.business_id=s.business_id and r.supplier_id=s.id and r.kind='PURCHASE') p on true
@@ -51,14 +51,43 @@ async function saveOffer(bid,uid,sid,data,id){return withTransaction(async db=>{
   let old;if(id){old=(await db.query('select * from supplier_offers where business_id=$1 and supplier_id=$2 and id=$3 for update',[bid,sid,id])).rows[0];if(!old)throw notFound('Producto no encontrado.');}
   const row=(await db.query(id?`update supplier_offers set data=$4,updated_at=now() where business_id=$1 and supplier_id=$2 and id=$3 returning *`:
     `insert into supplier_offers(business_id,supplier_id,id,data) values($1,$2,coalesce($3,gen_random_uuid()),$4) returning *`,[bid,sid,id||null,data])).rows[0];
-  if(!old||Number(old.data.unit_price)!==data.unit_price)await db.query('insert into supplier_prices(business_id,offer_id,unit_price) values($1,$2,$3)',[bid,row.id,data.unit_price]);
+  if(data.price_mode!=='ON_REQUEST'&&(!old||old.data.price_mode==='ON_REQUEST'||Number(old.data.unit_price)!==data.unit_price))await db.query('insert into supplier_prices(business_id,offer_id,unit_price) values($1,$2,$3)',[bid,row.id,data.unit_price]);
   await audit(db,bid,sid,uid,'OFFER_SAVED',{name:data.name,previous_price:old?.data.unit_price,price:data.unit_price});return row;
 });}
 async function prices(bid,id){return (await query('select unit_price,created_at from supplier_prices where business_id=$1 and offer_id=$2 order by created_at desc limit 100',[bid,id])).rows;}
-async function compare(bid,search){return (await query(`select o.id,o.supplier_id,s.name supplier_name,o.data from supplier_offers o join business_suppliers s on s.business_id=o.business_id and s.id=o.supplier_id
-  where o.business_id=$1 and s.status='ACTIVE' and (o.data->>'active')::boolean=true and (o.data->>'name' ilike $2 or o.data->>'sku' ilike $2)
-  and (o.data->>'valid_until' is null or (o.data->>'valid_until')::date>=(now() at time zone 'America/Bogota')::date)
-  order by (o.data->>'unit_price')::numeric limit 200`,[bid,`%${search}%`])).rows;}
+async function compare(bid,search,{kind='',status='ACTIVE',unit='',offset=0,sort='PRICE'}={}){
+  const normalize=sql=>`regexp_replace(translate(lower(trim(${sql})),'áéíóúüñ','aeiouun'),'\\s+',' ','g')`;
+  const words=search.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().split(/\s+/).filter(Boolean).slice(0,30).map(w=>w.replace(/[\\%_]/g,'\\$&'));
+  const sql=`with eligible as (
+    select o.id,o.supplier_id,s.name supplier_name,s.status supplier_status,s.profile->>'city' city,o.data,
+    coalesce(o.data->>'kind','PRODUCT') kind,
+    ${normalize("coalesce(nullif(o.data->>'comparison_name',''),o.data->>'name')")} comparison_key,
+    ${normalize("coalesce(nullif(o.data->>'comparison_unit',''),o.data->>'unit')")} comparison_unit,
+    case when o.data->>'price_mode'='ON_REQUEST' then null else round((o.data->>'unit_price')::numeric*(1+coalesce((o.data->>'tax_percent')::numeric,0)/100),2) end total_price,
+    coalesce((o.data->>'comparison_quantity')::numeric,1) comparison_quantity
+    from supplier_offers o join business_suppliers s on s.business_id=o.business_id and s.id=o.supplier_id
+    where o.business_id=$1 and s.status in('ACTIVE','PENDING') and ($3='ALL' or s.status=$3)
+    and coalesce((o.data->>'active')::boolean,true) and ($4='' or coalesce(o.data->>'kind','PRODUCT')=$4)
+    and (o.data->>'valid_until' is null or (o.data->>'valid_until')::date>=(now() at time zone 'America/Bogota')::date)
+    and not exists(select 1 from unnest($2::text[]) w where ${normalize("concat_ws(' ',o.data->>'name',o.data->>'sku',o.data->>'description',o.data->>'comparison_name')")} not like '%'||w||'%')
+  ), matched as (
+    select *,round(total_price/nullif(comparison_quantity,0),4) normalized_price from eligible where $5='' or comparison_unit=$5
+  ), groups as (
+    select kind,comparison_key,comparison_unit,min(normalized_price) best_price,max(normalized_price) highest_price,count(distinct supplier_id) group_suppliers
+    from matched group by kind,comparison_key,comparison_unit
+  ), compared as (
+    select m.*,g.best_price,g.highest_price,g.group_suppliers from matched m join groups g using(kind,comparison_key,comparison_unit)
+  ) select
+    coalesce((select jsonb_agg(page) from (select * from compared order by
+      case when $7='PRICE_DESC' then normalized_price end desc nulls last,
+      case when $7='LEAD' then (data->>'lead_days')::numeric end asc nulls last,
+      case when $7='NAME' then supplier_name end asc,
+      case when $7='PRICE' then normalized_price end asc nulls last,supplier_name,id limit 40 offset $6) page),'[]'::jsonb) rows,
+    (select count(*)::int from matched) total,(select count(distinct supplier_id)::int from matched) suppliers,
+    (select count(*)::int from matched where total_price is null) on_request,
+    coalesce((select jsonb_agg(u.comparison_unit order by u.comparison_unit) from(select distinct comparison_unit from eligible)u),'[]'::jsonb) units`;
+  return {...(await query(sql,[bid,words,status,kind,unit,offset,sort])).rows[0],offset};
+}
 async function saveRecord(bid,uid,sid,data){return withTransaction(async db=>{
   const s=await supplier(db,bid,sid,true);
   const old=(await db.query('select * from supplier_records where business_id=$1 and request_id=$2',[bid,data.request_id])).rows[0];if(old){if(old.supplier_id!==sid)throw badRequest('La solicitud ya pertenece a otro proveedor.');return old;}
@@ -128,7 +157,7 @@ async function publicContext(token,db={query}){
   if(!r)throw notFound('La convocatoria no está disponible. Contacta a la empresa.');return r;
 }
 async function apply(token,data){return withTransaction(async db=>{
-  const ctx=await publicContext(token,db);const profile={...data};delete profile.consent;delete profile.request_id;delete profile.website_trap;delete profile.portfolio;
+  const ctx=await publicContext(token,db);const profile={...data};delete profile.consent;delete profile.request_id;delete profile.website_trap;delete profile.portfolio;delete profile.offers;
   let content;
   if(data.portfolio){
     content=validateFile(data.portfolio);
@@ -140,6 +169,12 @@ async function apply(token,data){return withTransaction(async db=>{
     values($1,$2,$3,$4,'PENDING','PUBLIC',now(),$5) on conflict do nothing returning id`,[ctx.business_id,data.name,taxKey(data.tax_id),profile,data.request_id])).rows[0];
   if(row){
     await audit(db,ctx.business_id,row.id,null,'APPLICATION_RECEIVED',{consent_version:'supplier-intake-v1'});
+    for(const input of data.offers||[]){
+      const offer={...input,active:true};
+      const saved=(await db.query('insert into supplier_offers(business_id,supplier_id,data) values($1,$2,$3) returning id',[ctx.business_id,row.id,offer])).rows[0];
+      if(offer.price_mode!=='ON_REQUEST')await db.query('insert into supplier_prices(business_id,offer_id,unit_price) values($1,$2,$3)',[ctx.business_id,saved.id,offer.unit_price]);
+    }
+    if(data.offers?.length)await audit(db,ctx.business_id,row.id,null,'CATALOG_SUBMITTED',{count:data.offers.length});
     if(content){
       const file=(await db.query('insert into supplier_documents(business_id,supplier_id,name,mime,content) values($1,$2,$3,$4,$5) returning id',[ctx.business_id,row.id,data.portfolio.name,'application/pdf',content])).rows[0];
       await audit(db,ctx.business_id,row.id,null,'FILE_UPLOADED',{name:data.portfolio.name,id:file.id,source:'PUBLIC_APPLICATION',kind:'PORTFOLIO'});

@@ -42,7 +42,7 @@ test('suppliers: persistence, public enrollment, ledger, tenant boundaries and H
  await t.test('catalog comparison and price history persist real price changes',async()=>{
   const data=p.offerSchema.parse({name:'Café especial 500 g',sku:'CAFE-500',unit:'bolsa 500 g',unit_price:21000,tax_percent:19,min_quantity:10,lead_days:3});
   offer=await svc.saveOffer(business.id,user.id,supplier.id,data);await svc.saveOffer(business.id,user.id,supplier.id,{...data,unit_price:20000},offer.id);await svc.saveOffer(business.id,user.id,supplier.id,{...data,unit_price:20000},offer.id);
-  assert.equal((await svc.prices(business.id,offer.id)).length,2);assert.equal((await svc.compare(business.id,'CAFE-500')).length,1);assert.equal((await svc.prices(other.id,offer.id)).length,0);
+  assert.equal((await svc.prices(business.id,offer.id)).length,2);assert.equal((await svc.compare(business.id,'CAFE-500')).rows.length,1);assert.equal((await svc.prices(other.id,offer.id)).length,0);
  });
  await t.test('purchase request is idempotent, quotes and drafts do not inflate metrics',async()=>{
   const data=record();const [a,b]=await Promise.all([svc.saveRecord(business.id,user.id,supplier.id,data),svc.saveRecord(business.id,user.id,supplier.id,data)]);assert.equal(a.id,b.id);purchase=a;
@@ -113,6 +113,41 @@ test('suppliers: persistence, public enrollment, ledger, tenant boundaries and H
   assert.equal((await send(invalid)).status,400);assert.equal((await query('select 1 from business_suppliers where business_id=$1 and request_id=$2',[business.id,invalid.request_id])).rowCount,0);
   assert.equal(p.applicationSchema.safeParse({...data,portfolio:{...portfolio,mime:'image/png'}}).success,false);
   assert.equal(p.applicationSchema.safeParse({...data,portfolio:{...portfolio,base64:'A'.repeat(6990512)}}).success,false);
+ });
+ await t.test('public products and services persist atomically, remain reviewable and enter correct comparison groups',async()=>{
+  const coffee=p.offerSchema.parse({name:'Café especial 500 g',kind:'PRODUCT',sku:'AND-500',description:'Origen colombiano',unit:'bolsa 500 g',unit_price:100,tax_percent:19,comparison_name:'Café especial',comparison_unit:'kg',comparison_quantity:0.5});
+  const maintenance=p.offerSchema.parse({name:'Mantenimiento de máquinas',kind:'SERVICE',unit:'visita',price_mode:'ON_REQUEST',description:'Equipos de café y molinos'});
+  const data=p.applicationSchema.parse({...profile({name:'Café Andino QA',tax_id:'CAT-'+id().slice(0,8)}),request_id:id(),consent:true,offers:[coffee,maintenance]});
+  const response=await fetch(base+'/api/public/suppliers/'+link.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});assert.equal(response.status,200,await response.text());
+  await svc.apply(link.token,data);
+  const pending=(await query('select * from business_suppliers where business_id=$1 and request_id=$2',[business.id,data.request_id])).rows[0];assert.equal(pending.profile.offers,undefined);
+  const detail=await svc.detail(business.id,pending.id);assert.equal(detail.offers.length,2);assert.ok(detail.offers.every(o=>o.data.active));
+  assert.equal((await svc.prices(business.id,detail.offers.find(o=>o.data.kind==='PRODUCT').id)).length,1);assert.equal((await svc.prices(business.id,detail.offers.find(o=>o.data.kind==='SERVICE').id)).length,0);
+  assert.equal((await svc.compare(business.id,'AND-500')).total,0);
+  const before=await svc.compare(business.id,'and-500',{status:'PENDING'});assert.equal(before.total,1);assert.equal(before.rows[0].normalized_price,238);
+  await svc.status(business.id,user.id,pending.id,'ACTIVE','Catálogo revisado');
+  const alternative=await svc.save(business.id,user.id,profile({name:'Café del Valle QA',tax_id:'ALT-'+id().slice(0,8)}));
+  const kilo=await svc.saveOffer(business.id,user.id,alternative.id,p.offerSchema.parse({...coffee,name:'Café especial 1 kg',unit:'bolsa 1 kg',unit_price:180,comparison_quantity:1}));
+  await svc.saveOffer(business.id,user.id,alternative.id,p.offerSchema.parse({...coffee,name:'Café especial de muestra',unit:'muestra',comparison_unit:'',comparison_quantity:1,unit_price:1}));
+  await svc.saveOffer(business.id,user.id,alternative.id,p.offerSchema.parse({...coffee,name:'Café especial vencido',valid_until:'2020-01-01',unit_price:1}));
+  const compared=await svc.compare(business.id,'cafe especial',{unit:'kg'});assert.equal(compared.total,2);assert.equal(compared.suppliers,2);assert.equal(compared.rows[0].id,kilo.id);assert.equal(compared.rows[0].best_price,214.2);assert.equal(compared.rows[1].normalized_price,238);assert.ok(compared.rows.every(r=>Number(r.group_suppliers)===2));
+  const services=await svc.compare(business.id,'mantenimiento maquinas',{kind:'SERVICE'});assert.equal(services.total,1);assert.equal(services.on_request,1);assert.equal(services.rows[0].total_price,null);assert.equal(services.rows[0].normalized_price,null);
+  assert.equal((await svc.compare(business.id,'mantenimiento',{kind:'PRODUCT'})).total,0);assert.equal((await svc.compare(other.id,'AND-500',{status:'ALL'})).total,0);
+  const resp=await fetch(base+'/api/business/suppliers/compare?search=cafe%20especial&unit=kg&kind=PRODUCT',{headers:{Authorization:'Bearer '+token}});assert.equal(resp.status,200);assert.equal((await resp.json()).total,2);
+  await svc.apply(link.token,{...data,request_id:id(),offers:[{...coffee,unit_price:99999}]});assert.equal((await svc.detail(business.id,pending.id)).offers.length,2);
+  const invalid={...data,tax_id:'INVALID-'+id().slice(0,8),request_id:id(),offers:[{...coffee,comparison_quantity:0}]};assert.equal(p.applicationSchema.safeParse(invalid).success,false);
+  const invalidResponse=await fetch(base+'/api/public/suppliers/'+link.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(invalid)});assert.equal(invalidResponse.status,400);assert.equal((await query('select 1 from business_suppliers where request_id=$1',[invalid.request_id])).rowCount,0);
+ });
+ await t.test('catalog pagination and unknown prices cannot hide or misrank offers',async()=>{
+  const offers=Array.from({length:45},(_,i)=>p.offerSchema.parse({name:'Conector QA '+i,unit:'unidad',unit_price:i+1,comparison_name:'Conector equivalente'}));
+  const data=p.applicationSchema.parse({...profile({name:'Catálogo amplio QA',tax_id:'PAGE-'+id().slice(0,8)}),request_id:id(),consent:true,offers});await svc.apply(link.token,data);
+  const first=await svc.compare(business.id,'conector qa',{status:'ALL'}),second=await svc.compare(business.id,'conector qa',{status:'ALL',offset:40});assert.equal(first.total,45);assert.equal(first.rows.length,40);assert.equal(second.rows.length,5);assert.equal(second.rows[0].best_price,1);assert.equal(new Set([...first.rows,...second.rows].map(r=>r.id)).size,45);
+  assert.equal((await svc.compare(business.id,'conector qa',{status:'ALL',sort:'PRICE_DESC'})).rows[0].data.unit_price,45);
+  assert.equal(p.applicationSchema.safeParse({...data,offers:Array(101).fill(offers[0])}).success,false);
+  assert.equal(p.offerSchema.safeParse({...offers[0],comparison_quantity:0.5,comparison_unit:''}).success,false);
+  assert.equal(p.offerSchema.safeParse({name:'Servicio sin precio',unit:'hora'}).success,false);
+  assert.equal(p.offerSchema.parse({name:'Servicio por cotizar',unit:'hora',price_mode:'ON_REQUEST'}).unit_price,0);
+  assert.equal((await svc.compare(business.id,'%',{status:'ALL'})).total,0);
  });
  await t.test('write isolated browser fixture',async()=>{const dir=path.join(__dirname,'../tmp/suppliers-qa');fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'fixture.json'),JSON.stringify({business_id:business.id,user_id:user.id,email:user.email,password:'Suppliers-local-2026!',token,supplier_id:supplier.id,public_url:link.url,purchase_id:purchase.id},null,2));});
 });

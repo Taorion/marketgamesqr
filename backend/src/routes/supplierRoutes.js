@@ -17,7 +17,11 @@ router.use((req,res,next)=>bid(req)?next():next(badRequest('Selecciona una empre
 router.get('/dashboard',handle(req=>{const today=new Date().toISOString().slice(0,10);const from=parse(p.date,req.query.from||today.slice(0,4)+'-01-01'),to=parse(p.date,req.query.to||today);if(from>to)throw badRequest('La fecha inicial debe ser anterior a la final.');return svc.dashboard(bid(req),from,to);}));
 router.get('/intake',handle(req=>svc.intake(bid(req))));
 router.put('/intake',handle(req=>svc.intake(bid(req),parse(z.object({enabled:z.boolean(),introduction:z.string().trim().min(10).max(2000)}),req.body))));
-router.get('/compare',handle(req=>svc.compare(bid(req),parse(text,req.query.search||''))));
+router.get('/compare',handle(req=>svc.compare(bid(req),parse(text,req.query.search||''),{
+  kind:parse(z.enum(['','PRODUCT','SERVICE']),req.query.kind||''),status:parse(z.enum(['ACTIVE','PENDING','ALL']),req.query.status||'ACTIVE'),
+  unit:parse(z.string().max(40),req.query.unit||''),offset:parse(z.coerce.number().int().min(0).max(1000000),req.query.offset||0),
+  sort:parse(z.enum(['PRICE','PRICE_DESC','LEAD','NAME']),req.query.sort||'PRICE')
+})));
 router.get('/offers/:id/prices',handle(req=>svc.prices(bid(req),id(req))));
 router.get('/records/:id',handle(req=>svc.recordDetail(bid(req),id(req))));
 router.post('/records/:id/status',handle(req=>{const d=parse(z.object({status:z.enum(['DRAFT','ORDERED','RECEIVED','CANCELLED','ACCEPTED','REJECTED','ARCHIVED']),rating:z.number().int().min(0).max(5).default(0),reason:z.string().trim().max(1000).default('')}),req.body);return svc.recordStatus(bid(req),uid(req),id(req),d.status,d.rating,d.reason);}));
