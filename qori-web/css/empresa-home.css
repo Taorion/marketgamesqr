@@ -78,12 +78,16 @@ body.qori-enterprise-home { --eh-ink: #071529; --eh-blue: #1764ff; --eh-cyan: #7
 .eh-tools-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .eh-tool { border: 1px solid #dfe6f0; border-radius: 12px; background: white; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
 .eh-tool:hover, .eh-tool[open] { border-color: #9fbde8; box-shadow: 0 12px 25px #14345c08; }
-.eh-tool summary { display: block; padding: 24px; cursor: pointer; list-style: none; }
+.eh-tool summary { position: relative; display: block; padding: 0; cursor: pointer; list-style: none; }
+.eh-tool-photo { display: block; aspect-ratio: 8 / 5; overflow: hidden; background: #e8eff7; }
+.eh-tool-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.eh-tool-copy { padding: 24px; }
+.eh-tool summary:focus-visible { outline: 3px solid #1764df; outline-offset: -3px; border-radius: 11px; }
 .eh-tool summary::-webkit-details-marker { display: none; }
-.eh-tool-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.eh-tool-top { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; margin: 0; pointer-events: none; }
 .eh-tool-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #edf4ff; color: #1764df; }
 .eh-tool-icon svg { width: 21px; height: 21px; }
-.eh-tool-toggle { font-size: 23px; font-weight: 300; color: #567399; transition: transform .2s; }
+.eh-tool-toggle { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #ffffff80; border-radius: 50%; background: #ffffffed; box-shadow: 0 3px 12px #0a244321; font-size: 23px; font-weight: 300; color: #173d70; transition: transform .2s; }
 .eh-tool[open] .eh-tool-toggle { transform: rotate(45deg); }
 .eh-tool h3 { font-size: 16px; font-weight: 600; letter-spacing: -.025em; color: #102b51; margin: 0 0 10px; }
 .eh-tool p { font-size: 12px; color: #5d6d83; line-height: 1.7; margin: 0; }
@@ -191,8 +195,7 @@ body.qori-enterprise-home { --eh-ink: #071529; --eh-blue: #1764ff; --eh-cyan: #7
   .eh-foundation strong { font-size: 12px; }
   .eh-foundation p { font-size: 11px; }
   .eh-tools-grid { grid-template-columns: 1fr; gap: 10px; }
-  .eh-tool summary { padding: 20px; }
-  .eh-tool-top { margin-bottom: 12px; }
+  .eh-tool-copy { padding: 20px; }
   .eh-tool h3 { font-size: 16px; }
   .eh-section-intro { margin-bottom: 26px; }
   .eh-section h2 { font-size: 32px; }
