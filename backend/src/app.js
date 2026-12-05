@@ -284,6 +284,8 @@ app.use("/api/business/digital-assets", digitalAssetRoutes);
 app.use("/api/business/reward-passes", rewardPassRoutes);
 app.use("/api/business/stamp-cards", require("./routes/stampCardRoutes").router);
 app.use("/api/business/quotes", require("./routes/quoteRoutes").router);
+app.use('/api/business/suppliers', require('./routes/supplierRoutes').router);
+app.use('/api/public/suppliers', require('./routes/supplierRoutes').publicRouter);
 app.use("/api/public/quotes", require("./routes/quoteRoutes").publicRouter);
 app.use("/api/public/stamp-cards", require("./routes/stampCardRoutes").publicRouter);
 app.use("/api/portal", affiliateRoutes);
@@ -341,6 +343,7 @@ app.use("/rp", express.static(path.join(__dirname, "../..", "reward-pass-public"
 app.use("/sellos", express.static(path.join(__dirname, "../..", "stamp-card-public")));
 app.use("/alianzas", express.static(path.join(projectRoot,"alliance-public"), staticOptions));
 app.use("/cotizacion", express.static(path.join(__dirname, "../..", "quote-public"), staticOptions));
+app.use('/proveedores', express.static(path.join(projectRoot,'supplier-public'), staticOptions));
 app.use("/trivia", express.static(path.join(__dirname, "../..", "trivia")));
 app.use("/activacion", express.static(path.join(__dirname, "../..", "activacion")));
 app.get(['/jugar/guardias-y-rufianes','/jugar/guardias-y-rufianes/'],(_req,res)=>{

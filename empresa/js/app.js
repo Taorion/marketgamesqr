@@ -1713,6 +1713,7 @@ const sidebarSectionByView = Object.freeze({
   leads: "operate",
   sales: "operate",
   quotes: "operate",
+  suppliers: "gos",
   "courtesies": "offer",
   "customer-network": "operate",
   validator: "operate",
@@ -3782,6 +3783,7 @@ function saveValidatorSession(value) {
 }
 
 function clearSession(options = {}) {
+  window.QoriSuppliers?.close();
   window.Quotes?.close();
   stopActivityPolling();
   stopValidatorScanner();
@@ -5939,6 +5941,7 @@ const viewFeatureMap = {
   alliances: null,
   "catalog-orders": null,
   quotes: "quotes",
+  suppliers: null,
   "courtesies": "product_gifts",
   "customer-network": "customer_network",
   "stamp-cards": "stamp_cards",
@@ -7813,6 +7816,7 @@ function setView(view) {
   if (view === "alliances") window.QoriAlliances?.open();
   if (view === "stamp-cards") window.StampCards?.open();
   if (view === "quotes") window.Quotes?.open();
+  if (view === "suppliers") window.QoriSuppliers?.open();
   if (view === "courtesies") window.QoriBusinessCourtesies?.open();
   if (view === "customer-network") window.QoriCustomerWorkspace?.open();
   const staleAccountHash = String(window.location.hash || "").replace(/^#/, "");

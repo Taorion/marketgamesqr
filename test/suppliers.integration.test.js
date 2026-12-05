@@ -1,0 +1,101 @@
+const {test,after}=require('node:test');
+const assert=require('node:assert/strict');
+const crypto=require('crypto');
+const fs=require('fs');
+const path=require('path');
+// Hard-coded loopback database: never use production credentials in these tests.
+process.env.DATABASE_URL='postgresql://postgres@127.0.0.1:55441/qori_suppliers_qa';
+process.env.DB_SSL='false';process.env.PUBLIC_APP_URL='http://localhost:3065';process.env.JWT_SECRET='suppliers-local-qa-only';
+const {query,pool}=require('../backend/src/config/db');
+const svc=require('../backend/src/services/supplierService');
+const p=require('../backend/src/services/supplierPolicy');
+let business,other,user,supplier,offer,purchase,link,server,base,token,foreignSupplier,quote;
+const id=()=>crypto.randomUUID();
+const profile=extra=>p.profileSchema.parse({name:'Suministros del Bosque',tax_id:'900.123.456-7',contact_name:'Valentina Mora',email:'ventas@example.test',phone:'573001234567',category:'Insumos de cafetería',city:'Bogotá',products:'Café, vasos y empaques biodegradables',...extra});
+const record=(extra={})=>p.recordSchema.parse({request_id:id(),kind:'PURCHASE',title:'Abastecimiento de diciembre',reference:'FAC-2026-42',date:'2026-12-05',due_date:'2026-12-10',expected_date:'2026-12-10',items:[{name:'Café especial 500 g',quantity:10,unit_price:20000,discount_percent:10,tax_percent:19}],...extra});
+test('supplier policy: precise totals, validation and state machine',()=>{
+ assert.equal(p.calculate(record().items).total,214200);assert.equal(p.calculate(record().items).tax,34200);
+ assert.equal(p.applicationSchema.safeParse({...profile(),request_id:id(),consent:false}).success,false);
+ assert.equal(p.profileSchema.safeParse({...profile(),website:'javascript:alert(1)'}).success,false);
+ assert.equal(p.canTransition('PURCHASE','DRAFT','RECEIVED'),false);assert.equal(p.canTransition('PURCHASE','RECEIVED','DRAFT'),false);
+ assert.equal(p.paymentSchema.safeParse({request_id:id(),amount:-1,date:'2026-12-05',method:'CASH'}).success,false);
+ assert.equal(p.date.safeParse('2026-02-31').success,false);
+ assert.throws(()=>svc.validateFile({mime:'application/pdf',base64:Buffer.from('<script>x</script>').toString('base64')}),/válido/);
+});
+test('suppliers: persistence, public enrollment, ledger, tenant boundaries and HTTP',{skip:process.env.SUPPLIERS_INTEGRATION!=='1'},async t=>{
+ await t.test('create isolated fixtures',async()=>{
+  business=(await query(`insert into businesses(name,slug,plan_code,subscription_status,settings) values('Café Horizonte QA',$1,'PRO','ACTIVE',$2) returning *`,['suppliers-'+id(),{subscription:{lifetime_access:true,monthly_payment_required:false}}])).rows[0];
+  other=(await query(`insert into businesses(name,slug,plan_code,subscription_status,settings) values('Otro negocio QA',$1,'PRO','ACTIVE',$2) returning *`,['other-suppliers-'+id(),{subscription:{lifetime_access:true,monthly_payment_required:false}}])).rows[0];
+  const bcrypt=require('bcryptjs');user=(await query(`insert into app_users(business_id,email,password_hash,full_name,role) values($1,$2,$3,'Comprador QA','BUSINESS_OWNER') returning *`,[business.id,'suppliers-'+id()+'@example.test',await bcrypt.hash('Suppliers-local-2026!',10)])).rows[0];
+  supplier=await svc.save(business.id,user.id,profile());foreignSupplier=await svc.save(other.id,user.id,profile({name:'Proveedor de otro negocio'}));
+  assert.equal(supplier.status,'ACTIVE');await assert.rejects(()=>svc.save(business.id,user.id,profile()),/Ya existe/);
+ });
+ await t.test('public request never updates approved data and retries do not duplicate',async()=>{
+  link=await svc.intake(business.id);assert.match(link.qr,/^data:image\/png/);
+  const d=p.applicationSchema.parse({...profile({tax_id:'800.222.333-4',name:'Empaques Andinos'}),request_id:id(),consent:true});
+  await Promise.all([svc.apply(link.token,d),svc.apply(link.token,d)]);
+  let rows=await svc.list(business.id,{status:'PENDING'});assert.equal(rows.total,1);assert.equal(rows.rows[0].source,'PUBLIC');assert.ok(rows.rows[0].consent_at);
+  await svc.apply(link.token,p.applicationSchema.parse({...profile({name:'Intento de sobrescritura'}),request_id:id(),consent:true}));assert.equal((await svc.detail(business.id,supplier.id)).supplier.name,'Suministros del Bosque');
+  await svc.status(business.id,user.id,rows.rows[0].id,'ACTIVE','Documentación revisada');assert.equal((await svc.list(business.id,{status:'PENDING'})).total,0);
+  await svc.intake(business.id,{enabled:false,introduction:'Convocatoria cerrada temporalmente'});await assert.rejects(()=>svc.apply(link.token,d),/no está disponible/);await svc.intake(business.id,{enabled:true,introduction:'Queremos conocer tu empresa y sus productos.'});
+ });
+ await t.test('catalog comparison and price history persist real price changes',async()=>{
+  const data=p.offerSchema.parse({name:'Café especial 500 g',sku:'CAFE-500',unit:'bolsa 500 g',unit_price:21000,tax_percent:19,min_quantity:10,lead_days:3});
+  offer=await svc.saveOffer(business.id,user.id,supplier.id,data);await svc.saveOffer(business.id,user.id,supplier.id,{...data,unit_price:20000},offer.id);await svc.saveOffer(business.id,user.id,supplier.id,{...data,unit_price:20000},offer.id);
+  assert.equal((await svc.prices(business.id,offer.id)).length,2);assert.equal((await svc.compare(business.id,'CAFE-500')).length,1);assert.equal((await svc.prices(other.id,offer.id)).length,0);
+ });
+ await t.test('purchase request is idempotent, quotes and drafts do not inflate metrics',async()=>{
+  const data=record();const [a,b]=await Promise.all([svc.saveRecord(business.id,user.id,supplier.id,data),svc.saveRecord(business.id,user.id,supplier.id,data)]);assert.equal(a.id,b.id);purchase=a;
+  quote=await svc.saveRecord(business.id,user.id,supplier.id,record({kind:'QUOTE',title:'Oferta para 2027',valid_until:'2026-12-08'}));
+  const d=await svc.dashboard(business.id,'2026-01-01','2026-12-31');assert.equal(Number(d.summary.spent),0);assert.equal(Number(d.summary.balance),0);
+  await assert.rejects(()=>svc.recordStatus(business.id,user.id,purchase.id,'RECEIVED',5,''),/no permite/);
+ });
+ await t.test('partial payments serialize and never exceed outstanding balance',async()=>{
+  await svc.recordStatus(business.id,user.id,purchase.id,'ORDERED',0,'Pedido aprobado');
+  const data=p.paymentSchema.parse({request_id:id(),amount:100000,date:'2026-12-05',method:'TRANSFER',reference:'TEST-001'});
+  const [a,b]=await Promise.all([svc.payment(business.id,user.id,purchase.id,data),svc.payment(business.id,user.id,purchase.id,data)]);assert.equal(a.id,b.id);
+  const outcomes=await Promise.allSettled([svc.payment(business.id,user.id,purchase.id,{...data,request_id:id(),amount:80000}),svc.payment(business.id,user.id,purchase.id,{...data,request_id:id(),amount:80000})]);assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);
+  assert.equal((await svc.recordDetail(business.id,purchase.id)).payments.length,2);
+  await assert.rejects(()=>svc.recordStatus(business.id,user.id,purchase.id,'CANCELLED',0,''),/pagos registrados/);
+ });
+ await t.test('receipt measures purchased total and leaves accurate balance',async()=>{
+  await svc.recordStatus(business.id,user.id,purchase.id,'RECEIVED',5,'Recepción completa');await svc.recordStatus(business.id,user.id,purchase.id,'RECEIVED',5,'Reintento');
+  const d=await svc.dashboard(business.id,'2026-01-01','2026-12-31');assert.equal(Number(d.summary.spent),214200);assert.equal(Number(d.summary.purchases),1);assert.equal(Number(d.summary.balance),34200);assert.equal(d.ranking.length,1);
+  assert.equal(Number((await svc.dashboard(business.id,'2025-01-01','2025-12-31')).summary.spent),0);assert.equal(Number((await svc.dashboard(business.id,'2025-01-01','2025-12-31')).summary.balance),34200);
+  assert.equal(Number((await svc.detail(business.id,supplier.id)).metrics.rating),5);
+ });
+ await t.test('all private references enforce tenant boundary',async()=>{
+  await assert.rejects(()=>svc.detail(other.id,supplier.id),/no encontrado/);await assert.rejects(()=>svc.save(other.id,user.id,profile(),supplier.id),/no encontrado/);
+  await assert.rejects(()=>svc.saveOffer(other.id,user.id,foreignSupplier.id,p.offerSchema.parse({name:'Otro',unit:'u',unit_price:5}),offer.id),/no encontrado/);
+  await assert.rejects(()=>svc.recordDetail(other.id,purchase.id),/no encontrado/);await assert.rejects(()=>svc.recordStatus(other.id,user.id,purchase.id,'RECEIVED',0,''),/no encontrado/);
+  await assert.rejects(()=>svc.payment(other.id,user.id,purchase.id,p.paymentSchema.parse({request_id:id(),amount:1,date:'2026-12-05',method:'CASH'})),/no encontrado/);
+  assert.equal((await svc.dashboard(other.id,'2026-01-01','2026-12-31')).ranking.length,0);
+ });
+ await t.test('private files persist and cannot cross suppliers or companies',async()=>{
+  const {PDFDocument}=require('pdf-lib');const pdf=await PDFDocument.create();pdf.addPage();const bytes=Buffer.from(await pdf.save());const input={name:'cotizacion.pdf',mime:'application/pdf',base64:bytes.toString('base64'),record_id:quote.id};
+  const file=await svc.upload(business.id,user.id,supplier.id,input);assert.deepEqual((await svc.download(business.id,file.id)).content,bytes);await assert.rejects(()=>svc.download(other.id,file.id),/no encontrado/);
+  await assert.rejects(()=>svc.upload(other.id,user.id,foreignSupplier.id,input),/no encontrado/);
+  const policies=await query("select relname,relrowsecurity from pg_class where relname in('business_suppliers','supplier_documents','supplier_payments','supplier_intake')");assert.equal(policies.rows.length,4);assert.ok(policies.rows.every(r=>r.relrowsecurity));
+  assert.equal((await query("select has_table_privilege('anon','supplier_documents','SELECT') allowed")).rows[0].allowed,false);
+ });
+ await t.test('actual HTTP routes authenticate, validate roles and expose only public context',async()=>{
+  const {app}=require('../backend/src/app');server=app.listen(0);await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;
+  token=require('jsonwebtoken').sign({sub:user.id,password_version:0},process.env.JWT_SECRET);const headers={Authorization:'Bearer '+token};
+  assert.equal((await fetch(base+'/api/business/suppliers')).status,401);
+  const response=await fetch(base+'/api/business/suppliers',{headers});assert.equal(response.status,200,await response.clone().text());assert.equal((await response.json()).total,2);
+  assert.equal((await fetch(base+'/api/business/suppliers/'+foreignSupplier.id,{headers})).status,404);
+  const pub=await fetch(base+'/api/public/suppliers/'+link.token);assert.equal(pub.status,200);assert.deepEqual(Object.keys(await pub.json()).sort(),['introduction','name']);
+  const invalid=await fetch(base+'/api/public/suppliers/'+link.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:false})});assert.equal(invalid.status,400);
+  await query("update app_users set role='VALIDATOR' where id=$1",[user.id]);assert.equal((await fetch(base+'/api/business/suppliers',{headers})).status,403);await query("update app_users set role='BUSINESS_OWNER' where id=$1",[user.id]);
+  assert.equal((await fetch(base+'/proveedores/')).status,200);
+ });
+ await t.test('complete document and file libraries are searchable and scoped',async()=>{
+  const records=await svc.library(business.id,supplier.id,'records','Oferta',0);assert.equal(records.total,1);assert.equal(records.rows[0].id,quote.id);
+  const docs=await svc.library(business.id,supplier.id,'documents','cotizacion',0);assert.equal(docs.total,1);assert.equal(docs.rows[0].content,undefined);
+  assert.equal((await svc.library(business.id,supplier.id,'records','',40)).rows.length,0);
+  await assert.rejects(()=>svc.library(other.id,supplier.id,'records','',0),/no encontrado/);
+  const r=await fetch(base+'/api/business/suppliers/'+supplier.id+'/library?type=documents',{headers:{Authorization:'Bearer '+token}});assert.equal(r.status,200);assert.equal((await r.json()).total,1);
+ });
+ await t.test('write isolated browser fixture',async()=>{const dir=path.join(__dirname,'../tmp/suppliers-qa');fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'fixture.json'),JSON.stringify({business_id:business.id,user_id:user.id,email:user.email,password:'Suppliers-local-2026!',token,supplier_id:supplier.id,public_url:link.url,purchase_id:purchase.id},null,2));});
+});
+after(async()=>{if(server)await new Promise(r=>server.close(r));await pool.end();});
