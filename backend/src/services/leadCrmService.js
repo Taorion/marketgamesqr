@@ -921,6 +921,7 @@ async function listLeadCrmRows(businessId, filters = {}) {
            or purchase_count > 0
            or upper(coalesce(stored_status, '')) in ('BUYER', 'RECURRENT', 'VIP')
            or coalesce(metadata->>'customer_import_declared', 'false') = 'true'
+           or nullif(metadata->'qori_admin'->>'business_id', '') is not null
          ) as is_customer,
          case
            when nullif(stored_status, '') is not null then upper(stored_status)
@@ -1623,7 +1624,8 @@ async function getLeadCrmDetail(businessId, leadId, sourceType = "PLAYER") {
     is_affiliate: lead.source_type === "AFFILIATE" || affiliates.rows.length > 0,
     has_stamp_card: stampMembership.rows[0].has_stamp_card,
     is_customer: stampMembership.rows[0].has_stamp_card || purchaseCount > 0 || lead.source_type === "AFFILIATE" || affiliates.rows.length > 0
-      || ["BUYER","RECURRENT","VIP"].includes(String(lead.stored_status||'').toUpperCase()) || String(lead.metadata?.customer_import_declared)==='true',
+      || ["BUYER","RECURRENT","VIP"].includes(String(lead.stored_status||'').toUpperCase()) || String(lead.metadata?.customer_import_declared)==='true'
+      || Boolean(lead.metadata?.qori_admin?.business_id),
     has_active_benefits: activeTickets > 0 || rewardPasses.rows.some((item) => item.status === "ACTIVE"),
     insight: insightFor(summary, interestRows),
   };

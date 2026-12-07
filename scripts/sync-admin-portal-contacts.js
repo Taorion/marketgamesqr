@@ -6,7 +6,7 @@ async function main() {
   const prospects = (await pool.query('select * from qori_sales_prospects order by created_at,id')).rows;
   const businesses = (await pool.query(`select distinct b.id,b.name from businesses b
     left join qori_sales_accounts a on a.business_id=b.id
-    where (a.business_id is not null or b.settings->>'signup_type' in ('qori_descubre','qori_sales','admin_agreement_client'))
+    where (a.business_id is not null or b.settings->>'signup_type' in ('qori_descubre','qori_sales','admin_agreement_client','admin_business'))
     and not exists(select 1 from qori_sales_prospects p where p.business_id=b.id)
     order by b.id`)).rows;
   const results = [];

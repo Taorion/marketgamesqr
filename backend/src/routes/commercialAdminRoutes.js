@@ -3,7 +3,6 @@ const service = require("../services/commercialAdminService");
 const { requireCommercialUser } = require("../services/commercialAuthorization");
 router.use((req,res,next)=>{ try { requireCommercialUser(req.user); res.set("Cache-Control","no-store"); next(); } catch(error) { next(error); } });
 const handle = fn => async(req,res,next)=>{ try { res.json(await fn(req)); } catch(error) {
-  if(error.message==="Invalid request payload.") error.publicMessage=error.details?.formErrors?.join(" ") || "Revisa los campos obligatorios y los límites indicados.";
   if(error.code==="23505") {error.status=409;error.publicMessage="Ya existe un registro con esos datos. Actualiza la lista antes de continuar.";}
   next(error);
 } };

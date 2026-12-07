@@ -1,5 +1,6 @@
 const { ensureBaseBusinessRecords, assignInitialAgreementTickets } = require("../services/adminProvisioningService");
 const bcrypt = require("bcryptjs");
+const { randomUUID } = require("node:crypto");
 const { syncCommercialBusiness } = require('../services/commercialContactSyncService');
 const { z } = require("zod");
 const { query, withTransaction } = require("../config/db");
@@ -41,17 +42,35 @@ const slugSchema = z.preprocess(
 );
 
 const businessSchema = z.object({
-  name: z.string().trim().min(2).max(160),
-  slug: slugSchema,
-  owner_email: z.string().email().optional(),
-  owner_password: z.string().min(8).optional(),
+  registration_type: z.enum(["PROSPECT", "BUSINESS"]).optional(),
+  name: z.string().trim().min(2, "El nombre debe tener al menos 2 caracteres.").max(160, "El nombre admite hasta 160 caracteres."),
+  slug: z.preprocess(value => value === undefined || (typeof value === "string" && !value.trim()) ? undefined : slugify(value),
+    z.string().min(2, "El identificador (slug) debe tener al menos 2 caracteres.").max(120).regex(/^[a-z0-9-]+$/, "Usa letras minúsculas, números y guiones en el identificador (slug).").optional()),
+  owner_email: z.string().trim().email("Escribe un correo válido para la persona de contacto.").optional(),
+  owner_password: z.string().min(8, "La contraseña del administrador debe tener al menos 8 caracteres.").optional(),
   owner_name: z.string().trim().min(2).optional(),
+  contact_phone: z.string().trim().max(60).optional(),
   package_size: z.number().int().optional().nullable(),
   internal_unit_price_cop: z.number().int().positive().optional(),
-  public_label: z.string().trim().max(120).optional().nullable(),
-  package_notes: z.string().trim().max(1000).optional().nullable(),
+  public_label: z.string().trim().max(120, "La etiqueta visible admite hasta 120 caracteres.").optional().nullable(),
+  package_notes: z.string().trim().max(1000, "La nota interna admite hasta 1000 caracteres.").optional().nullable(),
   plan_code: z.string().trim().max(40).optional(),
   subscription_status: z.string().trim().max(40).optional(),
+}).superRefine((body, ctx) => {
+  const prospect = body.registration_type === "PROSPECT" || (!body.registration_type && !body.package_size && !body.plan_code);
+  if (prospect) {
+    if (!body.owner_name) ctx.addIssue({ code: "custom", path: ["owner_name"], message: "Escribe el nombre de la persona de contacto, separado del nombre del negocio." });
+    if (!body.owner_email) ctx.addIssue({ code: "custom", path: ["owner_email"], message: "Escribe el correo de contacto del prospecto." });
+    if (body.owner_password || body.package_size || body.plan_code) ctx.addIssue({ code: "custom", path: ["registration_type"], message: "Un prospecto no inscrito no tiene contraseña, paquete ni plan. Elige inscribir el negocio si necesitas activar su cuenta." });
+    return;
+  }
+  if (!body.package_size && !body.plan_code) ctx.addIssue({ code: "custom", path: ["package_size"], message: "Selecciona un paquete o guarda el negocio como prospecto no inscrito." });
+  if (body.owner_email && !body.owner_password) {
+    ctx.addIssue({ code: "custom", path: ["owner_password"], message: "Escribe una contraseña de al menos 8 caracteres para crear el acceso del administrador." });
+  }
+  if (body.owner_password && !body.owner_email) {
+    ctx.addIssue({ code: "custom", path: ["owner_email"], message: "Escribe el correo del administrador para crear su acceso." });
+  }
 });
 
 const subscriptionPatchSchema = z.object({
@@ -183,22 +202,50 @@ async function createBusiness(req, res, next) {
   try {
     requireMarketAdmin(req.user);
     const body = validate(businessSchema, req.body);
+    if (body.registration_type === "PROSPECT" || (!body.registration_type && !body.package_size && !body.plan_code)) {
+      const result = await require('../services/commercialAdminService').saveProspect(req.user, {
+        business_name: body.name,
+        contact_name: body.owner_name,
+        email: body.owner_email,
+        phone: body.contact_phone || "",
+        notes: body.package_notes || "",
+        stage: "NEW",
+      }, null, { requiredContact: true });
+      return res.status(201).json({ ...result, registration_type: "PROSPECT", business: null });
+    }
     if (normalizePlanCode(body.plan_code) === "DESCUBRE") {
       throw badRequest("Para otorgar la muestra única por NIT o cédula usa Inscribir gratis · Descubre.");
     }
 
     const result = await withTransaction(async (client) => {
-      const business = await client.query(
-        `insert into businesses (name, slug, plan_code, subscription_status, subscription_started_at)
-         values ($1, $2, $3, $4, now())
+      const automaticSlug = !body.slug;
+      const nameSlug = slugify(body.name);
+      const baseSlug = automaticSlug ? (nameSlug.length >= 2 ? nameSlug : "negocio") : body.slug;
+      let business;
+      // The unique index decides availability, including simultaneous registrations.
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        const suffix = attempt === 0 ? "" : attempt < 10 ? `-${attempt + 1}` : `-${randomUUID()}`;
+        const candidate = `${baseSlug.slice(0, 120 - suffix.length).replace(/-+$/, "")}${suffix}`;
+        business = await client.query(
+        `insert into businesses (name, slug, plan_code, subscription_status, subscription_started_at, settings)
+         values ($1, $2, $3, $4, now(), $5::jsonb)
+         on conflict (slug) do nothing
          returning *`,
         [
           body.name,
-          body.slug,
-          normalizePlanCode(body.plan_code || (body.package_size ? "PREPAID_QR" : "STARTER")),
+          candidate,
+          normalizePlanCode(body.plan_code || "PREPAID_QR"),
           body.subscription_status || "ACTIVE",
+          JSON.stringify({ signup_type: "admin_business", created_by_user_id: req.user.id, contact_email: body.owner_email || null, contact_name: body.owner_name || null, phone: body.contact_phone || null }),
         ]
       );
+        if (business.rows.length) break;
+        if (!automaticSlug) {
+          const message = "Ese identificador ya lo usa otro negocio. Escribe uno diferente o déjalo vacío para generarlo automáticamente.";
+          throw badRequest(message, { fieldErrors: { slug: [message] } });
+        }
+      }
+      if (!business.rows.length) throw badRequest("No pudimos generar un identificador disponible. Intenta crear el negocio nuevamente.");
 
       let owner = null;
       if (body.owner_email && body.owner_password) {
@@ -207,7 +254,7 @@ async function createBusiness(req, res, next) {
           `insert into app_users (business_id, email, password_hash, full_name, role)
            values ($1, $2, $3, $4, 'BUSINESS_OWNER')
            returning id, business_id, email, full_name, role`,
-          [business.rows[0].id, body.owner_email, hash, body.owner_name || "Business Owner"]
+          [business.rows[0].id, body.owner_email, hash, body.owner_name || body.name]
         );
         owner = ownerResult.rows[0];
       }
@@ -224,7 +271,7 @@ async function createBusiness(req, res, next) {
         }));
       }
 
-      await syncCommercialBusiness(client,business.rows[0].id,req.user.id);
+      await syncCommercialBusiness(client,business.rows[0].id,req.user.id,{required:true});
       return { business: business.rows[0], owner, credit_account };
     });
 
@@ -330,7 +377,7 @@ async function createAgreementClient(req, res, next) {
         body.agreement_notes || "Tickets iniciales asignados al crear cliente con convenio."
       );
 
-      await syncCommercialBusiness(client,business.rows[0].id,req.user.id);
+      await syncCommercialBusiness(client,business.rows[0].id,req.user.id,{required:true});
 
       return {
         business: business.rows[0],

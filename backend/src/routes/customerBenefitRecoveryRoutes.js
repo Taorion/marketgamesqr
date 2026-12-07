@@ -1,6 +1,6 @@
 const express=require('express'),{z}=require('zod'),service=require('../services/customerBenefitRecoveryService'),{badRequest}=require('../utils/http'),router=express.Router();
 const uuid=z.string().uuid(),document=z.string().trim().min(3).max(80),consent=z.literal(true);
-const parse=(s,v)=>{const r=s.safeParse(v);if(!r.success)throw badRequest('Revisa la cédula, el correo y la autorización para conectar tus beneficios.');return r.data;};
+const { validate: parse } = require('../utils/validators');
 const handle=fn=>async(req,res,next)=>{try{res.set('Cache-Control','private, no-store').json(await fn(req));}catch(e){next(e);}};
 router.get('/',handle(req=>service.status(req.customer)));
 router.post('/',handle(req=>service.recover(req.customer,parse(z.object({request_id:uuid,document_id:document,document_confirmation:document.optional(),consent}),req.body))));

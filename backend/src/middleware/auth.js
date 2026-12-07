@@ -14,7 +14,7 @@ function businessSellerSelfServiceAllowed(req) {
 }
 
 async function authenticatedUserFromToken(token, { allowCommercialAccess = false } = {}) {
-  if (!token) throw unauthorized("Missing access token.");
+  if (!token) throw unauthorized("Inicia sesión para continuar.");
   const payload = jwt.verify(token, env.jwtSecret);
   if (env.enforceSessionVersion && payload.session_version !== env.appSessionVersion) {
     throw unauthorized("El portal fue actualizado. Inicia sesion de nuevo para cargar la version vigente.");
@@ -32,7 +32,7 @@ async function authenticatedUserFromToken(token, { allowCommercialAccess = false
 
   const user = result.rows[0];
   if (!user || !user.is_active) {
-    throw unauthorized("User is inactive or does not exist.");
+    throw unauthorized("Esta cuenta no está disponible. Solicita al administrador que revise tu acceso.");
   }
   if(user.password_setup_required)throw forbidden('Activa tu cuenta desde el enlace enviado por el administrador de Qori y crea tu contraseña.');
   if (Number(payload.password_version || 0) !== Number(user.password_version || 0)) {
@@ -71,7 +71,7 @@ async function authRequired(req, _res, next) {
   try {
     const header = req.headers.authorization || "";
     const [scheme, token] = header.split(" ");
-    if (scheme !== "Bearer" || !token) throw unauthorized("Missing bearer token.");
+    if (scheme !== "Bearer" || !token) throw unauthorized("Inicia sesión para continuar.");
     const requestPath = String(req.originalUrl || req.url || "").split("?")[0];
     const sellerRequest = requestPath.startsWith("/api/seller/");
     const adminRequest = requestPath.startsWith("/api/admin/");
@@ -94,7 +94,7 @@ async function authRequired(req, _res, next) {
     }
     next();
   } catch (error) {
-    next(error.status ? error : unauthorized("Invalid or expired token."));
+    next(error.status ? error : unauthorized("Tu sesión venció o ya no es válida. Inicia sesión de nuevo para continuar."));
   }
 }
 

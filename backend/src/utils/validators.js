@@ -1,10 +1,14 @@
 const { z } = require("zod");
 const { badRequest } = require("./http");
+const { validationDetails } = require("./validationMessages");
 
 function validate(schema, source) {
   const result = schema.safeParse(source);
   if (!result.success) {
-    throw badRequest("Invalid request payload.", result.error.flatten());
+    const details = validationDetails(result.error, source);
+    const error = badRequest([...new Set(details.issues.map(issue => issue.message))].join(" "), details);
+    error.code = "VALIDATION_ERROR";
+    throw error;
   }
   return result.data;
 }
@@ -115,7 +119,7 @@ const qrBatchSchema = z.object({
   description: z.string().trim().max(1000).optional().nullable(),
   quantity: z.number().int().min(1).max(5000),
   campaign_id: z.string().uuid().optional().nullable(),
-  qr_origin_type: z.enum(qrOriginTypes).refine((value) => !["POST_SALE", "TRIVIA_LAUNCHER", "INTERACTIVE_ACTIVATION"].includes(value), "This origin type is not valid for batches."),
+  qr_origin_type: z.enum(qrOriginTypes).refine((value) => !["POST_SALE", "TRIVIA_LAUNCHER", "INTERACTIVE_ACTIVATION"].includes(value), "Este origen de QR no permite crear lotes. Elige otro origen de la lista."),
   channel_use: z.enum([
     "etiqueta",
     "empaque",
@@ -286,7 +290,7 @@ const interactiveScoreRewardRuleSchema = z.object({
   reward_label: z.string().trim().max(180).optional().nullable(),
   reward_conditions: z.string().trim().max(1000).optional().nullable(),
   max_awards: z.number().int().min(1).optional().nullable(),
-}).refine((rule) => rule.max_score === null || rule.max_score === undefined || rule.max_score >= rule.min_score, "El max_score debe ser mayor o igual al min_score.");
+}).refine((rule) => rule.max_score === null || rule.max_score === undefined || rule.max_score >= rule.min_score, "El puntaje máximo debe ser mayor o igual al puntaje mínimo.");
 
 const interactiveTouchRewardZoneSchema = z.object({
   label: z.string().trim().min(1).max(120),
@@ -300,7 +304,7 @@ const interactiveTouchRewardZoneSchema = z.object({
   max_awards: z.number().int().min(1).optional().nullable(),
 }).refine((zone) => zone.position_percent !== null && zone.position_percent !== undefined
   || (zone.start_percent !== null && zone.start_percent !== undefined && zone.end_percent !== null && zone.end_percent !== undefined),
-  "Configura position_percent o rango start/end.");
+  "Indica una posición en porcentaje o completa el inicio y el fin de la zona.");
 
 const interactiveActivationCreateSchema = z.object({
   activation_type: z.enum(interactiveActivationTypes),

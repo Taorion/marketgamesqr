@@ -22,7 +22,7 @@ const router = express.Router(), businessRouter = express.Router();
 const uuid=z.string().uuid(), currency=z.enum(['COP','USD','EUR']), category=z.enum(finance.CATEGORIES);
 const money=z.string().regex(/^\d{1,10}(\.\d{1,2})?$/).refine(v=>finance.minor(v)>0,'El importe debe ser mayor que cero.');
 const text=(max=160)=>z.string().trim().max(max);
-function parse(schema,value){const r=schema.safeParse(value);if(!r.success)throw badRequest(r.error.issues.map(i=>`${i.path.join('.')}: ${i.message}`).join(' '));return r.data;}
+const { validate: parse } = require('../utils/validators');
 const handle=fn=>async(req,res,next)=>{try{res.set('Cache-Control','private, no-store');res.json(await fn(req));}catch(e){next(e);}};
 router.get('/status',handle(async()=>({...await auth.status(),finance:await require('../services/customerFinanceReadiness').status(),payment_agenda_available:true,payment_notifications_available:await require('../services/customerPaymentPushService').ready()})));
 // Use the server-observed address. Never trust an arbitrary X-Forwarded-For header.

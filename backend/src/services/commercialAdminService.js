@@ -278,7 +278,7 @@ async function list(user, kind, params = {}) {
   }
   return { rows, has_more: result.rows.length > 50, next_offset: offset + rows.length };
 }
-async function saveProspect(user,payload,id=null) {
+async function saveProspect(user,payload,id=null,{requiredContact=false}={}) {
   requirePermission(user,'prospects.manage');
   const body=validate(prospectSchema,payload);
   if(body.stage==='LOST'&&user.role!==SUPERADMIN)throw forbidden('Solo el administrador puede cerrar un seguimiento. El embajador puede registrar avances y observaciones.');
@@ -297,7 +297,7 @@ async function saveProspect(user,payload,id=null) {
     const result=id ? await client.query("update qori_sales_prospects set seller_id=$1,business_name=$2,contact_name=$3,email=$4,phone=$5,notes=$6,stage=$7,next_contact_at=$8,updated_at=now() where id=$9 returning *",[...values,id]) : await client.query("insert into qori_sales_prospects(seller_id,business_name,contact_name,email,phone,notes,stage,next_contact_at) values($1,$2,$3,$4,$5,$6,$7,$8) returning *",values);
     await audit(client,user,id?"PROSPECT_UPDATED":"PROSPECT_CREATED","prospect",result.rows[0].id,{ seller_id:sellerId,previous_seller_id:current?.seller_id||null,stage:body.stage,
       changes:changedFields(current,result.rows[0],['business_name','contact_name','email','phone','notes','stage','next_contact_at','seller_id']) });
-    await syncCommercialContact(client,{prospect:result.rows[0],sellerId,actorId:user.id});
+    await syncCommercialContact(client,{prospect:result.rows[0],sellerId,actorId:user.id,required:requiredContact});
     return { prospect:result.rows[0] };
   });
 }

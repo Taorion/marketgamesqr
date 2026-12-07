@@ -18,7 +18,7 @@ const digest = value => crypto.createHash('sha256').update(JSON.stringify(value)
 const identitySchema = z.object({ affiliate_id: z.string().uuid().optional(), card_token: z.string().trim().min(20).max(200).optional(), document_id: z.string().trim().min(3).max(80).optional() });
 const cartSchema = identitySchema.extend({ items: z.array(z.object({ product_id: z.string().uuid(), quantity: z.number().int().min(1).max(99) }).strict()).min(1).max(50) });
 const issueSchema = identitySchema.extend({ request_id: z.string().uuid(), quote_token: z.string().max(40000), document_notice_accepted: z.literal(true) });
-function parse(schema, input) { const r = schema.safeParse(input); if (!r.success) throw badRequest('Revisa los productos, cantidades y datos del carné.'); return r.data; }
+const { validate: parse } = require('../utils/validators');
 const isPoints = c => c?.metadata?.redemption_mode === 'AFFILIATE_POINTS';
 
 async function catalog(db, slug, lock = false, active = true) {

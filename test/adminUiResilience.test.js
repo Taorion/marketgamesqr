@@ -6,15 +6,15 @@ const source=fs.readFileSync(require.resolve('../admin/js/commercial.js'),'utf8'
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 function harness(api){
   class Element{
-    constructor(){this.listeners={};this.children={};this.dataset={};this.isConnected=true;this.innerHTML='';this.textContent='';this.classList={toggle(){}};}
+    constructor(){this.listeners={};this.children={};this.dataset={};this.isConnected=true;this.innerHTML='';this.textContent='';this.classList={toggle(){},add(){},remove(){}};}
     addEventListener(name,handler){this.listeners[name]=handler;}
     setAttribute(){} removeAttribute(){} close(){} showModal(){} remove(){this.isConnected=false;}
     querySelector(selector){if(selector.startsWith('[name='))return null;return this.children[selector]??=new Element();}
     querySelectorAll(selector){return selector==='button'?[this.querySelector('[type="submit"]')]:[];}
   }
-  const root=new Element(),dialogs=[],document={getElementById:()=>root,createElement:()=>{const d=new Element();dialogs.push(d);return d;},body:{append(){}}};
+  const root=new Element(),dialogs=[],document={addEventListener(){},getElementById:()=>root,createElement:()=>{const d=new Element();dialogs.push(d);return d;},body:{append(){}}};
   class FormData {constructor(){this.values={full_name:'QA seller',email:'qa@example.test',phone:'',password:'Chosen-QA!2026',password_confirm:'Chosen-QA!2026'};}get(k){return this.values[k]??'';}has(k){return k in this.values;}getAll(){return [];} }
-  const context={document,window:{},Intl,Date,URLSearchParams,FormData};vm.runInNewContext(source,context);
+  const context={document,window:{addEventListener(){}},location:{hash:'',pathname:'/admin/',search:''},history:{replaceState(){}},Intl,Date,URLSearchParams,FormData};vm.runInNewContext(source,context);
   return {root,dialogs,app:context.window.QoriCommercial,load:()=>context.window.QoriCommercial.load({api}),click:(name,id='')=>root.listeners.click({target:{closest:()=>({dataset:{action:name,id}})}}),submit:()=>{const d=dialogs.at(-1);return d.querySelector('form').listeners.submit({preventDefault(){},target:d.querySelector('form')});}};
 }
 const bootstrap=()=>({user:{id:'root',name:'QA',role:'QORI_SUPERADMIN',permissions:['team.create'],can_see_team:true},counts:{},plans:[],policies:[],sellers:[],modules:{},limit_labels:{},default_permissions:[]});

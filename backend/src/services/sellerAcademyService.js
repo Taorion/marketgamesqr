@@ -6,7 +6,7 @@ const {validate}=require('../utils/validators');
 const {notFound,badRequest,forbidden}=require('../utils/http');
 const {catalog}=require('./sellerAcademyContent');
 const columns='id,resource_key,title,description,kind,state,position,drive_id,asset_key,filename,mime,byte_size,sha256,revision,updated_at';
-const keySchema=z.string().regex(/^[a-z0-9][a-z0-9_-]{1,79}$/);
+const keySchema=z.string().regex(/^[a-z0-9][a-z0-9_-]{1,79}$/,'No pudimos identificar este recurso. Vuelve a seleccionarlo desde la academia.');
 const schema=z.object({title:z.string().trim().min(3).max(140),description:z.string().trim().max(800).default(''),kind:z.enum(['VIDEO','FILE']),state:z.enum(['DRAFT','PUBLISHED','ARCHIVED']).default('DRAFT'),position:z.number().int().min(1).max(9999),url:z.string().max(2000).optional(),filename:z.string().min(1).max(180).optional(),base64:z.string().max(20971520).optional(),expected_revision:z.number().int().positive().optional()}).strict();
 const conflict=()=>Object.assign(new Error('Otro administrador modificó este contenido. Actualiza Academy antes de guardar.'),{status:409});
 function driveId(value){

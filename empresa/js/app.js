@@ -4763,6 +4763,7 @@ async function api(path, options = {}) {
 
 function apiErrorMessage(data, response, rawText = "") {
   const baseMessage = data.error?.message || httpErrorMessage(response, rawText);
+  if (data.error?.details?.code === "VALIDATION_ERROR") return baseMessage;
   const fieldErrors = data.error?.details?.fieldErrors || {};
   const firstField = Object.keys(fieldErrors)[0];
   const firstMessage = firstField ? fieldErrors[firstField]?.[0] : "";
@@ -40871,6 +40872,7 @@ function leadDirectoryIsCustomer(item = {}) {
     || String(item.source_type || "").toUpperCase() === "AFFILIATE"
     || metadata.customer_import_declared === true
     || String(metadata.customer_import_declared || "").toLowerCase() === "true"
+    || Boolean(metadata.qori_admin?.business_id)
     || ["BUYER", "RECURRENT", "VIP"].includes(commercialStatus)
     || Number(item.purchase_count || item.sales_count || item.purchases_count || 0) > 0
     || Number(item.total_spent || item.sales_total || item.purchase_total || item.sale_amount || 0) > 0

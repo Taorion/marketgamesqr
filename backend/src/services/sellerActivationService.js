@@ -7,7 +7,7 @@ const { validate } = require('../utils/validators');
 const { badRequest, notFound } = require('../utils/http');
 const { requireSuperadmin } = require('./commercialAuthorization');
 const { VERSION, CIIU } = require('./qoriSellerPolicy');
-const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/,'El enlace de activación está incompleto o no es válido. Solicita uno nuevo al administrador.');
 const hash = token => crypto.createHash('sha256').update(token).digest('hex');
 const unavailable = () => badRequest('Este enlace de activación no está disponible o venció. Solicita uno nuevo al administrador de Qori.');
 async function audit(db, actor, action, id, detail) {

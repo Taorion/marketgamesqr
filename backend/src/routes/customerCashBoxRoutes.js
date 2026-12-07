@@ -1,5 +1,5 @@
 const router=require('express').Router(),{z}=require('zod'),{validate}=require('../utils/validators'),svc=require('../services/customerCashBoxService');
-const uuid=z.string().uuid(),name=z.string().trim().min(2).max(80),amount=z.string().regex(/^-?\d{1,10}(\.\d{1,2})?$/),positive=z.string().regex(/^\d{1,10}(\.\d{1,2})?$/).refine(v=>Number(v)>0),revision=z.number().int().positive();
+const uuid=z.string().uuid(),name=z.string().trim().min(2).max(80),amount=z.string().regex(/^-?\d{1,10}(\.\d{1,2})?$/),positive=z.string().regex(/^\d{1,10}(\.\d{1,2})?$/).refine(v=>Number(v)>0,'El importe debe ser mayor que cero.'),revision=z.number().int().positive();
 const handle=fn=>async(req,res,next)=>{try{res.set('Cache-Control','private, no-store').json(await fn(req));}catch(e){if(e.code==='23505')e=Object.assign(Error('Ya tienes una caja con ese nombre en este bolsillo.'),{status:400});next(e);}};
 router.get('/',handle(r=>svc.overview(r.customer,validate(z.object({offset:z.coerce.number().int().min(0).max(1000000).default(0)}).strict(),r.query))));
 router.get('/options',handle(async r=>({boxes:(await require('../config/db').query('select id,name from customer_cash_boxes where customer_id=$1 and book_id=$2 order by created_at,id',[r.customer.id,r.customer.finance_book.id])).rows})));

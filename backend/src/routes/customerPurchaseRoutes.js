@@ -1,9 +1,9 @@
 const express=require('express'),{z}=require('zod'),{badRequest}=require('../utils/http');
 const service=require('../services/customerPurchaseService'),finance=require('../services/customerFinance'),router=express.Router();
 const uuid=z.string().uuid(),currency=z.enum(['COP','USD','EUR']),revision=z.number().int().positive();
-const money=z.string().regex(/^\d{1,10}(\.\d{1,2})?$/).refine(v=>finance.minor(v)>0);
+const money=z.string().regex(/^\d{1,10}(\.\d{1,2})?$/).refine(v=>finance.minor(v)>0,'El importe debe ser mayor que cero.');
 const fields={title:z.string().trim().min(2).max(160),category:z.enum(finance.CATEGORIES),currency,estimated_amount:money,target_date:z.string().date().nullable().default(null),note:z.string().trim().max(2000).default('')};
-const parse=(schema,value)=>{const r=schema.safeParse(value);if(!r.success)throw badRequest('Revisa los datos de la compra.');return r.data;};
+const { validate: parse } = require('../utils/validators');
 const handle=fn=>async(req,res,next)=>{try{res.set('Cache-Control','private, no-store').json(await fn(req));}catch(e){next(e);}};
 router.get('/',handle(req=>service.list(req.customer)));
 router.get('/overview',handle(req=>service.overview(req.customer,parse(currency.optional(),req.query.currency))));

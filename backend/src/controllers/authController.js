@@ -91,12 +91,12 @@ async function login(req, res, next, demoMode = false, adminMode = false) {
 
     const user = result.rows[0];
     if (!user || !user.is_active) {
-      throw unauthorized("Invalid credentials.");
+      throw unauthorized("El correo o la contraseña no coinciden. Revisa ambos datos e inténtalo de nuevo.");
     }
 
     const ok = await bcrypt.compare(body.password, user.password_hash);
     if (!ok) {
-      throw unauthorized("Invalid credentials.");
+      throw unauthorized("El correo o la contraseña no coinciden. Revisa ambos datos e inténtalo de nuevo.");
     }
     if(user.password_setup_required)throw forbidden('Activa tu cuenta desde el enlace enviado por el administrador de Qori y crea tu contraseña.');
     require('../services/adminAccessPolicy').enforceAdministrativeIdentity(user);
@@ -112,7 +112,7 @@ async function login(req, res, next, demoMode = false, adminMode = false) {
     }
 
     if (!["ADMIN", "ADMIN_MARKET_GAMES", "QORI_SUPERADMIN", "QORI_SELLER"].includes(user.role) && !user.business_id) {
-      throw badRequest("User does not have a business assigned.");
+      throw badRequest("Tu cuenta no tiene un negocio asignado. Solicita al administrador que revise tu acceso.");
     }
 
     const token = jwt.sign(
@@ -254,7 +254,7 @@ async function changePassword(req, res, next) {
     }
     const ok = await bcrypt.compare(body.current_password, user.password_hash);
     if (!ok) {
-      throw unauthorized("Password actual invalido.");
+      throw unauthorized("La contraseña actual no coincide. Escríbela de nuevo antes de cambiarla.");
     }
 
     const passwordHash = await bcrypt.hash(body.password, 12);

@@ -1,7 +1,7 @@
 const { z } = require("zod");
 const { query } = require("../config/db");
 const { sendContactEmail } = require("../services/contactMailService");
-const { badRequest } = require("../utils/http");
+const { validate } = require("../utils/validators");
 
 const contactSchema = z.object({
   name: z.string().trim().min(2).max(160),
@@ -14,14 +14,7 @@ const contactSchema = z.object({
 
 async function submitContact(req, res, next) {
   try {
-    const result = contactSchema.safeParse(req.body);
-    if (!result.success) {
-      const error = badRequest("Completa nombre, email, teléfono y un mensaje de al menos 8 caracteres.", result.error.flatten());
-      error.publicMessage = error.message;
-      throw error;
-    }
-
-    const body = result.data;
+    const body = validate(contactSchema, req.body);
     const metadata = {
       ip: String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.ip,
       userAgent: req.get("user-agent") || "",

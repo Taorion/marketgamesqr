@@ -118,6 +118,7 @@ function clearSession(message = "") {
   workspace.querySelectorAll("tbody").forEach(table=>table.innerHTML="");
   [summaryGrid,adminStatsGrid,creditStrip,creditDashboard,campaignReportGrid,selectedClientStats].forEach(el=>el.innerHTML="");
   document.body.classList.remove("legacy-visible");
+  window.QoriAdminWorkspace?.clear();
   localStorage.removeItem(SESSION_KEY);
   if (message) {
     localStorage.setItem(APP_UPDATE_NOTICE_KEY, message);
@@ -198,7 +199,9 @@ async function api(path, options = {}) {
       clearSession(data.error?.message || "Tu sesion expiro o el panel fue actualizado. Inicia sesion de nuevo.");
       renderShell();
     }
-    throw new Error(data.error?.message || "Error de API");
+    const error = new Error(data.error?.message || "Error de API");
+    error.details = data.error?.details;
+    throw error;
   }
   return data;
 }
@@ -264,26 +267,68 @@ async function login(event) {
   }
 }
 
+function syncBusinessRegistrationFields() {
+  const prospect = !document.getElementById("initialPackageSize").value;
+  const password = document.getElementById("ownerPassword");
+  password.disabled = prospect;
+  password.closest("label").hidden = prospect;
+  document.getElementById("ownerEmail").required = prospect;
+  document.getElementById("businessSlug").disabled = prospect;
+  document.getElementById("businessSlug").closest("label").hidden = prospect;
+  document.getElementById("initialPublicLabel").disabled = prospect;
+  document.getElementById("initialPublicLabel").closest("label").hidden = prospect;
+  for (const id of ["ownerPassword", "businessSlug", "initialPublicLabel"]) {
+    document.getElementById(id).closest("label").classList.toggle("hidden", prospect);
+  }
+  document.getElementById("businessOwnerHelp").textContent = prospect
+    ? "Se guardará en los prospectos de Admin y en los leads de Orbital. No crea cuenta de empresa, plan, contraseña ni tickets."
+    : "Para crear el acceso al portal, completa correo y contraseña (mínimo 8 caracteres). El nombre del contacto y el nombre del negocio se guardan por separado.";
+  document.getElementById("createBusinessButton").textContent = prospect ? "Guardar prospecto" : "Crear negocio";
+}
+
 async function createBusiness(event) {
   event.preventDefault();
   businessMessage.textContent = "";
   try {
+    const prospect = !document.getElementById("initialPackageSize").value;
+    const email = document.getElementById("ownerEmail").value.trim();
+    const password = prospect ? "" : document.getElementById("ownerPassword").value;
+    if (!prospect && (email || password) && password.length < 8) {
+      document.getElementById("ownerPassword").focus();
+      throw new Error("La contraseña del administrador debe tener al menos 8 caracteres.");
+    }
+    if (password && !email) {
+      document.getElementById("ownerEmail").focus();
+      throw new Error("Escribe el correo del administrador para crear su acceso.");
+    }
+    if (!businessForm.reportValidity()) return;
     const data = await api("/api/admin/businesses", {
       method: "POST",
       body: JSON.stringify({
+        registration_type: prospect ? "PROSPECT" : "BUSINESS",
         name: document.getElementById("businessName").value.trim(),
-        slug: document.getElementById("businessSlug").value.trim(),
-        owner_email: document.getElementById("ownerEmail").value.trim() || undefined,
-        owner_password: document.getElementById("ownerPassword").value.trim() || undefined,
+        owner_name: document.getElementById("ownerName").value.trim() || undefined,
+        contact_phone: document.getElementById("ownerPhone").value.trim() || undefined,
+        slug: prospect ? undefined : document.getElementById("businessSlug").value.trim() || undefined,
+        owner_email: email || undefined,
+        owner_password: password || undefined,
         package_size: document.getElementById("initialPackageSize").value
           ? Number(document.getElementById("initialPackageSize").value)
           : undefined,
-        public_label: document.getElementById("initialPublicLabel").value.trim() || undefined,
+        public_label: prospect ? undefined : document.getElementById("initialPublicLabel").value.trim() || undefined,
         package_notes: document.getElementById("initialPackageNotes").value.trim() || undefined,
       }),
     });
-    businessMessage.textContent = `Negocio creado: ${data.business.name}`;
+    if (data.registration_type === "PROSPECT") {
+      businessMessage.textContent = `Prospecto no inscrito guardado: ${data.prospect.business_name}. Contacto: ${data.prospect.contact_name}. Disponible en los leads de Orbital.`;
+      businessForm.reset();
+      syncBusinessRegistrationFields();
+      await loadWorkspace();
+      return;
+    }
+    businessMessage.textContent = `Negocio creado: ${data.business.name}${data.business.slug ? ` · Identificador: ${data.business.slug}` : ""}`;
     businessForm.reset();
+    syncBusinessRegistrationFields();
     await loadBusinesses();
     if (data.business?.id) {
       state.selectedBusinessId = data.business.id;
@@ -292,7 +337,24 @@ async function createBusiness(event) {
       await loadBusinessSummary(data.business.id);
     }
   } catch (error) {
-    businessMessage.textContent = error.message;
+    const fields = {
+      name: ["businessName", "Nombre: escribe entre 2 y 160 caracteres."],
+      slug: ["businessSlug", "Identificador (slug): usa de 2 a 120 caracteres, con letras minúsculas, números y guiones."],
+      owner_email: ["ownerEmail", "Escribe un correo válido para el administrador."],
+      owner_name: ["ownerName", "Escribe el nombre de la persona de contacto."],
+      contact_phone: ["ownerPhone", "Revisa el teléfono de contacto."],
+      registration_type: ["initialPackageSize", "Elige prospecto no inscrito o un paquete para inscribir el negocio."],
+      owner_password: ["ownerPassword", "La contraseña del administrador debe tener al menos 8 caracteres."],
+      public_label: ["initialPublicLabel", "La etiqueta visible admite hasta 120 caracteres."],
+      package_notes: ["initialPackageNotes", "La nota interna admite hasta 1000 caracteres."],
+      package_size: ["initialPackageSize", "Selecciona un paquete de la lista o elige Prospecto no inscrito."],
+    };
+    const invalidFields = Object.keys(error.details?.fieldErrors || {}).filter(key => error.details.fieldErrors[key]?.length);
+    const firstField = fields[invalidFields.find(key => fields[key])];
+    if (firstField) document.getElementById(firstField[0]).focus();
+    businessMessage.textContent = error.message.startsWith("Invalid request payload.")
+      ? invalidFields.map(key => fields[key]?.[1]).filter(Boolean).join(" ") || "Revisa los datos del negocio e intenta nuevamente."
+      : error.message;
   }
 }
 
@@ -461,6 +523,7 @@ async function loadWorkspace() {
   if(!session||session!==currentSession)return;
   if(identity.user?.admin_access !== true){clearSession("Tu cuenta no tiene acceso a Admin. Ingresa al Portal de embajadores.");renderShell();return;}
   session.user = identity.user;
+  window.QoriAdminWorkspace?.configure({user:identity.user,loadLegacy:loadLegacyWorkspace});
   await window.QoriRecharges?.load({api,user:identity.user});
   if(session!==currentSession)return;
   document.getElementById('accountsNav').classList.toggle('hidden',(identity.user?.platform_role||identity.user?.role)!=='QORI_SUPERADMIN');
@@ -469,21 +532,20 @@ async function loadWorkspace() {
   document.getElementById("commercialWorkspace").classList.toggle("hidden", !commercial);
   if (commercial) {
     await window.QoriCommercial.load({ api, user: identity.user, onPasswordChanged: () => { clearSession("Contraseña actualizada. Inicia sesión de nuevo."); renderShell(); }, loadLegacy: async () => {
-      document.body.classList.toggle("legacy-visible");
-      if (document.body.classList.contains("legacy-visible")) await loadLegacyWorkspace();
+      await window.QoriAdminWorkspace?.open("service");
     } });
     await window.QoriAccounts?.load({api,user:identity.user,
-      showTeam:()=>{const button=document.querySelector('[data-action="tab"][data-id="team"]');button?.click();document.getElementById('commercialWorkspace').scrollIntoView({behavior:'smooth'});},
-      showLegacy:async businessId=>{if(businessId)state.selectedBusinessId=businessId;document.body.classList.add('legacy-visible');await loadLegacyWorkspace();document.getElementById('convenios').scrollIntoView({behavior:'smooth'});},
+      showTeam:()=>window.QoriAdminWorkspace.open('team'),
+      showLegacy:async businessId=>{if(businessId){state.selectedBusinessId=businessId;await loadLegacyWorkspace();}await window.QoriAdminWorkspace.open(businessId?'service':'newBusiness');},
       showSellerAdmin:()=>{sessionStorage.setItem('qori-seller-token',session.token);location.assign('/seller/#admin');},
       download:async(path,filename)=>{const activeSession=session;const response=await fetch(path,{headers:{Authorization:`Bearer ${session.token}`}});if(!response.ok)throw new Error('No se pudo descargar el documento.');const blob=await response.blob();if(session!==activeSession)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
     });
-    if(location.hash==='#demostraciones')await window.QoriCommercial.openDemonstrations();
-    if(location.hash==='#accountsWorkspace'&&!document.getElementById('accountsWorkspace').hidden)document.getElementById('accountsWorkspace').scrollIntoView();
+    await window.QoriAdminWorkspace?.restore();
     return;
   }
   window.QoriAccounts?.clear();
   await loadLegacyWorkspace();
+  await window.QoriAdminWorkspace?.restore();
 }
 
 async function loadLegacyWorkspace() {
@@ -753,7 +815,10 @@ function usePackageRequest(id) {
   document.getElementById("businessName").value = item.company_name;
   document.getElementById("businessSlug").value = slugify(item.company_name);
   document.getElementById("ownerEmail").value = item.email;
+  document.getElementById("ownerName").value = item.contact_name || "";
+  document.getElementById("ownerPhone").value = item.phone || "";
   document.getElementById("initialPackageSize").value = String(item.package_size);
+  syncBusinessRegistrationFields();
   document.getElementById("initialPublicLabel").value = `${item.package_title} · trafico inicial`;
   document.getElementById("initialPackageNotes").value = [
     `Solicitud landing ${item.package_code}`,
@@ -763,7 +828,8 @@ function usePackageRequest(id) {
     item.website ? `Web ${item.website}` : "",
   ].filter(Boolean).join(" · ");
   packageRequestMessage.textContent = "Datos copiados al formulario de crear cliente. Crea el cliente y luego marca servicio asignado.";
-  businessForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  if(window.QoriAdminWorkspace)window.QoriAdminWorkspace.open("newBusiness");
+  else businessForm.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function syncUserRoleFields() {
@@ -1011,6 +1077,7 @@ async function selectCampaign(campaignId) {
   campaignBusinessId.value = state.selectedBusinessId;
   hydrateDeliveryForm(report.campaign);
   renderCampaignReport(report);
+  await window.QoriAdminWorkspace?.open('delivery');
   await loadBusinessSummary(state.selectedBusinessId);
   await loadCampaigns();
 }
@@ -1191,4 +1258,6 @@ logoutButton.addEventListener("click", () => {
 
 syncUserRoleFields();
 syncAgreementFields();
+document.getElementById("initialPackageSize").addEventListener("change", syncBusinessRegistrationFields);
+syncBusinessRegistrationFields();
 renderShell();

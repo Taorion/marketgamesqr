@@ -20,7 +20,7 @@ const quoteSchema=z.object({
   activation_id:uuid.nullable().default(null),benefit_description:text(600).default(''),benefit_timing:z.enum(['ON_ISSUE','AFTER_PAYMENT']).default('ON_ISSUE'),
   terms:text(4000).default(''),payment_terms:text(1000).default(''),delivery_terms:text(1000).default('')
 }).refine(d=>Boolean(d.contact_id)===Boolean(d.contact_source),'Selecciona un contacto válido.');
-function parse(schema,value){const r=schema.safeParse(value);if(!r.success)throw badRequest(r.error.issues.map(i=>i.message).join(' '));return r.data;}
+const { validate: parse } = require('../utils/validators');
 const handle=fn=>async(req,res,next)=>{try{res.set('Cache-Control','private, no-store');res.json(await fn(req));}catch(e){next(e);}};
 const id=req=>parse(uuid,req.params.id);
 router.use(authRequired,requireRoles('BUSINESS_OWNER','BUSINESS_MANAGER','ADMIN','ADMIN_MARKET_GAMES'),requirePortalAccess,requireBusinessFeature('products'));

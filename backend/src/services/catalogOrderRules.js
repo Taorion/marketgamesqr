@@ -11,11 +11,7 @@ const settingsSchema = z.object({
   zones: z.array(z.object({ id: text(1, 40).regex(/^[a-zA-Z0-9_-]+$/), name: text(2, 100), fee: money.nullable() })).min(1).max(30),
   payment_instructions: text(5, 1000), terms: text(10, 2000),
 }).refine(v => new Set(v.zones.map(x => x.id)).size === v.zones.length, 'Las zonas deben ser únicas');
-function parse(schema, body) {
-  const result = schema.safeParse(body);
-  if (!result.success) throw badRequest(result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join('; '));
-  return result.data;
-}
+const { validate: parse } = require('../utils/validators');
 function receiving(settings, now = new Date()) {
   if (!settings?.enabled || settings.paused) return false;
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: settings.timezone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map(p => [p.type, p.value]));

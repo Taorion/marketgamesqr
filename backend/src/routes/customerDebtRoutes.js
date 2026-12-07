@@ -1,11 +1,11 @@
 const express=require('express'),{z}=require('zod'),{badRequest}=require('../utils/http');
 const service=require('../services/customerDebtService'),router=express.Router(),uuid=z.string().uuid();
-const amount=z.string().regex(/^\d{1,10}(\.\d{1,2})?$/),positive=amount.refine(v=>Number(v)>0),revision=z.number().int().positive();
+const amount=z.string().regex(/^\d{1,10}(\.\d{1,2})?$/),positive=amount.refine(v=>Number(v)>0,'El importe debe ser mayor que cero.'),revision=z.number().int().positive();
 const charge=z.object({id:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),name:z.string().trim().min(1).max(120),category:z.enum(['INSURANCE','OTHER']),mode:z.enum(['FIXED','BALANCE_PERCENT','SPREAD','FINANCED']),amount:amount.default('0'),percent:z.number().min(0).max(100).default(0),months:z.number().int().min(1).max(600).default(1),on_payoff:z.enum(['DUE','WAIVE']).default('DUE')});
 const creditType=z.enum(Object.keys(require('../../../customer-web/debt-math').creditTypes));
 const simulation=z.object({principal:positive,credit_type:creditType.optional(),charges:z.array(charge).max(20).optional(),rate_percent:z.number().finite().min(0).max(1000),rate_type:z.enum(['EA','EM','NAMV']),months:z.number().int().min(1).max(600),installment:positive.nullable().optional(),monthly_fee:amount.default('0'),accrued_interest:amount.default('0'),prepayment_fee:amount.default('0'),lump_sum:amount.default('0'),extra_monthly:amount.default('0')});
 const fields={...simulation.shape,name:z.string().trim().min(2).max(120),lender:z.string().trim().max(160).default(''),as_of:z.string().date(),next_due:z.string().date(),projection_mode:z.enum(['AUTO','EXTERNAL']).default('AUTO'),note:z.string().trim().max(2000).default('')};
-const parse=(s,v)=>{const r=s.safeParse(v);if(!r.success)throw badRequest('Revisa los datos: '+r.error.issues.map(i=>i.path.join('.')+': '+i.message).join(' '));return r.data;};
+const { validate: parse } = require('../utils/validators');
 const handle=fn=>async(req,res,next)=>{try{res.set('Cache-Control','private, no-store').json(await fn(req));}catch(e){if(e.code==='DEBT_INPUT')return next(badRequest(e.message));next(e);}};
 router.get('/',handle(req=>service.list(req.customer)));
 router.post('/simulate',handle(req=>service.calculate(parse(simulation,req.body))));

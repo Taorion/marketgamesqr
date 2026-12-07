@@ -81,7 +81,7 @@ function resolveExpiration({ expires_mode, expires_at, expiration_days }) {
   }
   if (expires_mode === "CUSTOM_DATE") {
     if (!expires_at) {
-      throw badRequest("expires_at is required when expires_mode is CUSTOM_DATE.");
+      throw badRequest("Elegiste una fecha de vencimiento personalizada. Selecciona la fecha para continuar.");
     }
     return expires_at;
   }
@@ -94,7 +94,7 @@ function resolveExpiration({ expires_mode, expires_at, expiration_days }) {
     "30_DAYS": 30,
   }[expires_mode];
   if (!presetDays) {
-    throw badRequest("Invalid expiration configuration.");
+    throw badRequest("Selecciona una opción de vencimiento y completa la fecha o los días de vigencia que corresponden.");
   }
   return new Date(Date.now() + presetDays * 24 * 60 * 60 * 1000).toISOString();
 }
