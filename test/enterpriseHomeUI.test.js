@@ -11,7 +11,7 @@ test('four sections retain tools, brand, consents, resources and real entry poin
  for(const href of ['/pense-en-ti/','/paquetes/','/empresa/','/seller/','/qori-customer/','/academia-vendedores/','/cultivar-ventas/'])assert.ok(d.querySelector(`a[href="${href}"]`),href);
  for(const a of d.querySelectorAll('a[href^="#"]'))assert.ok(d.getElementById(a.getAttribute('href').slice(1)));
  for(const key of ['terms_accepted','privacy_accepted'])assert.equal(d.querySelector(`[name="${key}"]`).required,true);
- assert.match(d.querySelector('.qx-hero').textContent,/clientes, campañas, ventas y proveedores/);
+ assert.match(d.querySelector('.qx-hero').textContent,/clientes, productos, ventas y proveedores/);
 });
 test('all six tools support circular arrows, keyboard navigation and contextual detail',t=>{
  const w=fixture(t),d=w.document,tabs=[...d.querySelectorAll('[data-tool]')];assert.equal(tabs.length,6);
