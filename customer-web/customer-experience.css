@@ -1,0 +1,72 @@
+/* Scoped shell: each financial module retains its calculations and status colours. */
+.customer-experience {
+  --surface: #fff;
+  --line: #dce4ef;
+  --ink: #162b4b;
+  --muted: #596b82;
+  background: #f3f6fb;
+  color: var(--ink);
+  min-height: 100dvh;
+  font-variant-numeric: tabular-nums;
+}
+.customer-experience .workspace, .customer-experience #page { min-width: 0; }
+.customer-experience .sidebar { background: #fff; border-right: 1px solid var(--line); }
+.customer-experience .sidebar nav { gap: 8px; }
+.customer-experience .nav-link { border-radius: 12px; font-weight: 600; color: #53647d; min-height: 48px; }
+.customer-experience .nav-link.active { background: #eaf0ff; color: #174bb8; box-shadow: inset 3px 0 #174bb8; }
+.customer-experience .sidebar-foot { color: var(--muted); line-height: 1.7; }
+.customer-experience .sidebar-foot strong { display: block; color: var(--ink); margin-bottom: 8px; }
+.customer-experience .topbar { background: #fff; border-bottom: 1px solid var(--line); }
+.customer-experience .content { max-width: 1440px; margin-inline: auto; width: 100%; }
+.customer-experience .page-heading { margin-bottom: 24px; }
+.customer-experience .page-heading h1 { letter-spacing: -.035em; line-height: 1.15; }
+.customer-experience .page-heading p { color: var(--muted); line-height: 1.6; }
+.customer-experience .panel { border-color: var(--line); border-radius: 18px; box-shadow: 0 3px 12px #20385804; }
+.customer-experience .panel h2 { letter-spacing: -.02em; line-height: 1.3; }
+.customer-experience .eyebrow { letter-spacing: .08em; }
+.customer-experience :is(button,a,input,select,textarea):focus-visible,
+.bp-public :is(button,a,input,select,textarea):focus-visible { outline: 3px solid #4678d9; outline-offset: 3px; }
+.customer-experience :is(input,select,textarea) { border-color: #cbd6e5; }
+.customer-experience button:disabled { cursor: not-allowed; opacity: .6; }
+.customer-experience .money-fast-tools { gap: 8px; margin-bottom: 22px; }
+.customer-experience .money-fast-tools a { border-radius: 10px; min-height: 44px; }
+.customer-experience .book-balance { border-radius: 22px; box-shadow: 0 12px 32px #13376a14; }
+.customer-experience .book-balance strong { font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.customer-experience .daily-actions { gap: 14px; }
+.customer-experience .daily-actions button { border-radius: 16px; min-height: 96px; }
+.customer-experience .pocket-context { border-radius: 16px; }
+.customer-experience .book-stats .panel { box-shadow: none; }
+.customer-experience .book-movement, .customer-experience .book-due { padding-block: 16px; }
+.customer-experience .book-movement small { line-height: 1.6; }
+.customer-experience .money-action-grid button { border-radius: 14px; }
+.customer-experience .money-forecast { border-radius: 20px; }
+.customer-experience .book-business-access { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-left: 4px solid #174bb8; }
+.customer-experience .book-business-access h2 { margin: 6px 0 8px; }
+.customer-experience .book-business-access p { margin: 0; max-width: 650px; }
+.customer-experience .book-business-access .row { flex-shrink: 0; }
+@media (hover: hover) {
+  .customer-experience .nav-link:hover { background: #f0f4fb; color: #174bb8; }
+  .customer-experience .book-movement:hover { background: #f6f8fc; }
+}
+@media (max-width: 1100px) {
+  .customer-experience .book-business-access { align-items: flex-start; flex-direction: column; gap: 16px; }
+}
+@media (max-width: 760px) {
+  .customer-experience .sidebar { border-top: 1px solid var(--line); box-shadow: 0 -6px 24px #1836580a; padding: 8px 6px max(8px,env(safe-area-inset-bottom)); }
+  .customer-experience .sidebar nav { gap: 4px; }
+  .customer-experience .nav-link { min-height: 54px; font-size: 10px; line-height: 1.3; padding: 7px 2px; }
+  .customer-experience .nav-link.active { box-shadow: none; }
+  .customer-experience .content { padding: 24px 16px calc(105px + env(safe-area-inset-bottom)); }
+  .customer-experience .page-heading { flex-wrap: wrap; gap: 14px; }
+  .customer-experience .panel { padding: 20px; border-radius: 16px; }
+  .customer-experience .book-business-access .row { flex-wrap: wrap; }
+  .customer-experience .money-fast-tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .customer-experience .money-fast-tools a { padding: 10px; font-size: 12px; text-align: center; justify-content: center; }
+  .customer-experience .money-fast-tools a:first-child { grid-column: 1 / -1; }
+  .customer-experience .daily-actions { gap: 10px; }
+  .customer-experience .daily-actions button { padding: 16px 12px; }
+  .customer-experience :is(input,select,textarea) { font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .customer-experience .nav-link { transition: background .15s ease, color .15s ease; }
+}

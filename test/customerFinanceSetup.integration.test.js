@@ -10,9 +10,11 @@ test('financial setup is persistent, mandatory, tenant owned and idempotent',asy
  assert.equal((await query('select current_database() n')).rows[0].n,'qori_customer_qa');server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));base='http://127.0.0.1:'+server.address().port;
  await t.test('authentication and confirmed identity precede preparation; private routes cannot bypass it',async()=>{
   assert.equal((await api(null,'/finance-setup')).http,401);const incomplete=await account('PENDING',false);assert.equal((await api(incomplete,'/finance-setup')).http,403);
-  const a=await account();for(const p of ['/finance-books','/wallet/overview','/explore','/finance-home','/invitations']){const r=await api(a,p);assert.equal(r.http,403);assert.match(r.error.message,/Prepara tus finanzas/);}
+  const a=await account();for(const p of ['/finance-home','/dashboard','/entries/'+uuid()]){const r=await api(a,p);assert.equal(r.http,403);assert.match(r.error.message,/Prepara tus finanzas/);}
+  for(const p of ['/finance-books','/wallet/overview','/explore','/invitations','/portals'])assert.equal((await api(a,p)).http,200,p);
   assert.equal(ok(await api(a,'/me')).account.finance_setup_state,'PENDING');const s=ok(await api(a,'/finance-setup'));assert.equal(s.currency,'COP');assert.equal(s.pocket_name,'Personal');
-  const publicPage=await fetch(base+'/sellos/inscripcion.html?programa='+uuid(),{redirect:'manual',headers:{Authorization:'Bearer '+a.token}});assert.equal(publicPage.status,303);assert.match(publicPage.headers.get('location'),/^\/customer\/\?continue=/);
+  // A registered person can reach a benefit enrollment without setting a financial balance.
+  const publicPage=await fetch(base+'/sellos/inscripcion.html?programa='+uuid(),{redirect:'manual',headers:{Authorization:'Bearer '+a.token}});assert.equal(publicPage.status,200);
  });
  await t.test('invalid or unconfirmed inputs leave both completion and accounting unchanged',async()=>{
   const a=await account();for(const fields of [{balance:''},{balance:'1,000'},{balance:'1.234'},{balance:'100000000000'},{balance:null},{confirmed:false},{confirmed:undefined},{currency:'USD'},{expected_date:'2000-01-01'},{book_id:uuid()}])assert.equal((await api(a,'/finance-setup',{...payload('0'),...fields})).http,400,JSON.stringify(fields));

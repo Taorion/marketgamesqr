@@ -112,7 +112,7 @@ function summarize(movements, range, currency, budgets=[], dismissals=[]) {
   const flexible=paid.filter(r=>r.priority==='FLEXIBLE');
   if(flexible.length>=3) add('flexible','Revisa tus gastos flexibles',`${flexible.length} compras clasificadas por ti como flexibles. Puedes elegir cuáles reducir.`,{priority:'FLEXIBLE'});
   return {range,currency,total_minor:total,previous_minor:prior,change_minor:total-prior,change_percent:prior?Math.round((total-prior)/prior*100):null,
-    purchases:paid.length,average_minor:paid.length?Math.round(total/paid.length):0,income_minor:sum(current.filter(r=>r.kind==='INCOME')),
+    purchases:paid.length,average_minor:paid.length?Math.round(total/paid.length):0,income_minor:sum(current.filter(r=>r.kind==='INCOME')),payments_minor:sum(current.filter(r=>r.kind==='PAYMENT')),refund_payments_minor:sum(current.filter(r=>r.kind==='REFUND')),
     pending_minor:current.reduce((n,r)=>n+r.pending_minor,0),refunded_minor:current.reduce((n,r)=>n+r.refunded_minor,0),
     discount_minor:paid.reduce((n,r)=>n+(r.discount_minor||0),0),
     sources:['QORI','MANUAL'].map(source=>({source,count:paid.filter(r=>r.source===source).length,amount_minor:sum(paid.filter(r=>r.source===source))})),

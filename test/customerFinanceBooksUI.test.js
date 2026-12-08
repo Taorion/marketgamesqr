@@ -33,9 +33,28 @@ function setup(){
   return {ok:true,status:200,headers:{get:()=>null},json:async()=>url.endsWith('/me')?{account}:url.endsWith('/finance-books')?{books:[personal,cattle]}:url.endsWith('/finance-home')?summary(book):url.endsWith('/relationships')?{relationships:[]}:url.endsWith('/recurring')?{recurring:{id:'rule'}}:url.endsWith('/entries')?{entry:{id:'entry'}}:{cards:[],purchased_gifts:[],pending_invitations:0}};
  };
  w.QoriCookies={preferencesAllowed:()=>true};
- for(const file of ['session-guard.js','wallet-model.js','accounting.js','finance.js','payments.js','app.js'])load(w,'customer-web/'+file);
+ for(const file of ['session-guard.js','wallet-model.js','accounting.js','finance.js','payments.js','business-portals.js','app.js'])load(w,'customer-web/'+file);
  return {w,calls};
 }
+
+test('business portals are additive: returning to finances keeps the selected book and all original tools',async()=>{
+ const {w,calls}=setup();try{
+  await settle(()=>w.document.querySelector('#bookExpense'));
+  const select=w.document.querySelector('[name=activeBook]');select.value=cattle.id;select.dispatchEvent(new w.Event('change'));
+  await settle(()=>w.document.querySelector('.book-heading')?.textContent.includes('Ganado'));
+  const originalFetch=w.fetch;
+  w.fetch=async(url,o)=>url==='/api/customer/portals'?{ok:true,status:200,headers:{get:()=>null},json:async()=>({businesses:[]})}:originalFetch(url,o);
+  w.location.hash='businesses';await settle(()=>w.document.querySelector('.bp-view h1')?.textContent==='Mis negocios');
+  assert.equal(w.document.querySelector('.sidebar [aria-current]').getAttribute('href'),'#businesses');
+  assert.match(w.document.querySelector('.bp-view').textContent,/Suscribirte no genera un cobro recurrente/);
+  w.document.querySelector('.sidebar a[href="#home"]').click();await settle(()=>w.document.querySelector('#bookExpense'));
+  assert.equal(w.document.querySelector('[name=activeBook]').value,cattle.id);
+  for(const route of ['history','cash-boxes','cash-wallet','savings','calculator','finances','pockets','income','payments','debts','debt-simulator','dreams','groceries','planning'])assert.ok(w.document.querySelector('#page a[href="#'+route+'"]'),'Preserved financial route: '+route);
+  assert.ok(w.document.querySelector('#homeWealth'),'Preserved wealth module mount');
+  for(const id of ['dailyIncome','dailyExpense','bookExpense','bookIncome','bookObligation','bookEventual','bookTransfer','balanceEdit'])assert.ok(w.document.getElementById(id),'Preserved finance action: '+id);
+  assert.equal(calls.filter(c=>c.method!=='GET').length,0,'Navigation must not record financial movements');
+ }finally{w.close();}
+});
 test('default home is financial, unknown cash requires setup, book switching keeps expense and income forms scoped',async()=>{
  const {w,calls}=setup();try{
   await settle(()=>w.document.querySelector('#bookExpense'));

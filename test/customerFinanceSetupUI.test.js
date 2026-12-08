@@ -20,11 +20,11 @@ function setup({state='PENDING',failRead=false,failSave=false,benefit=false}={})
  const submit=id=>{const form=w.document.getElementById(id);form.dispatchEvent(new w.SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:form.querySelector('[type=submit]')}));};
  return {w,calls,submit,returns:()=>returns};
 }
-test('first login gates every route and requires a deliberate balance and confirmation',async()=>{
+test('first login gates financial routes and requires a deliberate balance and confirmation',async()=>{
  const x=setup(),{w,calls,submit}=x;try{
   await wait(()=>w.document.querySelector('#financeSetupAmount'));assert.equal(w.document.querySelector('.sidebar,#page'),null);assert.equal(x.returns(),0);assert.ok(calls.every(c=>['/api/customer/me','/api/customer/finance-setup'].includes(c.url)));
   assert.equal(w.document.querySelector('[name=balance]').value,'');submit('financeSetupAmount');assert.equal(w.document.querySelector('#financeSetupConfirm').hidden,true);
-  w.location.hash='wallet';await new Promise(r=>setTimeout(r,30));assert.ok(w.document.querySelector('#financeSetupAmount'));assert.equal(w.document.querySelector('.sidebar'),null);
+  w.location.hash='history';await new Promise(r=>setTimeout(r,30));assert.ok(w.document.querySelector('#financeSetupAmount'));assert.equal(w.document.querySelector('.sidebar'),null);
   w.document.querySelector('[name=balance]').value='-50000';assert.equal(w.document.querySelector('[name=balance]').hasAttribute('min'),false);submit('financeSetupAmount');
   assert.equal(w.document.querySelector('#financeSetupAmount').hidden,true);assert.equal(w.document.querySelector('#financeSetupConfirm').hidden,false);assert.match(w.document.querySelector('#setupAmount').textContent,/-/);
   submit('financeSetupConfirm');assert.equal(calls.some(c=>c.body),false);w.document.querySelector('#editInitialBalance').click();assert.equal(w.document.querySelector('[name=balance]').value,'-50000');

@@ -19,7 +19,7 @@ async function planning(account) {
 }
 const saleSql = `select s.*,b.name business_name,r.id relationship_id,n.category,n.priority,n.is_ant_expense,n.expense_pattern,n.note personal_note,n.reported_at,
   exists(select 1 from customer_sale_captures capture where capture.sale_id=s.id and capture.customer_id=$1) automatically_recorded,
-  coalesce((select sum(a.amount) from customer_sale_adjustments a where a.sale_id=s.id),0) refunded
+  coalesce((select sum(a.amount) from customer_sale_adjustments a where a.sale_id=s.id and not a.increase),0) refunded
   from business_sales s left join customer_relationships r on r.business_id=s.business_id and r.customer_id=$1
     and r.document_key=regexp_replace(lower(s.customer_document_id),'[^a-z0-9]','','g')
     and r.state='ACCEPTED' and (r.include_history or s.created_at>=r.accepted_at)
@@ -34,7 +34,7 @@ async function movements(account,from,to,db={query}) {
   const saleValues=[account.id,account.timezone,from,to],saleFilter=books.allocationScope(account,'SALE','s',saleValues);
   const manualValues=[account.id,account.timezone,from,to],manualFilter=books.scope(account,'e',manualValues);
   const giftValues=[account.id,account.timezone,from,to],giftFilter=books.allocationScope(account,'GIFT','o',giftValues);
-  const sales=await db.query(`${saleSql} and (coalesce(s.paid_at,s.created_at) at time zone $2)::date between $3::date and $4::date${saleFilter}`,saleValues);
+  const sales=await db.query(`${saleSql} and ((coalesce(s.paid_at,s.created_at) at time zone $2)::date between $3::date and $4::date or exists(select 1 from business_sale_payments bp where bp.sale_id=s.id and (bp.occurred_at at time zone $2)::date between $3::date and $4::date) or (exists(select 1 from business_sale_settlements bs where bs.sale_id=s.id) and (s.created_at at time zone $2)::date between $3::date and $4::date))${saleFilter}`,saleValues);
   const manual=await db.query(`select e.*,
     coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'filename',r.filename,'mime_type',r.mime_type)) from customer_receipts r where r.entry_id=e.id and r.customer_id=$1),'[]') receipts
     from customer_entries e where e.customer_id=$1 and e.deleted_at is null
@@ -42,7 +42,7 @@ async function movements(account,from,to,db={query}) {
     and (e.linked_sale_id is null or not exists(${saleSql} and s.id=e.linked_sale_id))${manualFilter}`,manualValues);
   const gifts=await db.query(`select o.*,b.name business_name from customer_gift_orders o join businesses b on b.id=o.business_id
     where o.buyer_id=$1 and o.state='ISSUED' and (o.paid_at at time zone $2)::date between $3::date and $4::date${giftFilter}`,giftValues);
-  return [...sales.rows.map(r=>finance.salesMovement(r,account.timezone)),...manual.rows.map(r=>finance.manualMovement(r,account.timezone)),...gifts.rows.map(r=>finance.giftPurchaseMovement(r,account.timezone))];
+  return [...await require('./customerCommerceService').financialMovements(account,sales.rows,from,to,db),...manual.rows.map(r=>finance.manualMovement(r,account.timezone)),...gifts.rows.map(r=>finance.giftPurchaseMovement(r,account.timezone))];
 }
 async function groceryCatalogSales(account,ids,db={query}){
  if(!ids.length)return [];
@@ -63,10 +63,10 @@ async function dashboard(account,options) {
 }
 async function pendingSales(account,db={query}) {
   const values=[account.id],filter=books.allocationScope(account,'SALE','s',values);
-  return (await db.query('select currency,sum(sale_amount)::text amount from ('+saleSql+" and s.sale_status='PENDING'"+filter+') pending group by currency',values)).rows;
+  return (await db.query('select currency,sum(greatest(sale_amount-coalesce((select sum(amount) from business_sale_payments p where p.sale_id=pending.id),0),0))::text amount from ('+saleSql+" and s.sale_status='PENDING'"+filter+') pending group by currency',values)).rows;
 }
 async function pendingSalesDetails(account,db={query}) {
-  return (await db.query('select id,currency,sale_amount from ('+saleSql+" and s.sale_status='PENDING') p",[account.id])).rows;
+  return (await db.query('select id,currency,greatest(sale_amount-coalesce((select sum(amount) from business_sale_payments bp where bp.sale_id=p.id),0),0)::text sale_amount from ('+saleSql+" and s.sale_status='PENDING') p",[account.id])).rows;
 }
 async function relationships(customerId) {
   return {relationships:(await query(`select r.id,r.state,r.include_history,r.accepted_at,r.expires_at,r.created_at,b.id business_id,b.name,
@@ -171,7 +171,9 @@ async function exportData(account) {
   const tables=['customer_cash_boxes','customer_cash_allocations','customer_cash_transfers','customer_cash_events','customer_sale_captures','customer_benefit_notifications','customer_recovered_benefits','customer_benefit_recovery_runs','customer_dream_plans','customer_goal_events','customer_wealth_items','customer_wealth_events','customer_grocery_lists','customer_debts','customer_debt_payments','customer_debt_events','customer_debt_scenarios','customer_finance_books','customer_finance_allocations','customer_finance_transfers','customer_purchase_plans','customer_payment_items','customer_payment_changes','customer_finance_connections','customer_sale_deliveries','customer_entries','customer_sale_notes','customer_relationships','customer_budgets','customer_goals','customer_recurring','customer_favorites','customer_place_requests','customer_invitations','customer_business_blocks','customer_saved_publications','customer_program_requests','customer_publication_events','customer_activation_participations'];
   const output={account:{...account,session_id:undefined},purchases:(await query(saleSql,[account.id])).rows.map(r=>finance.salesMovement(r,account.timezone))};
   for(const table of tables) output[table]=(await query(`select * from ${table} where customer_id=$1`,[account.id])).rows;
-  output.receipts=(await query("select id,entry_id,filename,mime_type,encode(bytes,'base64') base64 from customer_receipts where customer_id=$1",[account.id])).rows;
+  for(const table of ['customer_portal_memberships','customer_payment_pockets','customer_receipt_requests','customer_order_claims'])output[table]=(await query(`select * from ${table} where customer_id=$1`,[account.id])).rows;
+  output.commercial_payments=(await query('select p.id,p.sale_id,p.amount,p.currency,p.payment_method,p.reference,p.reason,p.occurred_at from business_sale_payments p where p.sale_id in(select id from ('+saleSql+') authorized)',[account.id])).rows;
+  output.receipts=(await query("select id,entry_id,sale_id,business_id,visibility,provenance,created_at,filename,mime_type,encode(bytes,'base64') base64 from customer_receipts where customer_id=$1",[account.id])).rows;
   output.courtesy_lots=(await query('select * from customer_courtesy_lots where owner_customer_id=$1',[account.id])).rows;
   output.product_gift_orders=(await query("select * from customer_product_gift_orders where buyer_id=$1 or recipient_id=$1",[account.id])).rows;
   output.giftcards=await require('./customerWalletService').giftWallet(account);
@@ -182,4 +184,4 @@ async function exportData(account) {
     output.play=await require('../play/privacy').exportCustomer(account);
   return output;
 }
-module.exports={groceryCatalogSales,assertNotDebtEntry,assertNotPaymentEntry,dashboard,planning,movements,pendingSales,pendingSalesDetails,ownSale,relationships,proposeRelationship,decideRelationship,saveEntry,mergeEntry,wallet,ownCard,identification,exportData,normalizeDocument};
+module.exports={saleSql,groceryCatalogSales,assertNotDebtEntry,assertNotPaymentEntry,dashboard,planning,movements,pendingSales,pendingSalesDetails,ownSale,relationships,proposeRelationship,decideRelationship,saveEntry,mergeEntry,wallet,ownCard,identification,exportData,normalizeDocument};

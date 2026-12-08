@@ -67,7 +67,7 @@ router.get('/auth/web/oauth/:provider/callback',async(req,res)=>{
   try{res.redirect(303,await oauth.callback(req,res,req.params.provider));}
   catch{oauth.clear(res);res.redirect(303,'/customer/?auth_error=oauth#login');}
 });
-// Every Customer feature, including discovery, requires a verified session.
+// Existing Customer features keep their registration and finance requirements.
 router.use(auth.customerRequired);
 router.use('/points-catalogs',require('./affiliateCatalogRoutes').customerRouter);
 router.get('/finance-setup',handle(req=>require('../services/customerFinanceSetupService').status(req.customer)));
@@ -156,7 +156,7 @@ router.get('/identification',handle(req=>svc.identification(req.customer)));
 const period=z.object({period:z.enum(['day','week','month','year','custom']).default('month'),anchor:z.string().date().optional(),from:z.string().date().optional(),to:z.string().date().optional(),currency:currency.optional()});
 router.get('/movements',handle(req=>require('../services/customerMovementHistoryService').list(req.customer,parse(z.object({
  from:z.string().date().optional(),to:z.string().date().optional(),currency:currency.default('COP'),search:text(160).default(''),
- category:category.optional(),source:z.enum(['QORI','MANUAL']).optional(),kind:z.enum(['INCOME','EXPENSE']).optional(),status:z.enum(['PAID','PENDING','VOIDED']).optional(),
+ category:category.optional(),source:z.enum(['QORI','MANUAL']).optional(),kind:z.enum(['INCOME','EXPENSE','PAYMENT','REFUND']).optional(),status:z.enum(['PAID','PENDING','VOIDED']).optional(),
  priority:z.enum(['UNSET','ESSENTIAL','FLEXIBLE']).optional(),expense_pattern:z.enum(['UNSET','RECURRING','EVENTUAL']).optional(),payment_method:text(80).optional(),
  min_amount:z.string().regex(/^\d{1,10}(\.\d{1,2})?$/).optional(),max_amount:z.string().regex(/^\d{1,10}(\.\d{1,2})?$/).optional(),
  sort:z.enum(['date_desc','date_asc','name_asc','name_desc','amount_asc','amount_desc']).default('date_desc'),offset:z.coerce.number().int().min(0).max(1000000).default(0),limit:z.coerce.number().int().min(1).max(200).default(50)
@@ -220,11 +220,9 @@ router.get('/entries/:id/matches',handle(async req=>{
 }));
 router.post('/entries/:id/link',handle(req=>svc.mergeEntry(req.customer.id,parse(uuid,req.params.id),parse(z.object({sale_id:uuid,confirmed:z.literal(true)}),req.body).sale_id)));
 router.post('/entries/:id/receipts',handle(async req=>{
-  const id=parse(uuid,req.params.id),d=parse(z.object({filename:text(120).min(1),mime_type:z.enum(['image/jpeg','image/png','application/pdf']),base64:z.string().max(7000000).regex(/^[A-Za-z0-9+/]*={0,2}$/)}),req.body);
+  const id=parse(uuid,req.params.id),d=parse(z.object({filename:text(120).min(1),mime_type:z.enum(['image/jpeg','image/png','image/webp','application/pdf']),base64:z.string().max(7000000).regex(/^[A-Za-z0-9+/]*={0,2}$/)}),req.body);
   const owner=await query('select 1 from customer_entries where id=$1 and customer_id=$2 and deleted_at is null',[id,req.customer.id]);if(!owner.rowCount)throw notFound();
-  const bytes=Buffer.from(d.base64,'base64');
-  const valid=d.mime_type==='application/pdf'?bytes.subarray(0,5).toString()==='%PDF-':d.mime_type==='image/png'?bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
-  if(!valid||bytes.length>5242880)throw badRequest('Adjunta un JPG, PNG o PDF válido de hasta 5 MB.');
+  const {bytes}=await require('../services/customerReceiptService').validateFile(d);
   const result=await withTransaction(async db=>{
     const locked=await db.query('select id from customer_entries where id=$1 and customer_id=$2 and deleted_at is null for update',[id,req.customer.id]);
     if(!locked.rowCount)throw notFound();
@@ -237,10 +235,10 @@ router.post('/entries/:id/receipts',handle(async req=>{
   });return {receipt:result};
 }));
 router.get('/receipts/:id',handle(async req=>{
-  const row=(await query("select id,filename,mime_type,encode(bytes,'base64') base64 from customer_receipts where id=$1 and customer_id=$2",[parse(uuid,req.params.id),req.customer.id])).rows[0];
+  const row=(await query("select id,filename,mime_type,encode(bytes,'base64') base64 from customer_receipts where id=$1 and customer_id=$2 and visibility='PERSONAL'",[parse(uuid,req.params.id),req.customer.id])).rows[0];
   if(!row)throw notFound();return {receipt:row};
 }));
-router.delete('/receipts/:id',handle(async req=>{await query('delete from customer_receipts where id=$1 and customer_id=$2',[parse(uuid,req.params.id),req.customer.id]);return {ok:true};}));
+router.delete('/receipts/:id',handle(async req=>{await query("delete from customer_receipts where id=$1 and customer_id=$2 and visibility='PERSONAL'",[parse(uuid,req.params.id),req.customer.id]);return {ok:true};}));
 router.get('/planning',handle(req=>svc.planning(req.customer)));
 router.post('/budgets',handle(async req=>{
   const d=parse(z.object({category:z.enum(['ALL',...finance.CATEGORIES]),period:z.enum(['week','month']),currency,amount:money,threshold:z.number().int().min(1).max(100).default(80)}),req.body);

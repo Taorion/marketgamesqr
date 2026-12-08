@@ -22,7 +22,7 @@ async function complete(account,data){
   // The declared amount is money available now, including any purchases imported today.
   const rows=await require('./customerService').movements(scoped,day,day,db);
   const transfers=(await db.query('select * from customer_finance_transfers where customer_id=$1 and (from_book_id=$2 or to_book_id=$2) and occurred_on=$3 and voided_at is null',[current.id,book.id,day])).rows;
-  const net=rows.filter(r=>r.status==='PAID'&&r.currency===book.currency).reduce((n,r)=>n+r.amount_minor*(r.kind==='INCOME'?1:-1),0)+transfers.reduce((n,t)=>n+finance.minor(t.amount)*(t.to_book_id===book.id?1:-1),0);
+  const net=rows.filter(r=>r.status==='PAID'&&r.currency===book.currency).reduce((n,r)=>n+(r.cash_amount_minor??r.amount_minor)*((r.cash_kind||r.kind)==='INCOME'?1:-1),0)+transfers.reduce((n,t)=>n+finance.minor(t.amount)*(t.to_book_id===book.id?1:-1),0);
   const declared=finance.minor(data.balance),opening=declared-net;
   if(!Number.isSafeInteger(opening)||Math.abs(opening)>99999999999999)throw badRequest('El saldo calculado supera el rango permitido.');
   const updated=(await db.query('update customer_finance_books set opening_amount=$3,opening_date=$4,revision=revision+1,updated_at=now() where customer_id=$1 and id=$2 returning *,opening_date::text opening_date',[current.id,book.id,(opening/100).toFixed(2),day])).rows[0];

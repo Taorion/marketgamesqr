@@ -252,6 +252,9 @@ app.get(['/customer','/customer/','/customer/index.html'],(req,res,next)=>{
  if(target)return res.set({'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}).redirect(303,target);
  next();
 });
+app.use('/api/public/customer-portals',require('./routes/customerPortalRoutes').publicRouter);
+app.use('/api/customer/portals',require('./routes/customerPortalRoutes').router);
+app.use('/api/business/customer-portal',require('./routes/customerPortalRoutes').businessRouter);
 app.use("/api/customer", require("./routes/customerRoutes").router);
 app.use("/api/seller/demonstrations", require("./routes/demonstrationRoutes").staffRouter);
 app.use("/api/seller", require("./routes/qoriSellerRoutes"));

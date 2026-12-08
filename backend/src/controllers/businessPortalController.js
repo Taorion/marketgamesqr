@@ -288,6 +288,8 @@ const acquisitionSourceOptions = [
 ];
 
 const customerAcquisitionSaleSchema = z.object({
+  initial_paid: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/).optional(),
+  payment_parts: z.array(z.object({amount:z.string().regex(/^\d{1,10}(\.\d{1,2})?$/),method:z.string().trim().min(1).max(80)})).max(10).optional(),
   campaign_id: z.string().uuid().optional().nullable(),
   branch_id: z.string().uuid().optional().nullable(),
   seller_user_id: z.string().uuid().optional().nullable(),
@@ -2909,6 +2911,10 @@ async function createCustomerAcquisitionSale(req, res, next) {
         [businessId, idempotencyKey]
       );
       if (duplicateSale.rowCount) {
+        if(body.initial_paid!==undefined){
+          const prior=duplicateSale.rows[0],f=require('../services/customerFinance');
+          if(f.minor(prior.metadata?.portal_original_amount||prior.sale_amount)!==f.minor(body.sale_amount)||prior.currency!==body.currency||f.minor(prior.metadata?.portal_initial_paid||0)!==f.minor(body.initial_paid)||String(prior.product_name||'')!==String(body.product_name||'')||String(prior.customer_document_id||'').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()!==String(body.customer_document_id||'').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()||JSON.stringify(prior.metadata?.portal_payment_parts||[])!==JSON.stringify(body.payment_parts||[]))throw badRequest('Esta solicitud de venta ya se utilizó con otros datos.');
+        }
         return {
           sale: duplicateSale.rows[0],
           duplicate: true,
@@ -3022,6 +3028,7 @@ async function createCustomerAcquisitionSale(req, res, next) {
           seller_code_snapshot: attributedSeller.seller_code || null,
         } : null,
         recorded_by_user_id: req.user.id,
+        ...(body.initial_paid!==undefined?{commercial_account:true}:{}),
         ...(affiliatePointRules ? affiliatePointRuleMetadata(affiliatePointRules) : {}),
       };
 
@@ -3031,8 +3038,8 @@ async function createCustomerAcquisitionSale(req, res, next) {
            product_name, sale_amount, currency, payment_method, seller_user_id, branch_id, acquisition_source,
            acquisition_channel, acquisition_channel_id, acquisition_channel_name_snapshot,
            acquisition_channel_slug_snapshot, acquisition_channel_source, referred_affiliate_id,
-           referral_points_awarded, notes, idempotency_key, metadata)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+           referral_points_awarded, notes, idempotency_key, metadata, sale_status)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
          returning *`,
         [
           businessId,
@@ -3058,6 +3065,7 @@ async function createCustomerAcquisitionSale(req, res, next) {
           body.notes || null,
           idempotencyKey,
           saleMetadata,
+          body.initial_paid!==undefined&&Number(body.initial_paid)<body.sale_amount?'PENDING':'PAID',
         ]
       );
 
@@ -3125,8 +3133,11 @@ async function createCustomerAcquisitionSale(req, res, next) {
         referredAffiliate = updatedAffiliate.rows[0];
       }
 
+      if(body.initial_paid!==undefined)await client.query("update business_sales set metadata=metadata||$2::jsonb where id=$1",[saleResult.rows[0].id,JSON.stringify({portal_original_amount:String(body.sale_amount),portal_initial_paid:body.initial_paid,portal_payment_parts:body.payment_parts||[]})]);
+      await require('../services/customerCommerceService').initialize(client,saleResult.rows[0],req.user,body.initial_paid,body.payment_parts);
+      const finalSale=(await client.query('select * from business_sales where id=$1',[saleResult.rows[0].id])).rows[0];
       return {
-        sale: saleResult.rows[0],
+        sale: finalSale,
         duplicate: false,
         customer: { id: customerContact.id, name: customerContact.name, created: customerLink.created },
         conversion: {
@@ -7599,6 +7610,7 @@ async function voidAttributedSale(req, res, next) {
           original_currency: sale.currency,
         },
       }, client);
+      await require('../services/customerCommerceService').syncPoints(client,sale.id,req.user.id);
       return { sale: updated.rows[0], duplicate: false };
     });
     res.json({ ok: true, sale: result.sale, voided: true, duplicate: result.duplicate });

@@ -4,7 +4,7 @@ const minor=finance.minor,safe=n=>{if(!Number.isSafeInteger(n))throw badRequest(
 const sum=(rows,fn)=>rows.reduce((s,r)=>safe(s+fn(r)),0);
 function cashflow(book,rows,transfers,day){
  const start=day.slice(0,7)+'-01',known=book.opening_amount!=null&&!!book.opening_date,from=known&&book.opening_date>start?book.opening_date:start;
- const paid=rows.filter(r=>r.status==='PAID'&&r.currency===book.currency&&r.date<=day);
+ const paid=rows.filter(r=>r.status==='PAID'&&r.currency===book.currency&&r.date<=day).map(r=>({...r,amount_minor:r.cash_amount_minor??r.amount_minor,kind:r.cash_kind||r.kind}));
  const moves=transfers.filter(t=>!t.voided_at&&t.occurred_on<=day&&(t.from_book_id===book.id||t.to_book_id===book.id));
  const direction=t=>minor(t.amount)*(t.to_book_id===book.id?1:-1),net=r=>r.amount_minor*(r.kind==='INCOME'?1:-1);
  const balance=known?safe(minor(book.opening_amount)+sum(paid.filter(r=>r.date>=book.opening_date),net)+sum(moves.filter(t=>t.occurred_on>=book.opening_date),direction)):null;

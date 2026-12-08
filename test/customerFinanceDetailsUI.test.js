@@ -43,9 +43,10 @@ test('application opens a saved grocery list with the selected accounting book',
  const {w,ctx,page}=setup();try{
   w.document.body.innerHTML='<div id="app"></div><p id="announcement"></p>';w.history.replaceState(null,'','#groceries/list');w.setInterval=()=>0;
   let rendered;w.QoriAccounting={selector:()=>{}};w.QoriGroceries={render:(_p,c,r)=>{rendered={c,r};}};
-  w.fetch=async url=>({ok:true,status:200,json:async()=>url.endsWith('/me')?{account:{id:'a',full_name:'Buyer',currency:'COP'}}:url.endsWith('/finance-books')?{books:[{...ctx.book,is_default:true}]}:{cards:[],relationships:[]}});
+  w.fetch=async url=>({ok:true,status:200,headers:{get:()=>null},json:async()=>url.endsWith('/me')?{account:{id:'a',full_name:'Buyer',declared_document_key:'qa-verified',finance_setup_state:'LEGACY',currency:'COP'}}:url.endsWith('/finance-books')?{books:[{...ctx.book,is_default:true}]}:{cards:[],relationships:[]}});
+  w.eval(fs.readFileSync(path.join(__dirname,'../customer-web/session-guard.js'),'utf8'));
   w.eval(fs.readFileSync(path.join(__dirname,'../customer-web/app.js'),'utf8'));await settle(()=>rendered);assert.equal(rendered.r,'groceries/list');assert.equal(rendered.c.book.id,'book');
-  const active=w.document.querySelector('.sidebar [aria-current=page]');assert.equal(active.getAttribute('href'),'#groceries');assert.equal(active.textContent,'Mercado y hogar');
+  const active=w.document.querySelector('.sidebar [aria-current=page]');assert.equal(active.getAttribute('href'),'#home');assert.match(active.textContent,/Mis finanzas/);
  }finally{w.close();}
 });
 
@@ -57,7 +58,7 @@ test('quick capture starts without errors, accepts household needs and saves unf
   quick.value='Bolsas de basura';quick.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
   assert.equal(page.querySelectorAll('.grocery-item').length,1);assert.equal(quick.value,'');assert.equal(calls.length,0);
   assert.match(page.querySelector('#groceryLive').textContent,/Precio por definir/);
-  assert.match(page.querySelector('#grocerySaveState').textContent,/sin guardar/i);
+  assert.match(page.querySelector('#grocerySaveState').textContent,/sin guardar|no se guardó/i);
   quick.value='Jabón';
   f.dispatchEvent(new w.SubmitEvent('submit',{cancelable:true,submitter:f.querySelector('[value=save]')}));
   await settle(()=>calls.some(c=>c.body));
@@ -72,7 +73,7 @@ test('save retry preserves item identities and typed quick capture without creat
   w.QoriGroceries.editor(page,ctx);const f=page.querySelector('form');page.querySelector('#groceryQuick').value='Papel higiénico';
   const submit=()=>f.dispatchEvent(new w.SubmitEvent('submit',{cancelable:true,submitter:f.querySelector('[value=save]')}));
   submit();await settle(()=>page.querySelector('#groceryError').textContent==='Sin conexión');
-  assert.equal(page.querySelectorAll('.grocery-item').length,1);assert.match(page.querySelector('#grocerySaveState').textContent,/sin guardar/i);
+  assert.equal(page.querySelectorAll('.grocery-item').length,1);assert.match(page.querySelector('#grocerySaveState').textContent,/sin guardar|no se guardó/i);
   submit();await settle(()=>sent.length===2);assert.equal(sent[0].b.request_id,sent[1].b.request_id);
   assert.equal(sent[0].b.items[0].id,sent[1].b.items[0].id);assert.equal(sent[1].b.items.length,1);
  }finally{w.close();}
@@ -108,7 +109,7 @@ test('live auto save serializes edits made during a pending request',async()=>{
  const {w,ctx,page}=setup();try{
   let release;const sent=[];ctx.request=async(url,body)=>{sent.push(body);if(sent.length===1)await new Promise(r=>release=r);return {list:{...body,id:'live',revision:sent.length,currency:'COP'}};};
   w.QoriGroceries.editor(page,ctx);page.querySelector('#groceryQuick').value='Pan';page.querySelector('#groceryAdd').click();page.querySelector('#groceryMode').click();await settle(()=>release);
-  const r=page.querySelector('.grocery-item');r.querySelector('[data-k=in_cart]').click();r.querySelector('[data-k=actual_price]').value='7';r.querySelector('[data-k=actual_price]').dispatchEvent(new w.Event('input',{bubbles:true}));release();await settle(()=>sent.length===2);await settle(()=>/Lista guardada/.test(page.querySelector('#grocerySaveState').textContent));
+  const r=page.querySelector('.grocery-item');r.querySelector('[data-k=in_cart]').click();r.querySelector('[data-k=actual_price]').value='7';r.querySelector('[data-k=actual_price]').dispatchEvent(new w.Event('input',{bubbles:true}));release();await settle(()=>sent.length===2);await settle(()=>/Lista guardada|Último guardado/.test(page.querySelector('#grocerySaveState').textContent));
   assert.equal(sent[1].revision,1);assert.equal(sent[1].items[0].actual_price,'7');assert.ok(sent[1].items[0].in_cart);
  }finally{w.close();}
 });

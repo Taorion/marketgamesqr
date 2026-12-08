@@ -16,7 +16,7 @@ async function configure(db,account,businessId,data,{initial=false,includeHistor
    join customer_relationships r on r.customer_id=$1 and r.business_id=s.business_id and r.state='ACCEPTED'
     and r.document_key=regexp_replace(lower(s.customer_document_id),'[^a-z0-9]','','g') and (r.include_history or s.created_at>=r.accepted_at)
    left join customer_finance_allocations fa on fa.customer_id=$1 and fa.kind='SALE' and fa.source_id=s.id
-   where s.business_id=$2 and s.sale_status in ('PAID','VOIDED')
+   where s.business_id=$2 and (s.sale_status in ('PAID','VOIDED') or exists(select 1 from business_sale_settlements bs where bs.sale_id=s.id))
    and not exists(select 1 from customer_sale_deliveries d where d.sale_id=s.id and d.customer_id<>$1)
    and not exists(select 1 from customer_product_gift_orders g where g.sale_id=s.id and g.buyer_id is distinct from $1::uuid)
    on conflict(sale_id) do nothing`,[account.id,businessId,initial?target.id:oldBook]);

@@ -58,7 +58,8 @@ test('main application routes reach debts and simulator while retaining book con
  const w=new JSDOM('<div id="app"></div><p id="announcement"></p>',{url:'http://localhost/customer/#debt-simulator',runScripts:'outside-only'}).window;try{
   w.setInterval=()=>0;w.HTMLDialogElement.prototype.showModal=function(){};
   const rendered=[];w.QoriAccounting={selector:()=>{}};w.QoriDebts={render:(_page,ctx,route)=>rendered.push({ctx,route})};
-  w.fetch=async url=>({ok:true,status:200,json:async()=>url.endsWith('/me')?{account:{id:'a',full_name:'Buyer',currency:'COP'}}:url.endsWith('/finance-books')?{books:[{id:'book',currency:'COP',name:'Personal',is_default:true}]}:{cards:[],relationships:[]}});
+  w.fetch=async url=>({ok:true,status:200,headers:{get:()=>null},json:async()=>url.endsWith('/me')?{account:{id:'a',full_name:'Buyer',declared_document_key:'qa-verified',finance_setup_state:'LEGACY',currency:'COP'}}:url.endsWith('/finance-books')?{books:[{id:'book',currency:'COP',name:'Personal',is_default:true}]}:{cards:[],relationships:[]}});
+  w.eval(fs.readFileSync(path.join(__dirname,'../customer-web/session-guard.js'),'utf8'));
   w.eval(fs.readFileSync(path.join(__dirname,'../customer-web/app.js'),'utf8'));
   await settle(()=>rendered.length);assert.equal(rendered[0].route,'debt-simulator');assert.equal(rendered[0].ctx.book.id,'book');assert.match(w.document.querySelector('nav').textContent,/Mis finanzas/);
  }finally{w.close();}

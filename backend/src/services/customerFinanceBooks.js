@@ -117,6 +117,7 @@ async function reassign(account,data){
    await db.query("insert into customer_finance_allocations(customer_id,kind,source_id,book_id) values($1,'GIFT',$2,$3) on conflict(customer_id,kind,source_id) do update set book_id=excluded.book_id",[account.id,data.id,target.id]);
   }
   await db.query("delete from customer_cash_allocations c using customer_entries e where c.customer_id=$1 and c.kind='ENTRY' and e.customer_id=c.customer_id and e.id=c.source_id and e.book_id<>c.book_id",[account.id]);
+  if(data.kind==='SALE')await db.query('delete from customer_payment_pockets where customer_id=$1 and payment_id in(select id from business_sale_payments where sale_id=$2)',[account.id,data.id]);
   if(['SALE','GIFT'].includes(data.kind))await db.query('delete from customer_cash_allocations where customer_id=$1 and kind=$2 and source_id=$3 and book_id<>$4',[account.id,data.kind,data.id,target.id]);
   return {ok:true};
  });
@@ -136,18 +137,21 @@ async function home(account){
    join customer_finance_books f on f.id=t.from_book_id join customer_finance_books b on b.id=t.to_book_id
    where t.customer_id=$1 and (t.from_book_id=$2 or t.to_book_id=$2) and t.occurred_on<=$3 order by t.occurred_on desc,t.created_at desc`,[account.id,book.id,day])).rows;
   const netTransfers=sum(transfers.filter(t=>!t.voided_at&&book.opening_date&&t.occurred_on>=book.opening_date),t=>finance.minor(t.amount)*(t.to_book_id===book.id?1:-1));
-  const balance=book.opening_amount==null?null:safe(finance.minor(book.opening_amount)+sum(since,r=>r.amount_minor*(r.kind==='INCOME'?1:-1))+netTransfers);
+  const balance=book.opening_amount==null?null:safe(finance.minor(book.opening_amount)+sum(since,r=>(r.cash_amount_minor??r.amount_minor)*((r.cash_kind||r.kind)==='INCOME'?1:-1))+netTransfers);
   const pending=payments.items.filter(i=>i.status==='PENDING'),amount=i=>finance.minor(i.billed_amount??i.estimated_amount);
   const obligations=sum(pending.filter(i=>i.kind==='EXPENSE'),amount),essential=sum(pending.filter(i=>i.kind==='EXPENSE'&&i.priority==='ESSENTIAL'),amount),expected=sum(pending.filter(i=>i.kind==='INCOME'),amount);
   const grocery=await require('./customerGroceryService').summary(account,end,db);
   const planned=grocery.estimated_minor+sum(plans.plans.filter(p=>p.status==='PLANNED'&&p.currency===book.currency&&(!p.target_date||p.target_date<=end)),p=>p.estimated_minor);
-  const spent=sum(month.filter(r=>r.kind==='EXPENSE'),r=>r.amount_minor),income=sum(month.filter(r=>r.kind==='INCOME'),r=>r.amount_minor);
+  // Consumption and cash are distinct: credit contributes consumption now; payments affect cash once.
+  const consumption=sum(month.filter(r=>r.kind==='EXPENSE'),r=>r.amount_minor);
+  const spent=sum(month.filter(r=>(r.cash_kind||r.kind)==='EXPENSE'),r=>r.cash_amount_minor??r.amount_minor);
+  const refunds=sum(month.filter(r=>r.kind==='REFUND'),r=>r.amount_minor),income=sum(month.filter(r=>r.kind==='INCOME'),r=>r.amount_minor);
   const cashflow=require('./customerWealthService').cashflow(book,paid,transfers,day);
   const monthlyIncome=payments.rules.filter(r=>r.active&&r.kind==='INCOME'&&r.frequency==='month'&&r.currency===book.currency&&(r.anchor_date||r.next_date)<=end);
   const income_plan={monthly_sources:monthlyIncome.length,monthly_minor:sum(monthlyIncome,r=>finance.minor(r.amount))};
-  return {income_plan,cashflow,book,today:day,from:start,to:end,currency:book.currency,balance_minor:balance,income_minor:income,spent_minor:spent,
+  return {income_plan,cashflow,book,today:day,from:start,to:end,currency:book.currency,balance_minor:balance,income_minor:income,spent_minor:spent,consumption_minor:consumption,refund_payments_minor:refunds,
    pending_minor:obligations,essential_minor:safe(essential+debt.due_minor),expected_income_minor:expected,planned_minor:planned,pending_sales_minor:pendingSales,
-   grocery,debt,debt_due_minor:debt.due_minor,projected_expenses_minor:safe(spent+obligations+planned+pendingSales+debt.due_minor),available_after_commitments_minor:balance==null?null:safe(balance-obligations-pendingSales-debt.due_minor),
+   grocery,debt,debt_due_minor:debt.due_minor,projected_expenses_minor:safe(spent-refunds+obligations+planned+pendingSales+debt.due_minor),available_after_commitments_minor:balance==null?null:safe(balance-obligations-pendingSales-debt.due_minor),
    projected_remaining_minor:balance==null?null:safe(balance+expected-obligations-planned-pendingSales-debt.due_minor),
    setup:{income_count:payments.rules.filter(r=>r.active&&r.kind==='INCOME').length,expense_count:payments.rules.filter(r=>r.active&&r.kind==='EXPENSE').length+(debt.active_count||0)},expense_groups:{essential_minor:sum(month.filter(r=>r.kind==='EXPENSE'&&r.priority==='ESSENTIAL'),r=>r.amount_minor),flexible_minor:sum(month.filter(r=>r.kind==='EXPENSE'&&r.priority==='FLEXIBLE'),r=>r.amount_minor),unclassified_minor:sum(month.filter(r=>r.kind==='EXPENSE'&&!['ESSENTIAL','FLEXIBLE'].includes(r.priority)),r=>r.amount_minor)},flexible_pending_minor:sum(pending.filter(i=>i.kind==='EXPENSE'&&i.priority==='FLEXIBLE'),amount),commitments:pending,recurring_count:payments.rules.filter(r=>r.active).length,movements:month.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8),
    transfers:transfers.slice(0,30),foreign_currency_count:rows.filter(r=>r.currency!==book.currency).length};

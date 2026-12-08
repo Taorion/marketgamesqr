@@ -1,0 +1,51 @@
+.bp-admin,.bp-admin *{box-sizing:border-box}
+dialog.bp-admin{width:min(1000px,calc(100vw - 40px));max-width:none;max-height:90dvh;padding:0;overflow:auto;overscroll-behavior:contain;border:1px solid #d9e2ef;border-radius:22px;background:#f7f9fd;color:#163052;box-shadow:0 24px 90px #102b4d35}
+.bp-admin::backdrop{background:#10243a85;backdrop-filter:blur(4px)}
+.bp-admin>div{padding:0 28px 28px}
+.bp-admin>div>header{position:sticky;top:0;z-index:3;background:#f7f9fd;display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 -28px 20px;padding:20px 28px;border-bottom:1px solid #dbe4f0}
+.bp-admin h2{margin:0;font-size:23px;letter-spacing:-.025em;line-height:1.25}
+.bp-admin>div>header button{width:auto;height:auto;flex-shrink:0}
+.bp-admin>div{min-width:0}
+.bp-admin h3{margin:28px 0 16px;font-size:18px}
+.bp-admin p{font-size:14px;line-height:1.65;color:#52647c}
+.bp-admin form{display:grid;gap:18px;margin:20px 0;padding:24px;background:#fff;border:1px solid #dbe4f0;border-radius:16px}
+.bp-admin form[data-settings]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bp-admin [data-settings]>:is(fieldset,p,.row),.bp-admin [data-settings]>label:has(textarea){grid-column:1/-1}
+.bp-admin label{display:grid;gap:8px;min-width:0;font-size:13px;font-weight:600;line-height:1.5}
+.bp-admin :is(input,textarea,select){width:100%;max-width:100%;min-width:0;min-height:44px;padding:11px 12px;font:inherit;font-weight:400;color:#163052;background:#fff;border:1px solid #cbd7e8;border-radius:9px}
+.bp-admin textarea{min-height:100px;resize:vertical}
+.bp-admin input[type=color]{width:100%;padding:5px}
+.bp-admin input[type=file]{padding:10px;background:#f7f9fd;border-style:dashed}
+.bp-admin input[type=checkbox]{width:18px;height:18px;min-height:18px;accent-color:#174bb8}
+.bp-admin fieldset{border:1px solid #dbe4f0;border-radius:12px;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.bp-admin legend{padding:0 8px;font-weight:650;font-size:14px}
+.bp-admin .cb-check{display:flex;align-items:center;gap:10px;min-height:36px}
+.bp-admin .row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.bp-admin button{min-height:44px;padding:11px 16px;border:1px solid #cbd7e8;border-radius:10px;font:inherit;font-size:13px;font-weight:600;line-height:1.4;color:#174bb8;background:#fff;cursor:pointer}
+.bp-admin button[value=publish],.bp-admin form:not([data-settings])>button{background:#174bb8;border-color:#174bb8;color:#fff}
+.bp-admin button[value=unpublish]{color:#9d2639}
+.bp-admin button:disabled{opacity:.6;cursor:not-allowed}
+.bp-admin :is(button,a,input,textarea,select):focus-visible{outline:3px solid #5180da;outline-offset:3px}
+.bp-admin-row{border-bottom:1px solid #dbe4f0;padding:20px 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.bp-admin summary{cursor:pointer;padding:14px 0;font-weight:600;line-height:1.5}
+.bp-share-qr{display:block;width:180px;height:180px;margin:18px 0;padding:8px;border:1px solid #dbe4f0;border-radius:12px;background:#fff}
+.bp-preview{border:1px solid;border-top-width:5px;padding:24px;margin:24px 0;background:#fff;border-radius:18px}
+.bp-preview-cover{width:100%;max-height:180px;object-fit:cover;border-radius:10px}
+.bp-preview-logo{width:64px;height:64px;object-fit:contain;margin-top:16px}
+.bp-preview nav{display:flex;overflow-x:auto;gap:8px;padding-bottom:10px}
+.bp-preview nav button{white-space:nowrap}
+.bp-admin [data-message]{white-space:pre-line;overflow-wrap:anywhere}
+.bp-admin [data-message]:empty{display:none}
+.bp-admin [data-message]:not(:empty){border-left:3px solid #174bb8;background:#eaf0ff;padding:12px 16px}
+.bp-admin a{color:#174bb8;overflow-wrap:anywhere;text-underline-offset:3px}
+@media(max-width:600px){
+ dialog.bp-admin{width:calc(100vw - 16px);max-height:94dvh;border-radius:16px}
+ .bp-admin>div{padding:0 16px 20px}
+ .bp-admin>div>header{padding:16px;margin:0 -16px 16px}
+ .bp-admin h2{font-size:20px}
+ .bp-admin form,.bp-admin form[data-settings]{grid-template-columns:minmax(0,1fr);padding:16px;gap:16px}
+ .bp-admin fieldset{grid-template-columns:minmax(0,1fr);padding:14px}
+ .bp-admin :is(input,textarea,select){font-size:16px}
+ .bp-admin form>.row{display:grid;grid-template-columns:minmax(0,1fr)}
+ .bp-admin [data-content]>.row{align-items:stretch;flex-direction:column}
+}

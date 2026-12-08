@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('fs');
-const {JSDOM}=require('../.local-customer/qa-tools/node_modules/jsdom');
+const {JSDOM}=require('jsdom');
 const wait=async fn=>{for(let n=0;n<100;n++){if(fn())return;await new Promise(r=>setTimeout(r,5));}throw Error('Not settled');};
 function setup(){
  const w=new JSDOM('<main></main>',{url:'https://example.test/customer/',runScripts:'outside-only'}).window,calls=[];

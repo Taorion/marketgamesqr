@@ -126,9 +126,11 @@ async function customerRequired(req, res, next) {
         (method==='DELETE'&&/^\/sessions\/[0-9a-f-]{36}$/.test(path));
       if(!allowed)throw forbidden('Completa tu registro con tu nombre y tu cédula confirmada para entrar a Qori Customer.',{code:'REGISTRATION_INCOMPLETE'});
     }
-    if(account.finance_setup_state==='PENDING'){
+    if(account.finance_setup_state==='PENDING'&&!req.baseUrl.endsWith('/portals')){
       const path=req.path.replace(/\/+$/,'').toLowerCase(),method=req.method;
-      const allowed=(path==='/me'&&['GET','PATCH','DELETE'].includes(method))||
+      // Personal finance setup does not gate membership, identity invitations or benefits.
+      const portalResource=/^\/(wallet|relationships|invitations|notifications|benefit-recovery|benefits|explore|businesses|publications|identification|points-catalogs)(\/|$)/.test(path);
+      const allowed=portalResource||(path==='/finance-books'&&method==='GET')||(path==='/me'&&['GET','PATCH','DELETE'].includes(method))||
         (path==='/finance-setup'&&['GET','POST'].includes(method))||
         (method==='GET'&&['/sessions','/export','/auth/security'].includes(path))||
         (method==='POST'&&(path==='/logout'||path==='/benefit-recovery'||path==='/auth/oauth/link'||/^\/auth\/oauth\/(google|microsoft)\/start$/.test(path)))||

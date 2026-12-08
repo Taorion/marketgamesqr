@@ -16,8 +16,8 @@ function filterSort(rows,d){
 }
 async function list(a,d){
  const rows=await svc.movements(a,d.from||'1900-01-01',d.to||'9999-12-31');
- const filtered=filterSort(rows,d),totals={income_minor:0,expense_minor:0,pending_minor:0};
- for(const r of filtered){if(r.status==='PAID')totals[r.kind==='INCOME'?'income_minor':'expense_minor']+=r.amount_minor;else if(r.status==='PENDING')totals.pending_minor+=r.pending_minor||0;}
+ const filtered=filterSort(rows,d),totals={income_minor:0,expense_minor:0,pending_minor:0,payments_minor:0,refunds_minor:0};
+ for(const r of filtered){if(r.kind==='PAYMENT')totals.payments_minor+=r.amount_minor;else if(r.kind==='REFUND')totals.refunds_minor+=r.amount_minor;else if(r.status==='PAID')totals[r.kind==='INCOME'?'income_minor':'expense_minor']+=r.amount_minor;totals.pending_minor+=r.pending_minor||0;}
  for(const v of Object.values(totals))if(!Number.isSafeInteger(v))throw badRequest('El total supera el rango de cálculo.');
  return {movements:filtered.slice(d.offset,d.offset+d.limit),total:filtered.length,offset:d.offset,next_offset:d.offset+d.limit<filtered.length?d.offset+d.limit:null,
   currency:d.currency,totals,payment_methods:[...new Set(rows.filter(r=>r.currency===d.currency).map(r=>r.payment_method).filter(Boolean))].sort(),book_id:a.finance_book.id};

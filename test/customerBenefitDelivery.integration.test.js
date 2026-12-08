@@ -41,18 +41,19 @@ test('new benefits after one-time recovery reach Customer and generate owned per
   await drain();const ns=(await api('/notifications')).items.filter(n=>n.resource_id===second.id);assert.equal(ns.length,1);assert.equal(ns[0].title,'Beneficio recibido');
  });
  await t.test('manual stamps and voids notify once each, including retries',async()=>{
-  const reference=uuid();await stamps.manualStamp(biz.id,user.id,second.id,{reference,note:'Prueba'});await stamps.manualStamp(biz.id,user.id,second.id,{reference,note:'Prueba'});await drain();
+  const purchaseProduct=(await query("insert into business_inventory_products(business_id,internal_id,name,unit_price,currency,status) values($1,'QA-NOTICE','Compra de prueba',10000,'COP','ACTIVE') returning id",[biz.id])).rows[0];const purchase={inventory_product_id:purchaseProduct.id,quantity:1,sale_amount:10000};const reference=uuid();await stamps.manualStamp(biz.id,user.id,second.id,{reference,note:'Prueba',purchase});await stamps.manualStamp(biz.id,user.id,second.id,{reference,note:'Prueba',purchase});await drain();
   let ns=(await api('/notifications')).items;assert.equal(ns.filter(n=>n.title==='Recibiste un nuevo sello'&&n.resource_id===second.id).length,1);
   const event=(await query('select id from stamp_events where member_id=$1',[second.id])).rows[0];await query("update stamp_events set voided_at=now(),void_reason='QA' where id=$1",[event.id]);await drain();ns=(await api('/notifications')).items;assert.equal(ns.filter(n=>n.title==='Un sello fue anulado').length,1);
   const n=ns[0];assert.equal((await api('/notifications/'+n.id+'/read',{},'POST',other)).http,404);assert.equal((await api('/notifications/'+n.id+'/read',{})).http,200);assert.ok((await api('/notifications')).items.find(x=>x.id===n.id).read_at);
  });
- await t.test('giftcards, affiliations and activity invitations create notices without sales',async()=>{
+ await t.test('giftcards, affiliations and activity invitations do not create additional sales',async()=>{
+  const before=(await query('select count(*)::int n from business_sales where business_id=$1',[biz.id])).rows[0].n;
   const affiliate=(await query("insert into affiliates(business_id,created_by_user_id,full_name,document_id,email,qr_token) values($1,$2,'QA',$3,$4,$5) returning id",[biz.id,user.id,doc,buyer.email,uuid()])).rows[0];
   await query('insert into affiliate_point_ledger(business_id,affiliate_id,points_awarded) values($1,$2,15)',[biz.id,affiliate.id]);
   const gift=(await query("insert into reward_passes(company_id,user_id,buyer_name,beneficiary_name,beneficiary_document,beneficiary_email,initial_value_cop,current_balance_cop,expires_at,qr_token,public_code,terms) values($1,$2,'QA','QA',$3,$4,1000,1000,now()+interval '1 year',$5,$6,'QA') returning id",[biz.id,user.id,doc,buyer.email,uuid(),uuid()])).rows[0];
   await query("insert into customer_invitations(business_id,customer_id,created_by,request_id,kind,title) values($1,$2,$3,$4,'ACTIVITY','Actividad QA')",[biz.id,buyer.id,user.id,uuid()]);
   await drain();const ns=await api('/notifications');assert.ok(ns.items.some(n=>n.kind==='AFFILIATION'));assert.ok(ns.items.some(n=>n.title==='Tus puntos se actualizaron'));assert.ok(ns.items.some(n=>n.kind==='GIFT'&&n.resource_id===gift.id));assert.ok(ns.items.some(n=>n.kind==='ACTIVITY'));
-  assert.equal((await query('select count(*)::int n from business_sales where business_id=$1',[biz.id])).rows[0].n,0);
+  assert.equal((await query('select count(*)::int n from business_sales where business_id=$1',[biz.id])).rows[0].n,before);
  });
  await t.test('push fanout is deduplicated, session scoped and revocation stops sending',async()=>{
   const session=(await query('select id from customer_sessions where customer_id=$1',[buyer.id])).rows[0];
