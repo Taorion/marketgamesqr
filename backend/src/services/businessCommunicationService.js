@@ -1,3 +1,4 @@
+const { compileEmailContent, normalizeCommunicationEmail, safeUrl } = require('./communicationEmailContent');
 const { query, withTransaction } = require("../config/db");
 const { env } = require("../config/env");
 const { badRequest, notFound } = require("../utils/http");
@@ -190,16 +191,18 @@ function makeEmailFileAttachments(assets = []) {
   }).filter(Boolean);
 }
 
-function buildEmailMarkup({ title, body, hasInlineImage, actionUrl, unsubscribeUrl, brandName = "Qori" }) {
+function buildEmailMarkup({ title, body, emailContent, contact, hasInlineImage, actionUrl, unsubscribeUrl, brandName = "Qori" }) {
+  const compiled = compileEmailContent(emailContent, body, contact);
+  actionUrl = safeUrl(actionUrl);
   const safeBrand = escapeHtml(String(brandName || "Qori").trim() || "Qori");
   const safeTitle = escapeHtml(String(title || "Información para ti").trim() || "Información para ti");
-  const safeBody = escapeHtml(String(body || "").trim()).replace(/\r?\n/g, "<br>");
-  const preview = escapeHtml(String(body || "").replace(/\s+/g, " ").trim().slice(0, 150));
+  const safeBody = compiled.html;
+  const preview = escapeHtml(personalize(compiled.preheader || compiled.text, contact || {}).replace(/\s+/g, " ").trim().slice(0, 180));
   const image = hasInlineImage
     ? `<tr><td style="padding:0 32px 8px;"><img src="cid:communication-image" alt="${safeTitle}" width="536" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:18px;outline:none;text-decoration:none;" /></td></tr>`
     : "";
   const action = actionUrl
-    ? `<tr><td style="padding:10px 32px 10px;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#0B5FFF" style="border-radius:12px;background:#0B5FFF;"><a href="${escapeHtml(actionUrl)}" target="_blank" style="display:inline-block;padding:15px 22px;border:1px solid #0B5FFF;border-radius:12px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:18px;font-weight:700;color:#ffffff;text-decoration:none;">Ver información <span aria-hidden="true">→</span></a></td></tr></table></td></tr>`
+    ? `<tr><td style="padding:10px 32px 10px;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#0B5FFF" style="border-radius:12px;background:#0B5FFF;"><a href="${escapeHtml(actionUrl)}" target="_blank" style="display:inline-block;padding:15px 22px;border:1px solid #0B5FFF;border-radius:12px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:18px;font-weight:700;color:#ffffff;text-decoration:none;">${escapeHtml(compiled.actionLabel)} <span aria-hidden="true">→</span></a></td></tr></table></td></tr>`
     : "";
   return `<!doctype html>
 <html lang="es" xmlns="http://www.w3.org/1999/xhtml">
@@ -324,8 +327,9 @@ async function listBusinessCommunications(businessId) {
        coalesce(em.completions, 0)::int as completions, coalesce(em.rewards, 0)::int as rewards,
        coalesce(sm.sales, 0)::int as sales, coalesce(sm.revenue, 0)::numeric as revenue, coalesce(sm.customers, 0)::int as customers,
        coalesce(pm.investment, 0)::numeric as investment,
-       (coalesce(bc.metadata, '{}'::jsonb) - 'media_assets' - 'email_attachments') || jsonb_build_object(
+       (coalesce(bc.metadata, '{}'::jsonb) - 'media_assets' - 'email_attachments' - 'email_content') || jsonb_build_object(
          'payloads_redacted', true,
+         'has_email_design', bc.metadata ? 'email_content',
          'media_asset_count', case when jsonb_typeof(bc.metadata->'media_assets') = 'array' then jsonb_array_length(bc.metadata->'media_assets') else 0 end,
          'email_attachment_count', case when jsonb_typeof(bc.metadata->'email_attachments') = 'array' then jsonb_array_length(bc.metadata->'email_attachments') else 0 end
        ) as metadata,
@@ -700,6 +704,7 @@ async function publishBusinessCommunication(businessId, userId, id, payload = {}
 }
 
 async function createBusinessCommunication(businessId, userId, payload) {
+  payload = normalizeCommunicationEmail(payload);
   const productNormalizedPayload = await normalizeWebShowcaseProductRelation(businessId, payload);
   const normalizedPayload = await normalizeWebShowcaseRelation(businessId, productNormalizedPayload);
   await assertRelationBelongsToBusiness(businessId, normalizedPayload);
@@ -723,7 +728,7 @@ async function updateBusinessCommunication(businessId, userId, id, payload) {
   const existing = await query("select * from business_communications where id = $1 and business_id = $2", [id, businessId]);
   if (!existing.rowCount) throw notFound("Comunicación no encontrada.");
   const productNormalizedPayload = await normalizeWebShowcaseProductRelation(businessId, { ...existing.rows[0], ...payload }, existing.rows[0].metadata);
-  const merged = await normalizeWebShowcaseRelation(businessId, productNormalizedPayload, existing.rows[0].metadata);
+  const merged = normalizeCommunicationEmail(await normalizeWebShowcaseRelation(businessId, productNormalizedPayload, existing.rows[0].metadata));
   await assertRelationBelongsToBusiness(businessId, merged);
   const result = await query(
     `update business_communications set title=$3, communication_type=$4, status=$5, campaign_id=$6, channel_id=$7, branch_id=$8,
@@ -927,7 +932,8 @@ async function sendBusinessCommunicationCore(businessId, userId, id, recipientRe
       continue;
     }
     const subject = personalize(communication.subject, contact);
-    const message = canonicalizePublicUrlsInText(personalize(communication.email_body, contact));
+    const richEmail = compileEmailContent(communication.metadata?.email_content, canonicalizePublicUrlsInText(personalize(communication.email_body, contact)), contact);
+    const message = richEmail.text;
     const actionUrl = canonicalizePublicUrl(communication.metadata?.web_showcase_id ? communication.action_url : emailTrackingUrl || communication.action_url, env.publicAppUrl);
     const mediaAssets = normalizeMediaAssets(communication);
     const imageAttachments = makeEmailAttachments(mediaAssets);
@@ -944,7 +950,7 @@ async function sendBusinessCommunicationCore(businessId, userId, id, recipientRe
         replyTo: sender.replyTo,
         subject,
         text: messageWithActionUrl(message, actionUrl),
-        html: buildEmailMarkup({ title: subject, body: message, hasInlineImage: Boolean(imageAttachments.length), actionUrl, unsubscribeUrl, brandName: sender.brandName }),
+        html: buildEmailMarkup({ title: subject, body: message, emailContent: communication.metadata?.email_content, contact, hasInlineImage: Boolean(imageAttachments.length), actionUrl, unsubscribeUrl, brandName: sender.brandName }),
         attachments,
         headers: unsubscribeUrl ? { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : {},
         idempotencyKey: options.idempotencyKey ? `${options.idempotencyKey}:${normalizedEmail}` : "",
@@ -1419,6 +1425,7 @@ async function sendWhatsAppConnectionTest(businessId, payload) {
 }
 
 module.exports = {
+  buildEmailMarkup,
   createBusinessCommunication,
   deleteBusinessCommunication,
   getBusinessCommunication,

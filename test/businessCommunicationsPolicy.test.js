@@ -65,7 +65,7 @@ test("email attachments stay as native files until the communication is saved", 
   assert.match(frontend, /const files = Array\.from\(input\.files \|\| \[\]\)/);
   assert.match(frontend, /finishComposerFilePicker/);
   assert.match(html, /communication-email-attachment-file-input/);
-  assert.match(html, /communications-file-picker=v483-20260911/);
+  assert.match(html, /<script src="js\/communications\.js\?[^"\n]+" defer>/);
   assert.match(html, /communications-experience-v485-20260911/);
   const css = read("empresa/css/communications-flow.css");
   assert.match(css, /body:not\(#qoriCommunicationPaintA#qoriCommunicationPaintB#qoriCommunicationPaintC\)[^}]+#communicationComposerModal\.modal-shell:not\(\.hidden\)[^}]+backdrop-filter:\s*none\s*!important/);

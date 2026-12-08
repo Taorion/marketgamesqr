@@ -44,6 +44,8 @@
   <link rel="stylesheet" href="css/dashboard-open-flow.css?v=20260727-v156" media="print" data-deferred-portal-style>
   <link rel="stylesheet" href="css/portal-open-layout.css?v=20260727-v159" media="print" data-deferred-portal-style>
   <link rel="stylesheet" href="css/portal-fluid-canvas.css?v=activation-builder-catalog-fix-20260728-v177" media="print" data-deferred-portal-style>
+  <link rel="stylesheet" href="vendor/quill/quill-2.0.3.snow.css">
+  <link rel="stylesheet" href="css/communication-email-editor.css?v=20261208-1">
   <link rel="stylesheet" href="css/communications-flow.css?v=communications-experience-v485-20260911&amp;mobile-layout=v496-20260915" media="print" data-deferred-portal-style>
   <link rel="stylesheet" href="css/revenue-center.css?v=revenue-center-v17-20260820" media="print" data-deferred-portal-style>
   <link rel="stylesheet" href="css/mobile-shell-guard.css?v=20260729-v1">
@@ -2273,8 +2275,8 @@
             <div class="view-head communication-view-head">
               <div>
                 <span class="mono-label">Comunicaciones</span>
-                <h2>Comunica tu oferta</h2>
-                <p>Crea una pieza, conéctala a una campaña, canal o activación y llévala a los contactos correctos.</p>
+                <h2>Conecta con tu audiencia</h2>
+                <p>Diseña correos con formato y enlaces, reutiliza tus plantillas y conecta cada envío con la campaña y los contactos correctos.</p>
               </div>
               <button class="solid-button" type="button" data-open-communication-composer>
                 <span class="material-symbols-outlined" aria-hidden="true">add</span> Nueva comunicación
@@ -8465,9 +8467,9 @@
         <div>
           <span class="mono-label">Nueva comunicación</span>
           <h3 id="communicationComposerTitle">Crea un mensaje listo para enviar</h3>
-          <p id="communicationComposerDescription">Una sola pieza puede servir para email, redes o ambos canales.</p>
+          <p id="communicationComposerDescription">Diseña tu mensaje, elige la audiencia y revisa antes de enviar.</p><nav class="mail-composer-shortcuts" aria-label="Accesos del editor"><button type="button" data-mail-jump="message">Mensaje</button><button type="button" data-mail-jump="audience">Audiencia</button><button type="button" data-mail-jump="settings">Configuración</button><button type="button" data-mail-jump="attachments">Adjuntos</button></nav>
         </div>
-        <button class="icon-button" type="button" data-close-communication-composer aria-label="Cerrar"><span class="material-symbols-outlined">close</span></button>
+        <button class="icon-button" type="button" data-close-communication-composer aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </header>
       <form class="communication-composer-form" id="communicationComposerForm">
         <div class="communication-composer-scroll">
@@ -8497,7 +8499,50 @@
           <section class="communication-composer-section communication-email-fields">
             <div class="communication-composer-section-head"><span class="communication-composer-step">02</span><div><span class="mono-label">Mensaje de email</span><strong>Escribe lo que recibirá cada contacto</strong><small>Puedes usar <b>{{nombre}}</b> para personalizar el saludo.</small></div></div>
             <label><span>Asunto del email</span><input id="communicationSubjectInput" maxlength="220" placeholder="Un beneficio para ti, {{nombre}}"></label>
-            <label><span>Mensaje</span><textarea id="communicationEmailBodyInput" rows="7" placeholder="Hola {{nombre}}, tenemos una oferta para ti..."></textarea></label>
+            <div class="qori-mail-studio" id="qoriMailStudio">
+ <div class="mail-studio-heading"><div><span class="mono-label">Qori Mail Studio</span><h4>Diseña un correo que invite a actuar</h4><p>Escribe, da formato y revisa cómo lo recibirá tu audiencia.</p></div><span class="mail-studio-badge">Email</span></div>
+ <label class="mail-preheader"><span>Texto de vista previa <small>Opcional · aparece junto al asunto</small></span><input id="mailPreheader" maxlength="180" placeholder="Una razón para abrir tu correo"></label>
+ <div class="mail-studio-tabs" role="tablist" aria-label="Diseño del correo">
+  <button type="button" role="tab" id="mailTabVisual" data-mail-tab="visual" aria-controls="mailPanelVisual" aria-selected="true">Escribir y dar formato</button>
+  <button type="button" role="tab" id="mailTabAdvanced" data-mail-tab="advanced" aria-controls="mailPanelAdvanced" aria-selected="false" tabindex="-1">HTML + CSS</button>
+  <button type="button" role="tab" id="mailTabPreview" data-mail-tab="preview" aria-controls="mailPanelPreview" aria-selected="false" tabindex="-1">Vista previa</button>
+  <button type="button" role="tab" id="mailTabTemplates" data-mail-tab="templates" aria-controls="mailPanelTemplates" aria-selected="false" tabindex="-1">Plantillas</button>
+ </div>
+ <section class="mail-studio-panel" id="mailPanelVisual" role="tabpanel" aria-labelledby="mailTabVisual">
+  <div id="mailToolbar" class="mail-format-toolbar" aria-label="Formato del mensaje">
+   <span class="ql-formats"><select class="ql-header" aria-label="Estilo de párrafo"><option selected>Párrafo</option><option value="1">Título grande</option><option value="2">Título</option><option value="3">Subtítulo</option></select><select class="ql-size" aria-label="Tamaño del texto"><option value="small">Pequeño</option><option selected>Normal</option><option value="large">Grande</option><option value="huge">Muy grande</option></select></span>
+   <span class="ql-formats"><button type="button" class="ql-bold" aria-label="Negrilla" title="Negrilla"></button><button type="button" class="ql-italic" aria-label="Cursiva" title="Cursiva"></button><button type="button" class="ql-underline" aria-label="Subrayado" title="Subrayado"></button><button type="button" class="ql-strike" aria-label="Tachado" title="Tachado"></button></span>
+   <span class="ql-formats"><select class="ql-color" aria-label="Color del texto"></select><select class="ql-background" aria-label="Color de resaltado"></select><select class="ql-align" aria-label="Alineación"></select></span>
+   <span class="ql-formats"><button type="button" class="ql-list" value="bullet" aria-label="Lista con viñetas" title="Viñetas"></button><button type="button" class="ql-list" value="ordered" aria-label="Lista numerada" title="Lista numerada"></button><button type="button" class="ql-blockquote" aria-label="Cita" title="Cita"></button><button type="button" class="ql-clean" aria-label="Quitar formato" title="Quitar formato"></button></span>
+  </div>
+  <div class="mail-insert-tools"><button type="button" data-mail-action="link">↗ Enlace con texto</button><button type="button" data-mail-action="unlink">Quitar enlace</button><button type="button" data-mail-action="image">＋ Imagen</button><button type="button" data-mail-action="name">{{nombre}}</button><button type="button" data-mail-action="undo" aria-label="Deshacer">↶ Deshacer</button><button type="button" data-mail-action="redo" aria-label="Rehacer">↷ Rehacer</button></div>
+  <div class="mail-insert-panel" id="mailInsertPanel" hidden>
+   <strong id="mailInsertTitle">Inserta un enlace</strong><label><span id="mailInsertTextLabel">Texto que verá el contacto</span><input id="mailInsertText" maxlength="400" placeholder="Ver nuestro catálogo"></label><label><span>Dirección de destino</span><input id="mailInsertUrl" type="text" inputmode="url" placeholder="https://tuempresa.com/catalogo"></label><div><button type="button" data-mail-action="insert" class="solid-button compact">Aplicar</button><button type="button" data-mail-action="cancel-insert" class="ghost-button compact">Cancelar</button></div><p id="mailInsertError" role="alert"></p>
+  </div>
+  <div id="mailVisualEditor"></div>
+  <p class="mail-studio-help">Selecciona texto para cambiar su formato. Usa <b>Enlace con texto</b> para mostrar “Ver catálogo” en lugar de una dirección larga. Las direcciones web escritas también se convierten en enlaces al enviar.</p>
+ </section>
+ <section class="mail-studio-panel" id="mailPanelAdvanced" role="tabpanel" aria-labelledby="mailTabAdvanced" hidden>
+  <div class="mail-advanced-note"><strong>Diseño avanzado del cuerpo del correo</strong><p>Escribe HTML y CSS. Qori aplica los estilos dentro del mensaje para facilitar su lectura en correo. Puedes usar tablas, imágenes HTTPS y enlaces. El encabezado con tu empresa y la opción de baja se conservan.</p></div>
+  <div class="mail-code-grid"><label><span>HTML del mensaje</span><textarea id="mailHtmlSource" rows="14" maxlength="100000" spellcheck="false" placeholder="&lt;h2&gt;Hola {{nombre}}&lt;/h2&gt;"></textarea></label><label><span>CSS del mensaje</span><textarea id="mailCssSource" rows="14" maxlength="20000" spellcheck="false" placeholder="h2 { color: #1256ed; }"></textarea></label></div>
+  <p class="mail-studio-help">Usa colores, tipografía, espaciado y tablas. No se ejecutan scripts ni se cargan hojas CSS externas. La compatibilidad de fuentes y diseños depende del lector de correo. Volver al editor visual puede simplificar un diseño avanzado.</p>
+ </section>
+ <section class="mail-studio-panel" id="mailPanelPreview" role="tabpanel" aria-labelledby="mailTabPreview" hidden>
+  <div class="mail-preview-controls"><div role="group" aria-label="Ancho de la vista previa"><button type="button" data-mail-width="desktop" aria-pressed="true">Escritorio</button><button type="button" data-mail-width="mobile" aria-pressed="false">Móvil</button></div><button type="button" data-mail-action="refresh-preview">Actualizar vista</button></div>
+  <p class="mail-studio-help">Ejemplo con el nombre Ana Pérez. Esta vista se genera con el mismo formato que se envía. Las imágenes adjuntas se incorporan al enviar.</p>
+  <div class="mail-preview-stage" id="mailPreviewStage"><iframe id="mailPreviewFrame" title="Vista previa del correo" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></div>
+ </section>
+ <section class="mail-studio-panel" id="mailPanelTemplates" role="tabpanel" aria-labelledby="mailTabTemplates" hidden>
+  <div class="mail-template-save"><label><span>Nombre de tu plantilla</span><input id="mailTemplateName" maxlength="120" placeholder="Ej. Promoción mensual"></label><button type="button" class="solid-button compact" data-mail-action="save-template">Guardar como nueva</button><button type="button" class="ghost-button compact" data-mail-action="update-template" hidden>Actualizar seleccionada</button></div>
+  <p class="mail-studio-help">Guarda el asunto, el diseño y el botón para reutilizarlos en tu empresa. La audiencia y los adjuntos se eligen en cada comunicación.</p>
+  <div class="mail-template-heading"><strong>Mis plantillas</strong><button type="button" data-mail-action="reload-templates">Actualizar lista</button></div><div id="mailSavedTemplates" class="mail-template-grid"></div>
+  <strong class="mail-template-heading">Puntos de partida</strong><div id="mailStarterTemplates" class="mail-template-grid"></div>
+ </section>
+ <label class="mail-action-label"><span>Texto del botón principal <small>Usa el enlace de destino de esta comunicación</small></span><input id="mailActionLabel" maxlength="100" value="Ver información" placeholder="Ver catálogo · Reservar · Conocer la oferta"></label>
+ <p id="mailStudioStatus" class="mail-studio-status" role="status" aria-live="polite"></p>
+</div>
+<textarea id="communicationEmailBodyInput" hidden aria-hidden="true" tabindex="-1"></textarea>
+
           </section>
           <section class="communication-composer-section communication-whatsapp-fields hidden">
             <div class="communication-composer-section-head"><span class="communication-composer-step">02</span><div><span class="mono-label">Plantilla oficial de WhatsApp</span><strong>Elige qué plantilla aprobada enviará Meta</strong><small>Primero conecta WhatsApp Business en Cuenta. Qori sustituye las variables en orden y registra el resultado de cada envío.</small></div></div>
@@ -8754,7 +8799,9 @@
 <script src="js/contacts-premium-v333.js?v=contact-promotion-v435-20260905&amp;manual-contact-cleanup=v451-20260908&amp;lead-context=v2-20261013&amp;contact-detail-scroll=v1-20261013" defer></script>
 <script src="js/rms-activation-bulk-email.js?v=resend-bulk-v329-20260822-unified-email-routing-v359-20260826" defer></script>
 <script src="js/campaign-command-center-v318.js?v=scoped-observer-v1-20260930" defer></script>
-    <script src="js/communications.js?v=communications-history-v333-20260822-unified-email-routing-v359-20260826-qori-public-links-v472-20260910-communications-experience-v485-20260911" defer></script>
+    <script src="vendor/quill/quill-2.0.3.js" defer></script>
+    <script src="js/communication-email-editor.js?v=20261208-1" defer></script>
+    <script src="js/communications.js?v=mail-studio-20261208-1-communications-history-v333-20260822-unified-email-routing-v359-20260826-qori-public-links-v472-20260910-communications-experience-v485-20260911" defer></script>
   <script src="js/guided-tutorials.js?v=guided-tutorials-v3-phone-header-20260915" defer></script>
   <link rel="stylesheet" href="css/module-help.css?v=module-help-steps-v3-20261125">
   <script src="js/module-help.js?v=module-help-expanded-v2-20261125" defer></script>

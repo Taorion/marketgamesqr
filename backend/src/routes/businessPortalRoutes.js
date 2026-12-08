@@ -356,6 +356,12 @@ router.post("/leads/:leadId/activations/:activationId/opened", markActivationOpe
 router.post("/leads/:leadId/whatsapp", registerLeadWhatsAppContact);
 
 router.use("/communications", requireCommunications, requireRoles("BUSINESS_OWNER", "BUSINESS_MANAGER", "ADMIN", "ADMIN_MARKET_GAMES"));
+const emailDesign = require("../controllers/communicationEmailDesignController");
+router.post("/communications/email-preview", emailDesign.preview);
+router.get("/communications/email-templates", emailDesign.list);
+router.post("/communications/email-templates", emailDesign.create);
+router.put("/communications/email-templates/:templateId", emailDesign.update);
+router.delete("/communications/email-templates/:templateId", emailDesign.remove);
 router.get("/communications/email-connection", communicationEmailConnection);
 router.patch("/communications/email-connection", saveCommunicationEmailConnection);
 router.post("/communications/email-connection/test", testCommunicationEmailConnection);

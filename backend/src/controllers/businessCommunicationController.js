@@ -2,6 +2,7 @@ const { z } = require("zod");
 const { forbidden } = require("../utils/http");
 const { validate } = require("../utils/validators");
 const service = require("../services/businessCommunicationService");
+const { emailContentSchema, normalizeCommunicationEmail } = require("../services/communicationEmailContent");
 
 function businessIdFor(req) {
   if (!req.user.business_id) throw forbidden("This user is not assigned to a business.");
@@ -66,6 +67,10 @@ const communicationFieldsSchema = z.object({
 });
 
 function validateCommunicationMedia(body, ctx) {
+  if (body.metadata?.email_content !== undefined) {
+    const parsed = emailContentSchema.safeParse(body.metadata.email_content);
+    if (!parsed.success) parsed.error.issues.forEach(issue => ctx.addIssue({ ...issue, path: ["metadata", "email_content", ...issue.path] }));
+  }
   const media = body.metadata?.media_assets;
   if (media !== undefined) {
     const parsed = z.array(mediaAssetSchema).max(3, "Puedes adjuntar hasta 3 imágenes por comunicación.").safeParse(media);
@@ -141,7 +146,7 @@ function requireCommunicationConfigurationAccess(req) {
 async function list(req, res, next) { try { res.json(await service.listBusinessCommunications(businessIdFor(req))); } catch (error) { next(error); } }
 async function audience(req, res, next) { try { res.json(await service.listAudience(businessIdFor(req), req.query)); } catch (error) { next(error); } }
 async function detail(req, res, next) { try { res.json(await service.getBusinessCommunication(businessIdFor(req), req.params.id)); } catch (error) { next(error); } }
-async function create(req, res, next) { try { const body = validate(communicationSchema, req.body); res.status(201).json(await service.createBusinessCommunication(businessIdFor(req), req.user.id, body)); } catch (error) { next(error); } }
+async function create(req, res, next) { try { const body = validate(communicationSchema, normalizeCommunicationEmail(req.body)); res.status(201).json(await service.createBusinessCommunication(businessIdFor(req), req.user.id, body)); } catch (error) { next(error); } }
 async function patch(req, res, next) { try { const body = validate(communicationPatchSchema, req.body); res.json(await service.updateBusinessCommunication(businessIdFor(req), req.user.id, req.params.id, body)); } catch (error) { next(error); } }
 async function remove(req, res, next) { try { requireCommunicationConfigurationAccess(req); res.json(await service.deleteBusinessCommunication(businessIdFor(req), req.params.id)); } catch (error) { next(error); } }
 async function send(req, res, next) { try { const body = validate(sendSchema, req.body); res.json(await service.sendBusinessCommunication(businessIdFor(req), req.user.id, req.params.id, body.recipients, body.consent_confirmed, req.user.email, body.idempotency_key)); } catch (error) { next(error); } }
