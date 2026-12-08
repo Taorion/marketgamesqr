@@ -104,6 +104,7 @@
   function renderApp(){
     window.QoriExplore?.stop();
     if(booting)return;
+    if(location.hash==='#password-recovery'){state.authMode='reset';state.challenge=null;return renderAuth();}
     if(location.hash==='#oauth-connect')return renderAuth();
     if(!state.account&&(route().startsWith('business/')||route()==='directory'))return window.QoriBusinessPortals.publicEntry(app,exploreContext(),route());
     if(!state.account)return renderAuth();

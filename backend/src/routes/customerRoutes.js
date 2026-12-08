@@ -50,6 +50,21 @@ router.post('/auth/web/verify',async(req,res,next)=>{
   }catch(e){next(e);}
 });
 router.get('/auth/options',handle(()=>oauth.options()));
+const resetPassword=require('../services/customerPasswordResetService');
+const resetToken=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+router.post('/auth/web/password/reset/request',handle(req=>{
+  auth.assertWebRequest(req);
+  const d=parse(z.object({email:z.string().trim().email().max(180)}).strict(),req.body);
+  return resetPassword.request(d.email);
+}));
+router.post('/auth/web/password/reset/inspect',handle(req=>{
+  auth.assertWebRequest(req);return resetPassword.inspect(parse(z.object({token:resetToken}).strict(),req.body).token);
+}));
+router.post('/auth/web/password/reset/complete',async(req,res,next)=>{
+  try{auth.assertWebRequest(req);const d=parse(z.object({token:resetToken,password:z.string().max(128),confirmation:z.string().max(128)}).strict(),req.body);
+    const result=await resetPassword.complete(d.token,d.password,d.confirmation);auth.clearWebSession(res);res.set('Cache-Control','private, no-store').json(result);
+  }catch(e){next(e);}
+});
 router.post('/auth/web/password/code',handle(req=>{
   auth.assertWebRequest(req);
   const d=parse(z.object({email:z.string().trim().email().max(180),password:z.string().max(128),confirmation:z.string().max(128),consent:z.literal(true)}),req.body);

@@ -20,8 +20,8 @@ function setup(hash=''){
  const submit=id=>{const f=w.document.getElementById(id);f.dispatchEvent(new w.SubmitEvent('submit',{cancelable:true,bubbles:true,submitter:f.querySelector('[type=submit],button.primary')}));};
  return {w,calls,submit};
 }
-test('default and direct feature URLs always open login without guest navigation or catalog requests',async()=>{
- for(const route of ['', '#explore','#scan','#gift-shop','#publication/offer','#business/shop','#home','#finances']){
+test('default and private feature URLs open login without guest navigation or private catalog requests',async()=>{
+ for(const route of ['', '#explore','#scan','#gift-shop','#publication/offer','#home','#finances']){
   const {w,calls}=setup(route);try{await wait(()=>w.document.querySelector('#passwordLoginForm'));assert.equal(w.document.querySelector('.layout,.sidebar,#guestLogin'),null);assert.ok(calls.every(u=>['/api/customer/me','/api/customer/auth/options'].includes(u)));assert.ok(w.document.querySelector('[name=password]')); }finally{w.close();}
  }
 });

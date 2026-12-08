@@ -45,6 +45,22 @@ async function deliverCode(email, code, challengeId, recovery=false, passwordCha
   });
   if (!result.ok) { const error = new Error('No pudimos enviar el código. Inténtalo más tarde.'); error.status = 503; throw error; }
 }
+async function deliverPasswordReset(email,url,id){
+  if(localMailboxEnabled()){
+    const dir=path.resolve(__dirname,'../../../.local-customer/mailbox');
+    await fs.mkdir(dir,{recursive:true});
+    await fs.writeFile(path.join(dir,id+'.json'),JSON.stringify({email,url,id,type:'PASSWORD_RESET'}),{mode:0o600});
+    return;
+  }
+  if(!env.resendApiKey||!env.contactMailFrom){const error=new Error('El envío de enlaces no está disponible. Inténtalo más tarde.');error.status=503;throw error;}
+  const response=await fetch('https://api.resend.com/emails',{
+    method:'POST',signal:AbortSignal.timeout(15000),
+    headers:{Authorization:`Bearer ${env.resendApiKey}`,'Content-Type':'application/json','Idempotency-Key':'customer-password-reset:'+id},
+    body:JSON.stringify({from:env.contactMailFrom,to:[email],subject:'Cambia tu contraseña de Qori Customer',
+      text:`Recibimos una solicitud para cambiar tu contraseña de Qori Customer.\n\nAbre este enlace para elegir tu nueva contraseña:\n${url}\n\nVence en 30 minutos y solo se puede usar una vez. Tu contraseña no cambia hasta que completes el formulario. Si no lo solicitaste, ignora este correo. No compartas el enlace.`})
+  });
+  if(!response.ok){const error=new Error('No pudimos enviar el enlace. Inténtalo más tarde.');error.status=503;throw error;}
+}
 async function requestCode(email,{passwordHash=null}={}) {
   email = email.trim().toLowerCase();
   const id = crypto.randomUUID(), code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
@@ -140,4 +156,4 @@ async function customerRequired(req, res, next) {
     next();
   } catch(error) { next(error); }
 }
-module.exports = { createSession,deliverBenefitCode:(email,code,id)=>deliverCode(email,code,id,true),requestCode, verifyCode, customerRequired,assertWebRequest,setWebSession,clearWebSession,status };
+module.exports = { createSession,deliverPasswordReset,deliverBenefitCode:(email,code,id)=>deliverCode(email,code,id,true),requestCode, verifyCode, customerRequired,assertWebRequest,setWebSession,clearWebSession,status };

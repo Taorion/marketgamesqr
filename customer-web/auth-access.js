@@ -3,8 +3,21 @@
  'use strict';
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let generation=0;
+ function recovery(app,ctx){
+  const version=++generation,s=ctx.state;
+  app.innerHTML=`<div class="auth-layout"><section class="auth-story">${ctx.brand()}<div><div class="eyebrow">Tu cuenta Qori Customer</div><h1>Recupera<br>tu acceso.</h1><p>Tus finanzas, compras y negocios permanecen en tu misma cuenta.</p></div></section><main id="main" class="auth-side"><div class="auth-form-wrap"><span class="pill">Recuperación de acceso</span><h2>¿Olvidaste tu contraseña?</h2><p class="muted">Escribe el correo de tu cuenta. Te enviaremos un enlace para que puedas elegir una nueva contraseña.</p><form id="passwordRecoveryForm" class="stack"><label class="field">Tu correo electrónico<input name="email" value="${esc(s.email)}" type="email" autocomplete="email" maxlength="180" required placeholder="tu@correo.com"></label><p id="authError" class="error" role="alert" tabindex="-1"></p><button class="primary wide" type="submit">Enviar enlace de recuperación</button></form><p id="recoveryStatus" role="status" tabindex="-1"></p><div class="auth-actions"><button class="quiet" data-recovery-login>Volver a iniciar sesión</button></div></div></main></div>`;
+  app.querySelector('[data-recovery-login]').onclick=()=>{generation++;s.authMode='login';s.challenge=null;if(location.hash==='#password-recovery')history.replaceState(null,'','#login');render(app,ctx);};
+  app.querySelector('form').onsubmit=async event=>{
+   event.preventDefault();event.stopImmediatePropagation();const form=event.currentTarget,button=form.querySelector('button');if(button.disabled)return;button.disabled=true;
+   s.email=form.elements.email.value.trim();app.querySelector('#authError').textContent='';app.querySelector('#recoveryStatus').textContent='Enviando solicitud…';
+   try{const result=await ctx.request('/auth/web/password/reset/request',{email:s.email});if(version!==generation||!form.isConnected)return;app.querySelector('#recoveryStatus').textContent=result.message;app.querySelector('#recoveryStatus').focus();button.textContent='Enviar otro enlace';}
+   catch(error){if(version===generation&&form.isConnected){app.querySelector('#recoveryStatus').textContent='';app.querySelector('#authError').textContent=error.message;app.querySelector('#authError').focus();}}
+   finally{button.disabled=false;}
+  };
+ }
  function render(app,ctx,error=''){
-  const version=++generation,s=ctx.state,connecting=location.hash==='#oauth-connect',mode=s.authMode||'login',verifying=!!s.challenge,setup=['signup','reset'].includes(mode);
+  if(ctx.state.authMode==='reset')return recovery(app,ctx);
+  const version=++generation,s=ctx.state,connecting=location.hash==='#oauth-connect',mode=s.authMode||'login',verifying=!!s.challenge,setup=mode==='signup';
   const title=verifying?'Revisa tu correo':connecting?'Conecta tu cuenta Qori':mode==='signup'?'Crea tu cuenta gratuita':mode==='reset'?'Crea una nueva contraseña':mode==='code'?'Entra con un código':'Bienvenido a Qori';
   app.innerHTML=`<div class="auth-layout"><section class="auth-story">${ctx.brand()}<div><div class="eyebrow">Qori cuida tu bolsillo</div><h1>Tu dinero.<br>Tus planes.<br><em>En orden.</em></h1><p>Finanzas, compras y beneficios en un solo lugar. Una cuenta gratuita para organizar cada parte de tu vida.</p><div class="auth-art" aria-hidden="true"><div class="sample-card"><div class="eyebrow">Cada peso cuenta</div><h3>Tu tranquilidad,<br>todos los días.</h3><p>Tus ingresos, tus gastos y tus metas, conectados.</p></div></div></div><div class="auth-foot">Qori Customer + Qori Empresa<br>En cada lugar Qori, tus compras sí cuentan.</div></section>
    <main id="main" class="auth-side"><div class="auth-form-wrap"><span class="pill">${verifying?'Verifica tu correo':'Tu espacio personal · Gratis'}</span><h2>${title}</h2>

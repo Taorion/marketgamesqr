@@ -44,4 +44,4 @@ async function login(email,password){
     return require('./customerAuthService').createSession(db,account,'Qori Customer · Contraseña');
   });
 }
-module.exports={request,login,hash,matches,validate};
+module.exports={request,login,hash,matches,validate,attempt};
