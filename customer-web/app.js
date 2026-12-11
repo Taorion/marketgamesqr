@@ -68,7 +68,7 @@
   function authContext(){return {state,request,brand,open:()=>renderAuth(),adopt:account=>{sessionGuard.adopt(account.id);state.account=account;},enter:async account=>{
     sessionGuard.adopt(account.id);broadcastSession();state.account=account;state.bookId=null;state.challenge=null;state.authMode='login';
     const saved=sessionStorage.getItem('qori-portal-destination');sessionStorage.removeItem('qori-portal-destination');
-    const destination=saved&&/^#business\/[a-zA-Z0-9_-]+$/.test(saved)?saved:route().startsWith('business/')||route().startsWith('portal/')?'#'+route():['courtesies','recover-benefits','gift-shop','product-gifts','invitations'].includes(route())||route().startsWith('publication/')?'#'+route():'#home';history.replaceState(null,'',destination);await refresh();announce('Bienvenido a tu cuenta Qori.');
+    const destination=saved&&/^#business\/[a-zA-Z0-9_-]+$/.test(saved)?saved:route().startsWith('business/')||route().startsWith('portal/')?'#'+route():['wallet','benefits','courtesies','recover-benefits','gift-shop','product-gifts','invitations'].includes(route())||route().startsWith('publication/')?'#'+route():'#home';history.replaceState(null,'',destination);await refresh();announce('Bienvenido a tu cuenta Qori.');
   }};}
   async function loadAccount(){const data=await request('/me');sessionGuard.adopt(data.account.id);state.account=data.account;state.bookId=null;try{state.bookId=new URLSearchParams(location.search).get('book')||(window.QoriCookies?.preferencesAllowed()?localStorage.getItem('qori-book:'+state.account.id):null);}catch{}}
   async function refresh({render=true}={}){
@@ -111,14 +111,14 @@
     if(!registrationComplete())return onboarding();
     const portalRoute=['businesses','directory'].includes(route())||/^(business|portal)\//.test(route());
     if(state.account.finance_setup_state==='PENDING'&&/^(home|money|finances|history|income|pockets|cash-boxes|cash-wallet|wealth|debts|debt-simulator|payments|planning|dreams|groceries|savings|purchases|calculator)(\/|$)/.test(route()))return window.QoriFinanceSetup.render(app,{request,refresh,brand});
-    if(!state.books?.length&&!portalRoute){app.innerHTML='<main id="main" class="boot"><h1>Mis finanzas</h1><p id="pageError" role="alert">No pudimos cargar tus contabilidades.</p><button class="primary" id="retryBookLoad">Reintentar</button></main>';app.querySelector('#retryBookLoad').onclick=()=>refresh().catch(e=>showError(e.message));return;}
+    if(!state.books?.length&&!portalRoute&&!['wallet','benefits'].includes(route())){app.innerHTML='<main id="main" class="boot"><h1>Mis finanzas</h1><p id="pageError" role="alert">No pudimos cargar tus contabilidades.</p><button class="primary" id="retryBookLoad">Reintentar</button></main>';app.querySelector('#retryBookLoad').onclick=()=>refresh().catch(e=>showError(e.message));return;}
     const name=state.account.full_name.split(' ')[0];
     app.innerHTML=`<div class="layout customer-experience"><aside class="sidebar">${brand()}<nav aria-label="Mi cuenta">${navLink('wallet','▤','Mis tarjetas')}${navLink('benefits','✦','Beneficios')}${navLink('businesses','⌂','Mis negocios')}${navLink('me','▦','Mi Qori')}</nav><div class="sidebar-foot"><strong>Tu dinero. Tus negocios.</strong>Organiza tus finanzas y entra a los portales que eliges.<br>Tu información financiera es privada.<div class="divider"></div><a href="privacidad.html">Privacidad</a><br><button type="button" class="qcp-settings-link" data-cookie-settings>Configurar cookies</button></div></aside>
       <div class="workspace"><header class="topbar"><span class="breadcrumb">Qori Customer <span aria-hidden="true">/</span> Tu espacio personal</span><div class="row"><a class="gift-inbox" href="#notifications" aria-label="Notificaciones">${navIcon('invitations')}<span data-benefit-badge>Avisos</span></a><a class="gift-inbox" href="#invitations" aria-label="Mis invitaciones">${navIcon('invitations')}Invitaciones${state.invitationCount?' ('+state.invitationCount+')':''}</a><a class="profile-button" href="#profile"><span class="avatar">${esc(name.slice(0,1).toUpperCase())}</span><span>${esc(name)}</span></a></div></header>
       <main id="main" class="content"><p id="pageError" class="error" role="alert" tabindex="-1"></p><div id="page"></div></main></div></div>`;
     const page=document.getElementById('page');
     const nav=app.querySelector('.sidebar nav');
-    nav.innerHTML=navLink('home','','Mis finanzas')+navLink('businesses','','Mis negocios')+navLink('directory','','Explorar')+navLink('profile','','Perfil');
+    nav.innerHTML=navLink('home','','Mis finanzas')+navLink('businesses','','Mis negocios')+navLink('wallet','','Mis tarjetas')+navLink('directory','','Explorar')+navLink('profile','','Perfil');
     if(!portalRoute&&state.books?.length)window.QoriAccounting.selector(app,exploreContext());
     window.QoriNotifications?.watch(exploreContext());
     if(portalRoute)window.QoriBusinessPortals.render(page,exploreContext(),route());
