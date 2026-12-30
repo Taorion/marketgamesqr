@@ -4342,6 +4342,8 @@ function clearBusinessWorkspaceUi() {
 }
 
 function resetBusinessScopedState(options = {}) {
+  const graceDialog = document.getElementById("subscriptionGraceDialog");
+  if (graceDialog?.open) graceDialog.close();
   const keepView = options.keepView === true;
   const targetSession = Object.prototype.hasOwnProperty.call(options, "session")
     ? options.session || {}
@@ -8278,7 +8280,15 @@ function renderShell() {
       requestCampaignButton.textContent = isAdmin()
         ? (session.user.business_id ? "New Campaign" : "Admin Campaigns")
         : "Nueva campaña";
-      return loadWorkspace().then(applyInitialRouteParams);
+      const scope = businessScopeKey();
+      return loadWorkspace().then(() => {
+        if (!isCurrentBusinessScope(scope)) return;
+        const params = new URLSearchParams(location.search);
+        applyInitialRouteParams();
+        if (!params.has("payment") && !params.has("subscription") && !params.has("studio_import")) {
+          showSubscriptionGraceDialog();
+        }
+      });
     })
     .catch((error) => {
       if (session?.token) {
@@ -26001,6 +26011,101 @@ function openQrCreditShopFromAccount() {
   }, 80);
 }
 
+async function subscriptionCheckoutUrl(planCode, paymentMode) {
+  const data = await api("/api/payments/subscriptions/checkout", {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({
+      plan_code: planCode,
+      payment_mode: paymentMode,
+      auto_renewal_consent: paymentMode === 'recurring_card',
+      idempotency_key: paymentCheckoutIdempotencyKey('renewal-' + paymentMode, planCode),
+    }),
+  });
+  const url = data.order?.checkout_url || data.order?.sandbox_checkout_url;
+  if (!url) throw new Error("Mercado Pago no devolvió el enlace de pago. Intenta de nuevo.");
+  return url;
+}
+
+function showSubscriptionGraceDialog() {
+  const dialog = document.getElementById("subscriptionGraceDialog");
+  const plan = state.subscription?.plan;
+  if (!dialog?.showModal || dialog.open || !session?.user?.business_id || session.user.support_mode
+      || SELLER_DEMO_MODE || isBusinessSeller() || plan?.access_status !== "GRACE"
+      || !plan.portal_access_allowed || plan.billing_period !== "monthly" || plan.lifetime_access) return;
+
+  const scope = businessScopeKey();
+  const end = new Date(plan.grace_period_ends_at);
+  const days = Number(plan.days_until_lock);
+  if (!plan.grace_period_ends_at || !Number.isFinite(end.getTime())
+      || plan.days_until_lock == null || !Number.isFinite(days) || days < 0) return;
+  const deadline = new Intl.DateTimeFormat("es-CO", {
+    timeZone: "America/Bogota", dateStyle: "long", timeStyle: "short",
+  }).format(end);
+  const business = state.subscription.business_name || "tu negocio";
+  const auto = plan.auto_renew || {};
+  const openMandate = auto.enabled || (auto.mercado_pago_preapproval_id && !["CANCELLED", "EXPIRED"].includes(auto.status));
+  const canBill = canManageBusinessBilling();
+  const available = plan.public_signup_available !== false && !plan.testing_plan && plan.monthly_price_cop > 0;
+  const direct = canBill && available && !openMandate;
+  const discount = plan.commercial?.discount_percent > 0;
+  const automatic = dialog.querySelector("#graceAutomatic");
+  const pay = dialog.querySelector("#gracePay");
+  const error = dialog.querySelector("#graceError");
+  const terms = dialog.querySelector("#graceTerms");
+  dialog.querySelector("#graceTitle").textContent = days > 1 ? `Te quedan ${days} días` : "Último día para renovar";
+  dialog.querySelector("#graceDeadline").textContent =
+    `La mensualidad de ${business} venció. Si no renuevas, el acceso a la cuenta se desactivará el ${deadline} (hora de Colombia). Tus datos se conservarán.`;
+  dialog.querySelector("#gracePlan").textContent = `Plan ${plan.name || plan.code}`;
+  dialog.querySelector("#gracePrice").textContent = canBill && available ? `${copMoney(plan.monthly_price_cop)} al mes` : "";
+  dialog.querySelector("#graceChoice").hidden = !direct || discount;
+  automatic.checked = false;
+  automatic.disabled = !direct || discount;
+  error.textContent = "";
+  pay.hidden = !canBill;
+  pay.disabled = false;
+  function updateTerms() {
+    pay.textContent = openMandate ? "Revisar renovación" : !available ? "Ver planes"
+      : automatic.checked ? "Renovar con tarjeta" : "Renovar ahora";
+    terms.textContent = !canBill ? "Pídele al administrador del negocio que renueve el plan desde Mi cuenta."
+      : openMandate ? "Ya hay una autorización en Mercado Pago. Revisa su estado en Mi cuenta antes de hacer otro pago."
+      : !available ? "Elige un plan disponible para mantener el acceso de tu negocio."
+      : automatic.checked ? "Al confirmar tu tarjeta en Mercado Pago, autorizas el primer cobro ahora y los siguientes cada mes. Puedes desactivarlos desde Mi cuenta → Renovación mensual automática."
+      : (discount ? "Mientras dure tu descuento, " : "Para renovar sin cobros automáticos, ") + "paga una mensualidad con PSE o saldo de Mercado Pago.";
+  }
+  automatic.onchange = updateTerms;
+  updateTerms();
+  dialog.querySelector("#graceClose").onclick = dialog.querySelector("#graceLater").onclick = () => dialog.close();
+  pay.onclick = async () => {
+    if (pay.disabled || !isCurrentBusinessScope(scope) || !canManageBusinessBilling()) return;
+    if (!direct) {
+      dialog.close();
+      openAccountSection(openMandate ? "profile" : "billing");
+      if (openMandate) document.getElementById("accountAutoRenewCard")?.scrollIntoView({ block: "center" });
+      return;
+    }
+    const mode = automatic.checked && !discount ? "recurring_card" : "one_time";
+    error.textContent = "";
+    pay.disabled = automatic.disabled = true;
+    pay.textContent = "Abriendo Mercado Pago…";
+    try {
+      const url = await subscriptionCheckoutUrl(plan.code, mode);
+      if (dialog.open && isCurrentBusinessScope(scope)) {
+        dialog.close();
+        window.location.href = url;
+      }
+    } catch (err) {
+      if (!dialog.open || !isCurrentBusinessScope(scope)) return;
+      error.textContent = err.message || "No se pudo abrir el pago. Intenta de nuevo.";
+      error.scrollIntoView({ block: "nearest" });
+      pay.disabled = false;
+      automatic.disabled = discount;
+      updateTerms();
+    }
+  };
+  dialog.showModal();
+}
+
 async function submitSubscriptionRenewal(event) {
   event.preventDefault();
   const planCode = subscriptionRenewalPlanSelect?.value;
@@ -26019,20 +26124,7 @@ async function submitSubscriptionRenewal(event) {
   setInlineMessage(subscriptionRenewalMessage, paymentMode === 'recurring_card' ? 'Preparando tarjeta con renovación automática mensual. Podrás desactivarla desde Mi cuenta.' : 'Preparando pago único en Mercado Pago.', "info");
   showFeedback(`Preparando el ${actionLabel} en Mercado Pago.`, "loading", { title: isPlanChange ? "Cambiando plan" : "Renovando plan", timeout: 0 });
   try {
-    const data = await api("/api/payments/subscriptions/checkout", {
-      method: "POST",
-      headers: authHeaders(),
-      body: JSON.stringify({
-        plan_code: planCode,
-        payment_mode: paymentMode,
-        auto_renewal_consent: paymentMode === 'recurring_card',
-        idempotency_key: paymentCheckoutIdempotencyKey('renewal-' + paymentMode, planCode),
-      }),
-    });
-    const checkoutUrl = data.order?.checkout_url || data.order?.sandbox_checkout_url;
-    if (!checkoutUrl) {
-      throw new Error("Mercado Pago no devolvió un link de checkout.");
-    }
+    const checkoutUrl = await subscriptionCheckoutUrl(planCode, paymentMode);
     setInlineMessage(subscriptionRenewalMessage, "Checkout creado. Redirigiendo a Mercado Pago...", "success");
     showFeedback(isPlanChange
       ? `Al aprobarse el pago, tu cuenta cambiará al plan ${selectedPlan.name}.`
