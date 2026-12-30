@@ -1059,7 +1059,13 @@ function subscriptionLifecycle(row = {}, plan = PLAN_CATALOG[PLAN_CODES.PREPAID_
   const trialEnd = dateOrNull(commercial?.trial_ends_at);
   const isCommercialTrial = Boolean(trialEnd && periodEnd && periodEnd <= trialEnd);
   const graceDays = isCommercialTrial || plan.code === PLAN_CODES.DESCUBRE ? 0 : SUBSCRIPTION_GRACE_DAYS;
-  const graceEndsAt = periodEnd ? addDays(periodEnd, graceDays) : null;
+  const regularEnd = periodEnd ? addDays(periodEnd, graceDays) : null;
+  // A business may have a shorter grace window for this billing cycle only.
+  const cap = row.settings?.subscription?.grace_period_cap;
+  const cutoff = dateOrNull(cap?.ends_at);
+  const graceEndsAt = plan.billing_period === "monthly" && periodEnd && cutoff
+    && cap?.period_ends_at === periodEnd.toISOString()
+    && cutoff >= periodEnd && cutoff < regularEnd ? cutoff : regularEnd;
   const autoRenew = {
     enabled: Boolean(row.subscription_auto_renew_enabled),
     plan_code: row.settings?.subscription?.auto_renew_plan_code || row.plan_code,
@@ -1157,7 +1163,7 @@ function subscriptionLifecycle(row = {}, plan = PLAN_CATALOG[PLAN_CODES.PREPAID_
     portal_access_allowed: portalAccessAllowed,
     is_subscription: true,
     official_payment_due_at: periodEnd ? periodEnd.toISOString() : null,
-    grace_period_days: graceDays,
+    grace_period_days: graceEndsAt ? daysUntil(graceEndsAt, periodEnd) : graceDays,
     grace_period_ends_at: graceEndsAt ? graceEndsAt.toISOString() : null,
     days_until_due: periodEnd ? Math.max(0, daysUntil(periodEnd, now)) : null,
     days_overdue: daysOverdue,
@@ -1421,7 +1427,7 @@ async function assertBusinessFeature(user, businessId, feature) {
     throw forbidden(
       subscription.plan.access_status === "TICKETS_EXHAUSTED"
         ? "Agotaste los tickets de Despega prepago. Recarga tickets desde tu cuenta para continuar; tus datos se conservan."
-        : `La mensualidad vencio y ya pasaron los ${SUBSCRIPTION_GRACE_DAYS} dias de gracia. Renueva para recuperar el acceso al portal; tus datos se conservan.`,
+        : "Portal bloqueado por fin del período de gracia. Renueva tu mensualidad para recuperar el acceso. Tus datos se conservan.",
       planGateDetails(subscription.plan, {
         reason: "portal_locked",
         feature: "portal_access",
