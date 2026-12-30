@@ -55,6 +55,34 @@ test('support banner names the company safely, shows expiry and handles failed e
   dom.window.close();
 });
 
+test('support banner separates subscription deadlines from support time and updates on plan changes', t => {
+  const dom = new JSDOM('', { url: 'https://qori.test/empresa/?support=qa', runScripts: 'outside-only' });
+  const w = dom.window;
+  t.after(() => w.close());
+  w.eval(fs.readFileSync('empresa/js/admin-support.js', 'utf8'));
+  w.QoriAdminSupport.render({ support_mode: true, support: { business_name: 'QA', expires_at: new Date(Date.now() + 1800000) } });
+  const period = w.document.querySelector('[data-support-period]');
+  const button = period.querySelector('button');
+  const plan = { name: 'Crece', billing_period: 'monthly', access_status: 'GRACE', days_until_lock: 2,
+    official_payment_due_at: '2026-12-26T00:00:00Z', grace_period_ends_at: '2027-01-01T04:59:59.999Z',
+    grace_period_days: 7, auto_renew: { enabled: false } };
+  let opened = 0;
+  w.QoriAdminSupport.updateSubscription(plan, 'En gracia', () => opened++);
+  assert.match(period.textContent, /Crece · En gracia.*Vencimiento.*Fin de la gracia 31.*Quedan 2 días.*desactivada/);
+  assert.equal(button.hidden, false);
+  button.click();
+  assert.equal(opened, 1);
+  w.QoriAdminSupport.updateSubscription({ ...plan, access_status: 'LOCKED' }, 'Bloqueada', null);
+  assert.match(period.textContent, /Bloqueada/);
+  assert.equal(button.hidden, true);
+  assert.doesNotMatch(period.textContent, /Quedan/);
+  w.QoriAdminSupport.updateSubscription({ code: 'DESPEGA', billing_period: 'prepaid' }, 'Activa', null);
+  assert.match(period.textContent, /Prepago sin mensualidad/);
+  assert.doesNotMatch(period.textContent, /Fin de la gracia/);
+  w.QoriAdminSupport.render(null);
+  assert.equal(period.hidden, true);
+});
+
 test('Admin business detail opens a required-reason support form and stores only a tab-scoped session', async () => {
   const virtualConsole = new VirtualConsole();
   const errors = [];

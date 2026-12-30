@@ -6180,7 +6180,16 @@ function formatLimitValue(value) {
   return normalized || "-";
 }
 
+function syncSupportSubscription() {
+  if (!session?.user?.support_mode) return;
+  const plan = state.subscription?.plan;
+  window.QoriAdminSupport?.updateSubscription?.(
+    plan, plan && subscriptionAccessLabel(plan), canShowGraceNotice(plan) ? showSubscriptionGraceDialog : null
+  );
+}
+
 function renderSubscriptionBanner() {
+  syncSupportSubscription();
   if (!subscriptionBanner) return;
   const plan = state.subscription?.plan;
   if (!plan) {
@@ -7729,6 +7738,7 @@ async function loadDashboardData(options = {}) {
     if (!isCurrentBusinessScope(scopeKey)) return;
     state.dashboard = dashboardData || null;
     state.subscription = dashboardData?.subscription || state.subscription || session.user?.subscription || null;
+    syncSupportSubscription();
   } finally {
     if (isCurrentBusinessScope(scopeKey)) state.dashboardLoading = false;
     if (!options.quiet) hideFeedback();
@@ -7754,6 +7764,7 @@ async function loadAccountWorkspaceData(options = {}) {
     if (!isCurrentBusinessScope(scopeKey)) return;
     mergeBusinessProfile(businessProfileData.business || null);
     state.subscription = businessProfileData.subscription || state.subscription || session.user?.subscription || null;
+    syncSupportSubscription();
     state.subscriptionPlans = subscriptionPlansData.plans || state.subscriptionPlans || [];
     state.prepaidReference = subscriptionPlansData.prepaid_reference || state.prepaidReference || [];
     state.pricing = subscriptionPlansData.pricing || state.pricing;
@@ -26027,18 +26038,21 @@ async function subscriptionCheckoutUrl(planCode, paymentMode) {
   return url;
 }
 
+function canShowGraceNotice(plan) {
+  return Boolean(session?.user?.business_id && !SELLER_DEMO_MODE && !isBusinessSeller()
+    && plan?.access_status === "GRACE" && plan.portal_access_allowed && plan.billing_period === "monthly"
+    && !plan.lifetime_access && plan.grace_period_ends_at && Number.isFinite(Date.parse(plan.grace_period_ends_at))
+    && plan.days_until_lock != null && Number.isFinite(Number(plan.days_until_lock)) && plan.days_until_lock >= 0);
+}
+
 function showSubscriptionGraceDialog() {
   const dialog = document.getElementById("subscriptionGraceDialog");
   const plan = state.subscription?.plan;
-  if (!dialog?.showModal || dialog.open || !session?.user?.business_id || session.user.support_mode
-      || SELLER_DEMO_MODE || isBusinessSeller() || plan?.access_status !== "GRACE"
-      || !plan.portal_access_allowed || plan.billing_period !== "monthly" || plan.lifetime_access) return;
+  if (!dialog?.showModal || dialog.open || !canShowGraceNotice(plan)) return;
 
   const scope = businessScopeKey();
   const end = new Date(plan.grace_period_ends_at);
   const days = Number(plan.days_until_lock);
-  if (!plan.grace_period_ends_at || !Number.isFinite(end.getTime())
-      || plan.days_until_lock == null || !Number.isFinite(days) || days < 0) return;
   const deadline = new Intl.DateTimeFormat("es-CO", {
     timeZone: "America/Bogota", dateStyle: "long", timeStyle: "short",
   }).format(end);
@@ -26062,6 +26076,7 @@ function showSubscriptionGraceDialog() {
   automatic.checked = false;
   automatic.disabled = !direct || discount;
   error.textContent = "";
+  error.setAttribute("role", session.user.support_mode ? "status" : "alert");
   pay.hidden = !canBill;
   pay.disabled = false;
   function updateTerms() {
@@ -26073,7 +26088,10 @@ function showSubscriptionGraceDialog() {
       : automatic.checked ? "Al confirmar tu tarjeta en Mercado Pago, autorizas el primer cobro ahora y los siguientes cada mes. Puedes desactivarlos desde Mi cuenta → Renovación mensual automática."
       : (discount ? "Mientras dure tu descuento, " : "Para renovar sin cobros automáticos, ") + "paga una mensualidad con PSE o saldo de Mercado Pago.";
   }
-  automatic.onchange = updateTerms;
+  automatic.onchange = () => {
+    if (session.user.support_mode) error.textContent = "";
+    updateTerms();
+  };
   updateTerms();
   dialog.querySelector("#graceClose").onclick = dialog.querySelector("#graceLater").onclick = () => dialog.close();
   pay.onclick = async () => {
@@ -26082,6 +26100,11 @@ function showSubscriptionGraceDialog() {
       dialog.close();
       openAccountSection(openMandate ? "profile" : "billing");
       if (openMandate) document.getElementById("accountAutoRenewCard")?.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (session.user.support_mode) {
+      error.textContent = "Vista de asistencia. Aquí el titular continúa a Mercado Pago para confirmar el pago. No se creó ninguna orden.";
+      error.scrollIntoView({ block: "nearest" });
       return;
     }
     const mode = automatic.checked && !discount ? "recurring_card" : "one_time";
@@ -26199,6 +26222,7 @@ async function refreshSubscriptionAutoRenewal(action = "refresh") {
   try {
     const data = await api("/api/payments/subscriptions/auto-renewal/" + action, {method:"POST",headers:authHeaders(),body:"{}"});
     state.subscription = data.subscription;
+    syncSupportSubscription();
     message = action === "cancel" ? "Pago automático desactivado. Tu periodo pagado conserva su vigencia." : "Estado actualizado con Mercado Pago. Solo los pagos aprobados renuevan el plan.";
     messageType = "success";
   } catch(error) { message = error.message; messageType = "error"; }

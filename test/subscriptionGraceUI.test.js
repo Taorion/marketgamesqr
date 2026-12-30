@@ -8,7 +8,7 @@ const html = fs.readFileSync("empresa/index.html", "utf8").match(/<dialog id="su
 const source = fs.readFileSync("empresa/js/app.js", "utf8");
 const functions = source.slice(source.indexOf("async function subscriptionCheckoutUrl("), source.indexOf("async function submitSubscriptionRenewal("));
 
-function setup(t, { code = "STARTER", daysOverdue = 4.5, canBill = true, changes = {} } = {}) {
+function setup(t, { code = "STARTER", daysOverdue = 4.5, canBill = true, changes = {}, support = false } = {}) {
   const plan = planFromBusiness({
     plan_code: code, subscription_status: "ACTIVE",
     subscription_current_period_ends_at: new Date(Date.now() - daysOverdue * 86400000),
@@ -22,7 +22,7 @@ function setup(t, { code = "STARTER", daysOverdue = 4.5, canBill = true, changes
   const calls = [];
   Object.assign(w, {
     state: { subscription: { business_name: "Tienda", plan: { ...plan, ...changes } } },
-    session: { user: { business_id: "local" } }, SELLER_DEMO_MODE: false,
+    session: { user: { business_id: "local", support_mode: support } }, SELLER_DEMO_MODE: false,
     canManageBusinessBilling: () => canBill, isBusinessSeller: () => false,
     businessScopeKey: () => "local", isCurrentBusinessScope: () => true,
     copMoney: String, authHeaders: () => ({}), paymentCheckoutIdempotencyKey: scope => scope,
@@ -50,6 +50,34 @@ test("only monthly grace periods trigger the reminder, with the server countdown
   assert.equal(dialog.open, false);
   assert.equal(calls.length, 0);
   assert.match(setup(t, { daysOverdue: 14.5 }).w.graceTitle.textContent, /Último día/);
+});
+
+test("support sees the owner's deadline, payment options and price without creating orders", async t => {
+  const changes = { grace_period_ends_at: "2027-01-01T04:59:59.999Z", days_until_lock: 2 };
+  const owner = setup(t, { changes });
+  const support = setup(t, { changes, support: true });
+  assert.equal(support.dialog.open, true);
+  assert.equal(support.dialog.textContent, owner.dialog.textContent);
+  assert.match(support.w.graceDeadline.textContent, /31 de diciembre de 2026/);
+  assert.match(support.w.graceTitle.textContent, /2 días/);
+  for (const checked of [false, true]) {
+    if (checked) {
+      owner.automatic.click();
+      support.automatic.click();
+    }
+    assert.equal(support.dialog.textContent, owner.dialog.textContent);
+    await support.pay.onclick();
+    assert.match(support.w.graceError.textContent, /asistencia/);
+    assert.equal(support.calls.length, 0);
+  }
+  support.w.graceLater.click();
+  support.w.showSubscriptionGraceDialog();
+  assert.equal(support.dialog.open, true);
+  assert.equal(support.automatic.checked, false);
+  assert.equal(support.w.graceError.textContent, "");
+  for (const daysOverdue of [-2, 16]) {
+    assert.equal(setup(t, { support: true, daysOverdue }).dialog.open, false);
+  }
 });
 
 test("renews each current plan directly and requests recurring consent only with the checkbox", async t => {
