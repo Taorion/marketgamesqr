@@ -22,6 +22,7 @@ const subscriptionRenewalSchema = z.object({
   idempotency_key: z.string().uuid().optional(),
   payment_mode: z.enum(['recurring_card', 'one_time']).optional(),
   auto_renewal_consent: z.boolean().optional(),
+  grace_due_at: z.string().datetime().optional(),
 });
 const storageAddonSchema = z.object({ addon_code: z.string().trim().min(2).max(40) });
 
@@ -62,6 +63,16 @@ async function createSubscriptionCheckout(req, res, next) {
     const body = validate(subscriptionRenewalSchema, req.body);
     const order = await require('../services/subscriptionAutoRenewalService').withBusinessLock(req.user.business_id, () => createSubscriptionRenewalCheckout(req.user, body));
     res.status(201).json({ order });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function verifySubscriptionCheckout(req, res, next) {
+  try {
+    const { order_id } = validate(z.object({ order_id: z.string().uuid() }).strict(), req.body);
+    const result = await require('../services/subscriptionAutoRenewalService').verifyCheckout(req.user, order_id);
+    res.json(result);
   } catch (error) {
     next(error);
   }
@@ -109,6 +120,7 @@ module.exports = {
   createQrCreditCheckout,
   createSubscriptionAutoRenewalCheckout,
   createSubscriptionCheckout,
+  verifySubscriptionCheckout,
   createStorageCheckout,
   listQrCreditOffers,
   listQrCreditOrders,

@@ -4342,6 +4342,8 @@ function clearBusinessWorkspaceUi() {
 }
 
 function resetBusinessScopedState(options = {}) {
+  state.verifyingRenewal = null;
+  state.paymentCheckoutKeys = {};
   const graceDialog = document.getElementById("subscriptionGraceDialog");
   if (graceDialog?.open) graceDialog.close();
   const keepView = options.keepView === true;
@@ -5205,7 +5207,7 @@ function authHeaders() {
 
 async function refreshSessionIdentity() {
   assertActiveSession();
-  const data = await api("/api/auth/me", { headers: authHeaders() });
+  const data = await api("/api/auth/me", { headers: authHeaders(), noClientCache: true });
   const nextSession = {
     ...session,
     user: data.user || {},
@@ -8316,7 +8318,7 @@ function applyInitialRouteParams() {
     return;
   }
   const urlParams = new URLSearchParams(window.location.search);
-  if (needsSubscriptionPayment() && !urlParams.has("payment")) {
+  if (needsSubscriptionPayment() && !urlParams.has("payment") && urlParams.get("subscription") !== "automatic") {
     openAccountSection("billing");
     return;
   }
@@ -8365,7 +8367,19 @@ function applyInitialRouteParams() {
     return;
   }
 
-  if (urlParams.get("subscription") === "automatic" && canManageBusinessBilling()) {
+  const automaticReturn = urlParams.get("subscription") === "automatic";
+  const renewalOrder = urlParams.get("order");
+  if (renewalOrder && (automaticReturn || urlParams.has("renewal")) && canManageBusinessBilling() && !session.user.support_mode) {
+    openAccountSection(automaticReturn ? "profile" : "billing");
+    ["subscription", "order", "preapproval_id", "payment", "renewal", "collection_id", "collection_status",
+      "payment_id", "status", "external_reference", "preference_id", "site_id", "processing_mode", "merchant_account_id"]
+      .forEach(key => urlParams.delete(key));
+    window.history.replaceState({}, "", location.pathname + (urlParams.size ? "?" + urlParams : "") + location.hash);
+    verifyReturnedRenewal(renewalOrder);
+    return;
+  }
+
+  if (automaticReturn && canManageBusinessBilling()) {
     openAccountSection("profile");
     refreshSubscriptionAutoRenewal();
     urlParams.delete("subscription");
@@ -8981,6 +8995,9 @@ async function checkBusinessActivity() {
   // overlay blanco. La siguiente ronda de polling se ejecuta al cerrar el modal.
   if (document.body.classList.contains("communication-composer-open")) return;
   if (!session?.user?.business_id || state.activityRefreshInFlight) return;
+  if (currentPlan().access_status === "GRACE" && Date.now() - (state.lastGraceCheck || 0) >= 60000) {
+    refreshGraceAccess();
+  }
   const pollSeq = state.workspaceLoadSeq;
   const pollBusinessId = session.user.business_id;
   try {
@@ -25955,6 +25972,98 @@ function paymentStatusLabel(status) {
   }[status] || "Pendiente";
 }
 
+function applyVerifiedSubscription(subscription) {
+  if (!subscription?.plan || subscription.business_id !== session?.user?.business_id) return false;
+  state.subscription = subscription;
+  clearApiResponseCache();
+  saveSession({ ...session, user: { ...session.user, subscription } });
+  const dialog = document.getElementById("subscriptionGraceDialog");
+  if (dialog?.open && !canShowGraceNotice(subscription.plan)) dialog.close();
+  renderSubscriptionBanner();
+  applyPlanNavigation();
+  renderAccountView();
+  return true;
+}
+
+async function refreshGraceAccess() {
+  if (state.verifyingRenewal || !session?.user?.business_id || currentPlan().access_status !== "GRACE") return;
+  state.lastGraceCheck = Date.now();
+  const scope = businessScopeKey();
+  try {
+    const data = await api("/api/auth/me", { headers: authHeaders(), noClientCache: true });
+    if (!isCurrentBusinessScope(scope) || currentPlan().access_status !== "GRACE") return;
+    const subscription = data.user?.subscription;
+    if (!subscription?.plan) return;
+    if (subscription.plan.access_status === "GRACE") {
+      const previous = currentPlan();
+      const next = subscription.plan;
+      if (previous.days_until_lock === next.days_until_lock && previous.grace_period_ends_at === next.grace_period_ends_at
+          && previous.auto_renew?.status === next.auto_renew?.status) return;
+      const dialog = document.getElementById("subscriptionGraceDialog");
+      const reopen = dialog?.open && !dialog.querySelector("#gracePay").disabled;
+      if (applyVerifiedSubscription(subscription) && reopen) {
+        dialog.close();
+        showSubscriptionGraceDialog();
+      }
+      return;
+    }
+    if (!applyVerifiedSubscription(subscription)) return;
+    if (needsSubscriptionPayment()) await loadLockedSubscriptionWorkspace();
+  } catch (error) {
+    console.warn("No se pudo actualizar la vigencia del plan.", error.message);
+  }
+}
+
+async function verifyReturnedRenewal(orderId) {
+  const scope = businessScopeKey();
+  const request = { orderId };
+  state.verifyingRenewal = request;
+  const current = () => isCurrentBusinessScope(scope) && state.verifyingRenewal === request;
+  const notify = (message, type = "info") => {
+    setAutoRenewalMessage(message, type);
+    showFeedback(message, type, { title: "Renovación del plan", timeout: 9000 });
+  };
+  notify("Estamos verificando esta orden con Mercado Pago. Espera la confirmación antes de volver a pagar.");
+  try {
+    for (const delay of [0, 3000, 7000, 15000]) {
+      if (delay) await new Promise(resolve => window.setTimeout(resolve, delay));
+      if (!current()) return;
+      let result;
+      try {
+        result = await api("/api/payments/subscriptions/verify", {
+          method: "POST", headers: authHeaders(), body: JSON.stringify({ order_id: orderId }),
+        });
+      } catch (error) {
+        if (!current()) return;
+        if (delay < 15000 && error.status !== 403) continue;
+        notify("No pudimos confirmar el pago. Revisa el estado de la orden en Mi cuenta antes de volver a pagar.", "error");
+        return;
+      }
+      if (!current() || !applyVerifiedSubscription(result.subscription)) return;
+      const plan = result.subscription.plan;
+      if (result.credited) {
+        state.paymentCheckoutKeys = {};
+        await loadWorkspace();
+        if (current()) notify("Pago confirmado y acreditado." + (plan.official_payment_due_at ? " Próximo vencimiento el " + formatDateOnly(plan.official_payment_due_at) + "." : ""), "success");
+        return;
+      }
+      if (result.scheduled) {
+        notify("Tarjeta autorizada. El cobro se realizará al terminar el período vigente.");
+        return;
+      }
+      if (["REJECTED", "CANCELLED", "EXPIRED"].includes(result.status)) {
+        notify("El pago no fue aprobado. Revisa la orden en Mi cuenta.", "error");
+        return;
+      }
+      notify(plan.auto_renew?.enabled
+        ? "Tarjeta autorizada. Falta confirmar el pago de la mensualidad. No repitas el pago."
+        : "Mercado Pago aún no ha confirmado el pago. No repitas la operación.");
+    }
+  } finally {
+    if (current()) state.verifyingRenewal = null;
+  }
+}
+
 async function refreshAccountPaymentReturn(attempt = 0) {
   try {
     await loadStrategicQrData({ groups: ["core"], force: true, quiet: true });
@@ -26022,7 +26131,7 @@ function openQrCreditShopFromAccount() {
   }, 80);
 }
 
-async function subscriptionCheckoutUrl(planCode, paymentMode) {
+async function subscriptionCheckoutUrl(planCode, paymentMode, graceDueAt) {
   const data = await api("/api/payments/subscriptions/checkout", {
     method: "POST",
     headers: authHeaders(),
@@ -26030,6 +26139,7 @@ async function subscriptionCheckoutUrl(planCode, paymentMode) {
       plan_code: planCode,
       payment_mode: paymentMode,
       auto_renewal_consent: paymentMode === 'recurring_card',
+      grace_due_at: graceDueAt,
       idempotency_key: paymentCheckoutIdempotencyKey('renewal-' + paymentMode, planCode),
     }),
   });
@@ -26112,7 +26222,7 @@ function showSubscriptionGraceDialog() {
     pay.disabled = automatic.disabled = true;
     pay.textContent = "Abriendo Mercado Pago…";
     try {
-      const url = await subscriptionCheckoutUrl(plan.code, mode);
+      const url = await subscriptionCheckoutUrl(plan.code, mode, plan.official_payment_due_at);
       if (dialog.open && isCurrentBusinessScope(scope)) {
         dialog.close();
         window.location.href = url;
@@ -26120,6 +26230,7 @@ function showSubscriptionGraceDialog() {
     } catch (err) {
       if (!dialog.open || !isCurrentBusinessScope(scope)) return;
       error.textContent = err.message || "No se pudo abrir el pago. Intenta de nuevo.";
+      refreshGraceAccess();
       error.scrollIntoView({ block: "nearest" });
       pay.disabled = false;
       automatic.disabled = discount;
@@ -26214,6 +26325,7 @@ async function submitSubscriptionAutoRenewal(options = {}) {
 
 async function refreshSubscriptionAutoRenewal(action = "refresh") {
   if (!canManageBusinessBilling() || subscriptionAutoRenewBusy) return;
+  const scope = businessScopeKey();
   if (action === "cancel" && !window.confirm("¿Cancelar los próximos cobros automáticos? Conservarás el acceso hasta terminar el periodo pagado. Un cobro ya en proceso debe revisarse con Mercado Pago.")) return;
   subscriptionAutoRenewBusy = true;
   renderSubscriptionRenewal();
@@ -26221,8 +26333,7 @@ async function refreshSubscriptionAutoRenewal(action = "refresh") {
   let message, messageType;
   try {
     const data = await api("/api/payments/subscriptions/auto-renewal/" + action, {method:"POST",headers:authHeaders(),body:"{}"});
-    state.subscription = data.subscription;
-    syncSupportSubscription();
+    if (!isCurrentBusinessScope(scope) || !applyVerifiedSubscription(data.subscription)) return;
     message = action === "cancel" ? "Pago automático desactivado. Tu periodo pagado conserva su vigencia." : "Estado actualizado con Mercado Pago. Solo los pagos aprobados renuevan el plan.";
     messageType = "success";
   } catch(error) { message = error.message; messageType = "error"; }
@@ -63457,7 +63568,10 @@ window.addEventListener("pageshow", (event) => {
   const storedSession = loadSession();
   const currentScope = `${session?.token || ""}:${session?.user?.id || ""}:${session?.user?.business_id || ""}`;
   const storedScope = `${storedSession?.token || ""}:${storedSession?.user?.id || ""}:${storedSession?.user?.business_id || ""}`;
-  if (currentScope === storedScope) return;
+  if (currentScope === storedScope) {
+    refreshGraceAccess();
+    return;
+  }
   resetBusinessScopedState({ session: storedSession });
   session = storedSession;
   renderShell();
@@ -63469,6 +63583,7 @@ document.addEventListener("visibilitychange", () => {
     return;
   }
   startActivityPolling();
+  refreshGraceAccess();
   checkBusinessActivity();
 });
 async function endSupportSession() {

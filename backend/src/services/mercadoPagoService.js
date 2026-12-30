@@ -563,6 +563,12 @@ async function createSubscriptionRenewalCheckout(user, body) {
   );
   const currentPlan = listPlans().find((item) => item.code === currentBusiness.rows[0]?.plan_code);
   const mandate = currentBusiness.rows[0];
+  if (body.grace_due_at) {
+    const { plan: current } = await getBusinessSubscription(user.business_id);
+    if (current.code !== plan.code || current.access_status !== 'GRACE' || current.official_payment_due_at !== body.grace_due_at) {
+      throw badRequest("La vigencia del plan cambió. Actualiza el portal antes de continuar.");
+    }
+  }
   if (mandate?.mercado_pago_preapproval_id && !["CANCELLED", "EXPIRED"].includes(mandate.subscription_auto_renew_status)) throw badRequest("Cancela el cobro automático antes de pagar manualmente o cambiar de plan para evitar dos cobros.");
   const mode = checkoutPolicy.paymentMode(plan, body);
   if (plan.billing_period === "prepaid") {
@@ -637,9 +643,9 @@ async function createSubscriptionRenewalCheckout(user, body) {
       external_reference: purchaseOrder.external_reference,
       notification_url: webhookUrl(),
       back_urls: {
-        success: appUrl("/empresa/?payment=success&renewal=success"),
-        failure: appUrl("/empresa/?payment=failure&renewal=failure"),
-        pending: appUrl("/empresa/?payment=pending&renewal=pending"),
+        success: appUrl(`/empresa/?payment=success&renewal=success&order=${purchaseOrder.id}`),
+        failure: appUrl(`/empresa/?payment=failure&renewal=failure&order=${purchaseOrder.id}`),
+        pending: appUrl(`/empresa/?payment=pending&renewal=pending&order=${purchaseOrder.id}`),
       },
       metadata: {
         order_id: purchaseOrder.id,
@@ -757,7 +763,7 @@ async function createSubscriptionAutoRenewal(user, body, options = {}) {
       reason: `${plan.name} - renovación Qori (${periodLabel})`,
       external_reference: purchaseOrder.external_reference,
       payer_email: user.email,
-      back_url: appUrl("/empresa/?subscription=automatic"),
+      back_url: appUrl(`/empresa/?subscription=automatic&order=${purchaseOrder.id}`),
       status: "pending",
       auto_recurring: {
         frequency,
@@ -1122,7 +1128,21 @@ async function processMercadoPagoWebhook(req) {
   return processMercadoPagoResource(topic, resourceId);
 }
 
-async function processMercadoPagoResource(topic, resourceId) {
+async function verifyManualSubscriptionPayment(reference) {
+  if (!reference) throw badRequest("La orden no tiene referencia de pago.");
+  const found = await mpRequest('/v1/payments/search?' + new URLSearchParams({
+    external_reference: reference, status: 'approved', limit: '50',
+  }));
+  const matches = (found.results || []).filter(p => p.external_reference === reference && p.status === 'approved');
+  if (Number(found.paging?.total || matches.length) > 1 || matches.length > 1) {
+    throw badRequest('Hay varios pagos. Se requiere revisar la orden antes de acreditarla.');
+  }
+  if (!matches[0]?.id) return false;
+  await processMercadoPagoResource('payment', String(matches[0].id), reference);
+  return true;
+}
+
+async function processMercadoPagoResource(topic, resourceId, expectedReference = null) {
   if (topic === "subscription_preapproval") {
     return processPreapprovalWebhook(resourceId);
   }
@@ -1137,6 +1157,7 @@ async function processMercadoPagoResource(topic, resourceId) {
       return { ignored: true, reason: "missing_authorized_payment_id" };
     }
     authorizedInvoice = await mpRequest(`/authorized_payments/${encodeURIComponent(resourceId)}`, { method: "GET" });
+    if (String(authorizedInvoice?.id) !== String(resourceId)) throw badRequest("La factura devuelta no coincide con la solicitada.");
     paymentId = approvedPaymentIdFromAuthorizedInvoice(authorizedInvoice) || (authorizedInvoice?.payment?.id ? String(authorizedInvoice.payment.id) : null);
     if (!paymentId) {
       return {
@@ -1154,6 +1175,9 @@ async function processMercadoPagoResource(topic, resourceId) {
   }
 
   const payment = await mpRequest(`/v1/payments/${encodeURIComponent(paymentId)}`, { method: "GET" });
+  if (expectedReference && payment.external_reference !== expectedReference) {
+    throw badRequest("El pago no corresponde a la referencia de esta orden.");
+  }
   if (!authorizedInvoice && payment.external_reference) {
     const source = (await query("select mercado_pago_preference_id from qr_credit_purchase_orders where external_reference=$1 and metadata->'signup'->>'type'='portal_monthly_subscription_auto_renewal'", [payment.external_reference])).rows[0];
     if (source) {
@@ -1210,6 +1234,12 @@ async function processMercadoPagoResource(topic, resourceId) {
     const status = mapPaymentStatus(payment.status);
     const isRecurringSubscription = (signup?.type === "portal_monthly_subscription_auto_renewal"
       || signup?.auto_renew === true) && signup?.plan_code !== PLAN_CODES.DESPEGA;
+    if (status === "APPROVED" && (isRecurringSubscription || signup?.type === "portal_monthly_subscription")) {
+      if (payment.currency_id !== "COP" || Number(payment.transaction_amount) !== Number(order.price_cop)) {
+        throw badRequest("El valor o la moneda del pago no coinciden con la suscripción en COP.");
+      }
+      if (env.isProduction && payment.live_mode !== true) throw badRequest("Mercado Pago no confirmó un pago de producción.");
+    }
     if (isRecurringSubscription) {
       if (!authorizedInvoice) throw badRequest('El pago recurrente requiere una factura verificada.');
       const current = (await client.query('select mercado_pago_preapproval_id from businesses where id=$1 for update', [order.business_id])).rows[0];
@@ -1606,6 +1636,7 @@ module.exports = {
   listCreditOrders,
   processMercadoPagoWebhook,
   processMercadoPagoResource,
+  verifyManualSubscriptionPayment,
   processPreapprovalWebhook,
   mpRequest,
 };

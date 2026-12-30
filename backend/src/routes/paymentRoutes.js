@@ -4,6 +4,7 @@ const {
   createQrCreditCheckout,
   createSubscriptionAutoRenewalCheckout,
   createSubscriptionCheckout,
+  verifySubscriptionCheckout,
   createStorageCheckout,
   listQrCreditOffers,
   listQrCreditOrders,
@@ -19,6 +20,7 @@ router.get("/qr-credits/orders", authRequired, requireBillingAdmin, listQrCredit
 router.post("/qr-credits/checkout", authRequired, requireBillingAdmin, createQrCreditCheckout);
 router.post("/tickets/checkout", authRequired, requireBillingAdmin, createQrCreditCheckout);
 router.post("/subscriptions/checkout", authRequired, requireBillingAdmin, createSubscriptionCheckout);
+router.post("/subscriptions/verify", authRequired, requireBillingAdmin, verifySubscriptionCheckout);
 router.post("/storage/checkout", authRequired, requireBillingAdmin, createStorageCheckout);
 router.post("/subscriptions/auto-renewal", authRequired, requireBillingAdmin, createSubscriptionAutoRenewalCheckout);
 

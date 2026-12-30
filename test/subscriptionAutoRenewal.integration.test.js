@@ -29,9 +29,19 @@ after(async()=>{global.fetch=actualFetch;if(server){server.closeAllConnections()
 test('Monthly card renewal: authorization, provider verification, recovery and cancellation',async t=>{
   assert.equal((await query('select current_database() db')).rows[0].db,'qori_customer_qa');
   env.mercadoPagoAccessToken='TEST-local';env.mercadoPagoWebhookSecret='local-webhook';
+  const preferences = new Map();
   global.fetch=async(input,options={})=>{
     const url=new URL(String(input));if(url.origin!=='https://api.mercadopago.com'){assert.equal(url.hostname,'127.0.0.1');return actualFetch(input,options);}
     const body=options.body?JSON.parse(options.body):{};
+    if (url.pathname === '/checkout/preferences') {
+      const preference = { ...body, id: uuid(), init_point: 'https://example.invalid/manual' };
+      preferences.set(preference.id, preference);
+      return json(preference, 201);
+    }
+    if (url.pathname === '/v1/payments/search') {
+      const results = [...payments.values()].filter(p => p.external_reference === url.searchParams.get('external_reference') && p.status === 'approved');
+      return json({ results, paging: { total: results.length } });
+    }
     if(url.pathname==='/preapproval/search')return json({results:[...mandates.values()].filter(m=>m.external_reference===url.searchParams.get('external_reference'))});
     if(url.pathname==='/preapproval'&&options.method==='POST'){
       creates++;const m={...body,id:uuid().replaceAll('-',''),init_point:'https://example.invalid/authorize',last_modified:new Date().toISOString()};mandates.set(m.id,m);if(loseCreateResponse){loseCreateResponse=false;throw Error("Response lost");}return json(m,201);
@@ -201,6 +211,75 @@ test('Monthly card renewal: authorization, provider verification, recovery and c
   await t.test('management routes require an authenticated billing administrator',async()=>{
     server=require('../backend/src/app').app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
     const base='http://127.0.0.1:'+server.address().port;
-    for(const path of ['auto-renewal','auto-renewal/refresh','auto-renewal/cancel'])assert.equal((await actualFetch(base+'/api/payments/subscriptions/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,401);
+    for(const path of ['auto-renewal','auto-renewal/refresh','auto-renewal/cancel','verify'])assert.equal((await actualFetch(base+'/api/payments/subscriptions/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,401);
   });
+  async function post(user, action, body) {
+    const token = require('jsonwebtoken').sign({ sub: user.id, password_version: 0 }, env.jwtSecret);
+    const r = await actualFetch('http://127.0.0.1:' + server.address().port + '/api/payments/subscriptions/' + action, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify(body),
+    });
+    return { http: r.status, ...await r.json() };
+  }
+  for (const recurring of [true, false]) {
+    await t.test('grace renewal through authenticated checkout and verified return: ' + (recurring ? 'card' : 'one-time'), async () => {
+      const { b, u } = await fixture();
+      const due = new Date(Date.now() - 4 * 86400000).toISOString();
+      const cap = { period_ends_at: due, ends_at: new Date(Date.now() + 86400000).toISOString() };
+      await query('update businesses set subscription_current_period_ends_at=$2, settings=$3 where id=$1',
+        [b.id, due, { subscription: { grace_period_cap: cap } }]);
+      const checkout = { plan_code: 'STARTER', grace_due_at: due, auto_renewal_consent: recurring,
+        payment_mode: recurring ? 'recurring_card' : 'one_time', idempotency_key: uuid() };
+      const created = await post(u, 'checkout', checkout);
+      assert.equal(created.http, 201, JSON.stringify(created.error));
+      const row = await order(created.order.id);
+      const body = { order_id: row.id };
+      const verify = () => post(u, 'verify', body);
+      const other = await fixture();
+      assert.equal((await post(other.u, 'verify', body)).http, 400);
+      assert.equal((await post(u, 'verify', { ...body, status: 'approved' })).http, 400);
+      let payment;
+      if (recurring) {
+        const mandate = mandates.get(row.mercado_pago_preference_id);
+        assert.equal(new URL(mandate.back_url).searchParams.get('order'), row.id);
+        assert.equal(mandate.auto_recurring.start_date, undefined);
+        assert.equal(row.metadata.signup.renewal_consent.user_id, u.id);
+        mandate.status = 'authorized';
+        const authorized = await verify();
+        assert.equal(authorized.subscription.plan.auto_renew.enabled, true);
+        assert.equal(authorized.subscription.plan.access_status, 'GRACE');
+        assert.equal(authorized.credited, false);
+        payment = addInvoice(mandate, 'pending').p;
+      } else {
+        const pref = preferences.get(row.mercado_pago_preference_id);
+        assert.equal(new URL(pref.back_urls.success).searchParams.get('order'), row.id);
+        assert.equal(row.metadata.signup.renewal_consent, undefined);
+        payment = { id: uuid(), status: 'pending', currency_id: 'COP', transaction_amount: Number(row.price_cop),
+          external_reference: row.external_reference, live_mode: true };
+        payments.set(payment.id, payment);
+      }
+      const pending = await verify();
+      assert.equal(pending.subscription.plan.grace_period_ends_at, cap.ends_at);
+      assert.equal(pending.credited, false);
+      payment.status = 'rejected';
+      await mp.processMercadoPagoWebhook(request('payment', payment.id));
+      assert.equal((await verify()).status, 'REJECTED');
+      payment.status = 'approved';
+      payment.transaction_amount++;
+      assert.equal((await verify()).http, 400);
+      assert.equal((await order(row.id)).credited_at, null);
+      payment.transaction_amount--;
+      const paid = await verify();
+      assert.equal(paid.http, 200, JSON.stringify(paid.error));
+      assert.equal(paid.credited, true);
+      const plan = paid.subscription.plan;
+      assert.equal(plan.access_status, 'ACTIVE');
+      assert.ok(new Date(plan.official_payment_due_at) > new Date());
+      assert.equal(plan.grace_period_days, 15);
+      assert.equal(plan.auto_renew.enabled, recurring);
+      await mp.processMercadoPagoWebhook(request('payment', payment.id));
+      assert.equal((await verify()).subscription.plan.official_payment_due_at, plan.official_payment_due_at);
+      assert.equal((await post(u, 'checkout', { ...checkout, idempotency_key: uuid() })).http, 400);
+    });
+  }
 });

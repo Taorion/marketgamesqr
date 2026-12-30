@@ -103,6 +103,53 @@ async function reconcile(businessId) {
 
 async function refresh(user) { assertOwner(user); return reconcile(user.business_id); }
 
+async function verifyCheckout(user, orderId) {
+  assertOwner(user);
+  if (user.support_mode) throw forbidden('La verificación del pago corresponde al titular.');
+  const readOrder = async () => {
+    const { rows } = await query(
+      `select status, credited_at, external_reference, mercado_pago_preference_id,
+              metadata->'signup' as signup
+       from qr_credit_purchase_orders
+       where id=$1 and business_id=$2 and metadata->>'source' in
+         ('business_portal_subscription_renewal','business_portal_subscription_auto_renewal')`,
+      [orderId, user.business_id]
+    );
+    if (!rows[0]) throw badRequest('No se encontró esta renovación en tu negocio.');
+    return rows[0];
+  };
+  let order = await readOrder();
+  const automatic = order.signup?.type === 'portal_monthly_subscription_auto_renewal';
+  if (automatic && order.credited_at) {
+    // The invoice webhook can arrive before the authorization webhook.
+    const current = await business(user.business_id);
+    if (current.mercado_pago_preapproval_id === order.mercado_pago_preference_id
+        && current.subscription_auto_renew_status === 'PENDING') {
+      await currentMandate(current);
+    }
+  }
+  if (!order.credited_at) {
+    if (automatic) {
+      const current = await business(user.business_id);
+      if (!order.mercado_pago_preference_id || current.mercado_pago_preapproval_id !== order.mercado_pago_preference_id) {
+        throw badRequest('Esta autorización ya no corresponde a la cuenta.');
+      }
+      await reconcile(user.business_id);
+    } else {
+      await payments().verifyManualSubscriptionPayment(order.external_reference);
+    }
+    order = await readOrder();
+  }
+  const subscription = await getBusinessSubscription(user.business_id);
+  const credited = order.status === 'APPROVED' && Boolean(order.credited_at);
+  if (credited) require('../middleware/businessResponseCache').clearBusinessResponseCache(user.business_id);
+  return {
+    subscription, credited, status: order.status,
+    scheduled: automatic && !credited && subscription.plan.auto_renew.enabled
+      && new Date(order.signup.first_charge_at) > new Date(),
+  };
+}
+
 async function cancel(user) {
   assertOwner(user);
   return withBusinessLock(user.business_id, async () => {
@@ -147,4 +194,4 @@ function start() {
   return async () => { clearInterval(timer); if (pending) await pending; };
 }
 
-module.exports = { create, refresh, cancel, reconcile, runBatch, start, withBusinessLock };
+module.exports = { create, refresh, cancel, reconcile, verifyCheckout, runBatch, start, withBusinessLock };

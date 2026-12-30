@@ -22,7 +22,7 @@ function allowedRequest(code,method,path,body={}){
   if(write&&/^\/api\/business\/customer\/gift-orders\/[^/]+\/confirm-payment$/.test(path))return true;
   if(/^\/api\/business\/reward-passes(\/|$)/.test(path))return true;
  }
- if(write&&['/api/auth/password/change','/api/payments/qr-credits/checkout','/api/payments/tickets/checkout','/api/payments/subscriptions/checkout','/api/payments/subscriptions/auto-renewal','/api/business/customer/lookup'].includes(path))return true;
+ if(write&&['/api/auth/password/change','/api/payments/qr-credits/checkout','/api/payments/tickets/checkout','/api/payments/subscriptions/checkout','/api/payments/subscriptions/verify','/api/payments/subscriptions/auto-renewal','/api/business/customer/lookup'].includes(path))return true;
  if(/^\/api\/business\/inventory\/(categories|subcategories|catalog|products)(\/|$)/.test(path)&&!path.endsWith('/insights'))return true;
  if(read&&/^\/api\/qr\/validate\/[^/]+$/.test(path)||write&&/^\/api\/qr\/redeem\/[^/]+$/.test(path))return true;
  if(/^\/api\/business\/reward-passes\/validator\//.test(path))return true;

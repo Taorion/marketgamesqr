@@ -27,11 +27,7 @@ async function recover(orderId){
  const payments=require('./mercadoPagoService');
  let status='WAITING_PROVIDER',message='Mercado Pago aún no devuelve un pago aprobado para esta orden.';
  try{
-  const found=await payments.mpRequest('/v1/payments/search?'+new URLSearchParams({external_reference:o.external_reference,status:'approved',limit:'50'}));
-  const matches=(found.results||[]).filter(p=>p.external_reference===o.external_reference&&p.status==='approved');
-  if(Number(found.paging?.total||matches.length)>1||matches.length>1)throw badRequest('Hay varios pagos. Se requiere revisar la orden antes de acreditarla.');
-  if(matches.length===1){
-   await payments.processMercadoPagoResource('payment',String(matches[0].id));
+  if(await payments.verifyManualSubscriptionPayment(o.external_reference)){
    const current=(await query('select credited_at from qr_credit_purchase_orders where id=$1',[o.id])).rows[0];
    if(!current.credited_at)throw badRequest('El pago aún no quedó acreditado.');
    status='CONFIRMED';message='Pago confirmado con Mercado Pago. Renovación conservada y comisión procesada.';

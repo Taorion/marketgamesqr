@@ -24,7 +24,7 @@ function setup(t, { code = "STARTER", daysOverdue = 4.5, canBill = true, changes
     state: { subscription: { business_name: "Tienda", plan: { ...plan, ...changes } } },
     session: { user: { business_id: "local", support_mode: support } }, SELLER_DEMO_MODE: false,
     canManageBusinessBilling: () => canBill, isBusinessSeller: () => false,
-    businessScopeKey: () => "local", isCurrentBusinessScope: () => true,
+    businessScopeKey: () => "local", isCurrentBusinessScope: () => true, refreshGraceAccess() {},
     copMoney: String, authHeaders: () => ({}), paymentCheckoutIdempotencyKey: scope => scope,
     openAccountSection: section => { w.section = section; },
     api: async (url, options) => {
@@ -89,6 +89,7 @@ test("renews each current plan directly and requests recurring consent only with
       await Promise.all([pay.onclick(), pay.onclick()]);
       assert.equal(calls.length, 1);
       assert.equal(calls[0].plan_code, code);
+      assert.equal(calls[0].grace_due_at, w.state.subscription.plan.official_payment_due_at);
       assert.equal(calls[0].payment_mode, recurring ? "recurring_card" : "one_time");
       assert.equal(calls[0].auto_renewal_consent, recurring);
       assert.equal(w.location.hash, "#pay");
@@ -125,4 +126,43 @@ test("a checkout error allows retry and closing the reminder prevents a late red
   w.graceLater.click();
   await pending;
   assert.equal(w.location.hash, "");
+});
+
+test("a verified renewal closes the reminder and updates the session only for its business", async t => {
+  const { w, dialog } = setup(t);
+  const saved = [];
+  const grace = { business_id: "local", plan: w.state.subscription.plan };
+  const paid = { business_id: "local", plan: planFromBusiness({
+    plan_code: "STARTER", subscription_status: "ACTIVE",
+    subscription_current_period_ends_at: new Date(Date.now() + 30 * 86400000),
+  }) };
+  let requests = 0;
+  Object.assign(w, {
+    currentPlan: () => w.state.subscription.plan,
+    saveSession(value) { saved.push(value.user.subscription); },
+    clearApiResponseCache() {}, renderSubscriptionBanner() {}, applyPlanNavigation() {}, renderAccountView() {},
+    setAutoRenewalMessage() {}, showFeedback() {}, loadWorkspace() {}, formatDateOnly: String, needsSubscriptionPayment: () => false,
+    setTimeout: callback => callback(),
+    api: async (url, opts) => {
+      assert.equal(url, "/api/payments/subscriptions/verify");
+      assert.deepEqual(JSON.parse(opts.body), { order_id: "specific-order" });
+      requests++;
+      return requests === 1 ? { subscription: grace, credited: false, status: "PENDING" }
+        : { subscription: paid, credited: true, status: "APPROVED" };
+    },
+  });
+  w.eval(source.slice(source.indexOf("function applyVerifiedSubscription("), source.indexOf("async function refreshAccountPaymentReturn(")));
+  assert.equal(w.applyVerifiedSubscription({ ...paid, business_id: "another" }), false);
+  assert.equal(dialog.open, true);
+  await w.verifyReturnedRenewal("specific-order");
+  assert.deepEqual(saved.map(s => s.plan.access_status), ["GRACE", "ACTIVE"]);
+  assert.equal(dialog.open, false);
+  w.showSubscriptionGraceDialog();
+  assert.equal(dialog.open, false);
+  w.state.subscription = grace;
+  w.showSubscriptionGraceDialog();
+  assert.equal(dialog.open, true);
+  w.api = async () => ({ user: { subscription: paid } });
+  await w.refreshGraceAccess();
+  assert.equal(dialog.open, false);
 });
